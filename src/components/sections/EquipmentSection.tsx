@@ -237,7 +237,7 @@ export default function EquipmentSection() {
   return (
     <section
       id="equipment"
-      className="relative py-12 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden"
+      className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden"
     >
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
@@ -252,18 +252,18 @@ export default function EquipmentSection() {
             mass: 0.8,
             restDelta: 0.001,
           }}
-          className="flex flex-col md:flex-row md:items-end justify-between mb-10 sm:mb-12 md:mb-16 border-b border-white/10 pb-8"
+          className="flex flex-col md:flex-row md:items-end justify-between mb-7 sm:mb-12 md:mb-16 border-b border-white/10 pb-6 sm:pb-8"
         >
           <div>
             <span className="text-[11px] sm:text-[13px] font-mono text-[#E50914] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-2">
               04 / CINEMA GEAR / RENTAL
             </span>
-            <h2 className="font-display text-4xl sm:text-7xl lg:text-8xl tracking-wide sm:tracking-wider uppercase text-white">
+            <h2 className="font-display text-[2rem] sm:text-7xl lg:text-8xl tracking-wide sm:tracking-wider uppercase text-white">
               EQUIPMENT
             </h2>
           </div>
 
-          <p className="text-neutral-400 font-sans text-sm sm:text-base max-w-md mt-4 md:mt-0 leading-relaxed font-light">
+          <p className="text-neutral-400 font-sans text-[13px] sm:text-base max-w-md mt-3 md:mt-0 leading-relaxed font-light">
             Professional cinema equipment for productions that demand more.
           </p>
         </RevealDiv>
@@ -316,7 +316,7 @@ export default function EquipmentSection() {
 
                 <div className="flex items-end justify-between gap-4">
                   <div className="space-y-1 sm:space-y-2">
-                    <h3 className="font-display text-2xl sm:text-4xl lg:text-5xl tracking-wide sm:tracking-wider text-white uppercase group-hover:text-neutral-200 transition-colors">
+                    <h3 className="font-display text-xl sm:text-4xl lg:text-5xl tracking-wide sm:tracking-wider text-white uppercase group-hover:text-neutral-200 transition-colors">
                       {cat.title}
                     </h3>
                     <p className="font-mono text-[10px] sm:text-sm text-neutral-400 tracking-wider sm:tracking-widest uppercase font-medium">
@@ -346,10 +346,10 @@ export default function EquipmentSection() {
             mass: 0.8,
             restDelta: 0.001,
           }}
-          className="border-t border-white/10 pt-10 md:pt-16 flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 text-center md:text-left"
+          className="border-t border-white/10 pt-8 md:pt-16 flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 text-center md:text-left"
         >
           <div className="space-y-2 max-w-xl">
-            <h3 className="font-display text-2xl sm:text-4xl tracking-wider text-white uppercase">
+            <h3 className="font-display text-xl sm:text-4xl tracking-wider text-white uppercase">
               NEED SPECIFIC GEAR?
             </h3>
             <p className="font-sans text-neutral-400 text-sm sm:text-base font-light leading-relaxed">
@@ -365,7 +365,7 @@ export default function EquipmentSection() {
               playShutterSound();
               openRequest(null);
             }}
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-3 px-6 sm:px-8 py-3.5 sm:py-4 rounded-full bg-[#E50914] hover:bg-red-700 text-white font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-widest transition-all shadow-[0_0_30px_rgba(229,9,20,0.3)] shrink-0 cursor-pointer"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-3 px-5 sm:px-8 py-3 sm:py-4 rounded-full bg-[#E50914] hover:bg-red-700 text-white font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-widest transition-all shadow-[0_0_30px_rgba(229,9,20,0.3)] shrink-0 cursor-pointer"
           >
             <span>REQUEST EQUIPMENT</span>
             <ArrowRight className="w-4 h-4" />

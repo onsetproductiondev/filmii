@@ -89,7 +89,7 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
             <div className="w-16 h-16 rounded-full bg-[#E50914] text-white mx-auto flex items-center justify-center">
               <Check className="w-8 h-8 stroke-[3]" />
             </div>
-            <h3 className="font-display text-4xl text-white uppercase tracking-wider">REQUEST SENT</h3>
+            <h3 className="font-display text-3xl text-white uppercase tracking-wide">REQUEST SENT</h3>
             <p className="text-neutral-300 font-sans text-sm max-w-sm mx-auto font-light leading-relaxed">
               Thanks! Our team will get back to you shortly with availability and rental rates.
             </p>
@@ -107,7 +107,7 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
               <span className="text-[11px] font-mono text-[#E50914] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-1">
                 EQUIPMENT / REQUEST
               </span>
-              <h3 className="font-display text-3xl sm:text-4xl tracking-wider text-white uppercase leading-none">
+              <h3 className="font-display text-2xl sm:text-4xl tracking-wide sm:tracking-wider text-white uppercase leading-none">
                 REQUEST EQUIPMENT
               </h3>
             </div>

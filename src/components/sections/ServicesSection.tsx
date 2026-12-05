@@ -61,7 +61,7 @@ export default function ServicesSection() {
   const { playHoverSound, playShutterSound } = useSound();
 
   return (
-    <section id="services" className="relative -mt-[40vh] sm:-mt-[50vh] z-20 pt-12 pb-16 sm:pb-24 md:pt-16 md:pb-32 px-6 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden">
+    <section id="services" className="relative -mt-[40vh] sm:-mt-[50vh] z-20 pt-10 pb-12 sm:pb-24 md:pt-16 md:pb-32 px-6 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden">
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
         <RevealDiv
@@ -69,23 +69,23 @@ export default function ServicesSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
-                    className="flex flex-col md:flex-row md:items-end justify-between mb-10 sm:mb-14 md:mb-20 border-b border-white/10 pb-8"
+                    className="flex flex-col md:flex-row md:items-end justify-between mb-7 sm:mb-14 md:mb-20 border-b border-white/10 pb-6 sm:pb-8"
         >
           <div>
             <span className="text-[11px] sm:text-[13px] font-mono text-[#E50914] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-2">
               02 / PRODUCTION CAPABILITIES
             </span>
-            <h2 className="font-display text-5xl sm:text-7xl lg:text-8xl tracking-wider uppercase text-white">
+            <h2 className="font-display text-4xl sm:text-7xl lg:text-8xl tracking-wide sm:tracking-wider uppercase text-white">
               STUDIO <span className="text-neutral-500">SERVICES</span>
             </h2>
           </div>
-          <p className="text-neutral-400 font-sans text-base max-w-md mt-4 md:mt-0 leading-relaxed font-light">
+          <p className="text-neutral-400 font-sans text-[13px] sm:text-base max-w-md mt-3 md:mt-0 leading-relaxed font-light">
             End-to-end film production, camera crewing, and equipment dispatch engineered for record labels and directors.
           </p>
         </RevealDiv>
 
         {/* Editorial Alternating Left / Right Entrance Cards */}
-        <div className="space-y-16">
+        <div className="space-y-10 sm:space-y-16">
           {services.map((service, index) => {
             const isEven = index % 2 === 0;
 
@@ -97,23 +97,23 @@ export default function ServicesSection() {
                 viewport={{ once: true, margin: "-80px" }}
                 transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
                                 onMouseEnter={playHoverSound}
-                className="group grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border-b border-white/10 pb-10 md:pb-16"
+                className="group grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-center border-b border-white/10 pb-8 md:pb-16"
               >
                 {/* Service Number & Titles */}
-                <div className="lg:col-span-5 space-y-4">
-                  <span className="font-display text-6xl lg:text-7xl text-neutral-600 block group-hover:text-[#E50914] transition-colors">
+                <div className="lg:col-span-5 space-y-2 sm:space-y-4">
+                  <span className="font-display text-4xl sm:text-6xl lg:text-7xl text-neutral-600 block group-hover:text-[#E50914] transition-colors">
                     {service.num}
                   </span>
                   <span className="text-[11px] sm:text-[13px] font-mono text-[#E50914] tracking-widest uppercase block font-semibold">
                     {service.category}
                   </span>
-                  <h3 className="font-display text-4xl sm:text-5xl lg:text-6xl tracking-wider text-white uppercase group-hover:text-neutral-200 transition-colors">
+                  <h3 className="font-display text-[1.65rem] sm:text-5xl lg:text-6xl tracking-wide sm:tracking-wider text-white uppercase group-hover:text-neutral-200 transition-colors">
                     {service.title}
                   </h3>
                 </div>
 
                 {/* Service Description & Features */}
-                <div className="lg:col-span-4 space-y-6">
+                <div className="lg:col-span-4 space-y-4 sm:space-y-6">
                   <p className="text-neutral-300 font-sans text-base font-light leading-relaxed">
                     {service.description}
                   </p>
@@ -129,7 +129,7 @@ export default function ServicesSection() {
                 </div>
 
                 {/* Service Visual Preview & CTA */}
-                <div className="lg:col-span-3 space-y-6 flex flex-col items-start lg:items-end">
+                <div className="lg:col-span-3 space-y-4 sm:space-y-6 flex flex-col items-start lg:items-end">
                   <motion.div
                     whileHover={{ scale: 1.03 }}
                     transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}

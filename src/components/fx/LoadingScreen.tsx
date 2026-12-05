@@ -101,7 +101,7 @@ export default function LoadingScreen({ onComplete }: { onComplete?: () => void 
             </motion.div>
 
             <div className="text-center">
-              <h1 className="font-display text-4xl sm:text-6xl tracking-wider text-white uppercase">
+              <h1 className="font-display text-3xl sm:text-6xl tracking-wide sm:tracking-wider text-white uppercase">
                 ONSET<span className="text-red-600">PRODUCTION</span>
               </h1>
             </div>

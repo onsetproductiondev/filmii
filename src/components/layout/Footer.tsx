@@ -12,13 +12,13 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-[#050505] border-t border-white/10 text-white pt-14 pb-8 md:pt-20 md:pb-10 px-4 sm:px-8 lg:px-12 overflow-hidden">
-      <div className="max-w-7xl mx-auto space-y-10 sm:space-y-16">
+    <footer className="relative bg-[#050505] border-t border-white/10 text-white pt-10 pb-6 md:pt-20 md:pb-10 px-4 sm:px-8 lg:px-12 overflow-hidden">
+      <div className="max-w-7xl mx-auto space-y-8 sm:space-y-16">
         {/* Top Grid */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
           {/* Brand Info */}
           <div className="md:col-span-6 space-y-4">
-            <span className="font-display text-2xl sm:text-3xl tracking-wider sm:tracking-widest uppercase text-white block">
+            <span className="font-display text-xl sm:text-3xl tracking-wide sm:tracking-widest uppercase text-white block">
               ONSET <span className="text-[#E50914]">PRODUCTION</span>
             </span>
             <p className="text-neutral-400 font-sans text-sm sm:text-base max-w-md font-light leading-relaxed">

@@ -50,18 +50,18 @@ export default function Navbar({ hidden = false }: NavbarProps) {
           : "translate-y-0 opacity-100"
       } ${
         scrolled
-          ? "bg-[#050505]/95 backdrop-blur-sm border-neutral-900 py-3 sm:py-5"
-          : "bg-gradient-to-b from-black/90 via-black/40 to-transparent border-transparent py-3 sm:py-5"
+          ? "bg-[#050505]/95 backdrop-blur-sm border-neutral-900 py-2.5 sm:py-5"
+          : "bg-gradient-to-b from-black/90 via-black/40 to-transparent border-transparent py-2.5 sm:py-5"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-12 flex items-center justify-between">
         {/* Minimal Studio Brand Mark */}
         <a
           href="#"
           onMouseEnter={playHoverSound}
           className="group flex items-center gap-3 text-decoration-none"
         >
-          <span className="font-display text-xl sm:text-3xl tracking-wider sm:tracking-widest whitespace-nowrap text-white uppercase font-normal group-hover:text-neutral-300 transition-colors">
+          <span className="font-display text-lg sm:text-3xl tracking-wide sm:tracking-widest whitespace-nowrap text-white uppercase font-normal group-hover:text-neutral-300 transition-colors">
             ONSET <span className="text-[#E50914]">PRODUCTION</span>
           </span>
         </a>

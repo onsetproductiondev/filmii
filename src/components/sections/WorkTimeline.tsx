@@ -15,7 +15,7 @@ export default function WorkTimeline() {
   return (
     <div
       id="work-categories"
-      className="scroll-mt-[120px] max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-8 pb-12 md:pt-16 md:pb-28"
+      className="scroll-mt-[120px] max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 pt-6 pb-10 md:pt-16 md:pb-28"
     >
       <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-20">
         {/* sticky heading (like the reference: eyebrow + title) */}
@@ -23,7 +23,7 @@ export default function WorkTimeline() {
           <span className="block font-mono text-[11px] sm:text-[13px] uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#E50914] font-semibold">
             Browse by category
           </span>
-          <h2 className="mt-4 font-display text-3xl sm:text-5xl lg:text-6xl uppercase leading-[0.95] tracking-wide text-white">
+          <h2 className="mt-3 font-display text-[1.75rem] sm:text-5xl lg:text-6xl uppercase leading-[0.95] tracking-wide text-white">
             Our work,
             <br />
             step by step
@@ -94,7 +94,7 @@ function TimelineItem({
 
       {/* step content: big number, title, description */}
       <span
-        className={`font-display text-4xl sm:text-6xl leading-none transition-colors duration-300 ${
+        className={`font-display text-3xl sm:text-6xl leading-none transition-colors duration-300 ${
           active ? "text-[#E50914]" : "text-neutral-800"
         }`}
       >
@@ -114,7 +114,7 @@ function TimelineItem({
         className="group mt-3 flex w-fit items-center gap-3"
       >
         <h3
-          className={`font-display text-2xl sm:text-5xl uppercase tracking-wide transition-colors duration-300 group-hover:text-[#E50914] ${
+          className={`font-display text-xl sm:text-5xl uppercase tracking-wide transition-colors duration-300 group-hover:text-[#E50914] ${
             active ? "text-white" : "text-neutral-600"
           }`}
         >
@@ -124,7 +124,7 @@ function TimelineItem({
       </Link>
 
       <p
-        className={`mt-3 max-w-md text-sm sm:text-base font-light leading-relaxed transition-colors duration-300 ${
+        className={`mt-2 max-w-md text-[13px] sm:text-base font-light leading-relaxed transition-colors duration-300 ${
           active ? "text-neutral-400" : "text-neutral-600"
         }`}
       >

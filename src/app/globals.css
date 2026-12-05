@@ -171,6 +171,10 @@ html {
   /* thin scrollbar gutter wastes width on phones */
   html { scrollbar-gutter: auto; }
 
+  /* Everything in Tailwind is rem-based, so one line makes the WHOLE site
+     (text, padding, gaps, buttons, headings) about 12% smaller on phones. */
+  html { font-size: 14px; }
+
   /* media never overflows its box */
   img, video, canvas, svg { max-width: 100%; }
 
@@ -180,9 +184,9 @@ html {
   /* long words / emails / numbers wrap instead of pushing the layout */
   h1, h2, h3, h4, p, a, span { overflow-wrap: anywhere; }
 
-  /* leave room under the page for the home-indicator / Netlify badge */
-  footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
-
   /* form controls: 16px stops iOS/Android zooming in on focus */
   input, select, textarea { font-size: 16px; }
+
+  /* leave room under the page for the home-indicator / Netlify badge */
+  footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
 }
