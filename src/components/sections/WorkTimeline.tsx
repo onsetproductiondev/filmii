@@ -9,7 +9,7 @@ import {
   type MouseEvent,
 } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { CATEGORIES } from "@/data/work";
 
 /* ---------------------------------------------------------------------------
@@ -52,6 +52,7 @@ const N = CATEGORIES.length;
 const SCROLL_STEPS = N * SCROLL_LOOPS;
 const SECTION_HEIGHT_SVH = SCROLL_STEPS * SCREENS_PER_STEP * 100 + 100;
 const DEFAULT_SLOTS = N * 5;
+const MAX_SLOTS = Math.max(N * 2, Math.ceil(48 / N) * N); // hard cap on cards in the ring
 
 type ToneName = "red" | "ink" | "graphite";
 
@@ -126,7 +127,7 @@ interface Geo {
 
 function computeGeo(width: number, height: number): Geo {
   const wide = width >= 1024;
-  const cardW = wide ? Math.min(width * 0.3, 460) : Math.min(width * 0.78, 460);
+  const cardW = wide ? Math.min(width * 0.3, 460) : Math.min(width * 0.72, 420);
   const cardH = (cardW * 9) / 16;
   const radius = (RING_RADIUS / 100) * height;
 
@@ -134,7 +135,10 @@ function computeGeo(width: number, height: number): Geo {
   const chord = Math.min(radius * 0.9, cardH * GAP);
   const stepGuess = 2 * Math.asin(Math.min(0.9, chord / (2 * radius)));
   const rough = Math.max(N + 4, Math.round((Math.PI * 2) / stepGuess));
-  const slots = Math.max(N * 2, Math.round(rough / N) * N);
+  // SAFETY: a 0px / tiny stage (DevTools opening, device switch, rotation) used to give
+  // Infinity / NaN / thousands of slots, which froze the tab. Always keep it a sane number.
+  const raw = Math.round(rough / N) * N;
+  const slots = Number.isFinite(raw) ? clamp(raw, N * 2, MAX_SLOTS) : DEFAULT_SLOTS;
 
   return {
     wide,
@@ -144,7 +148,7 @@ function computeGeo(width: number, height: number): Geo {
     step: (Math.PI * 2) / slots,
     slots,
     anchorX: width * (wide ? 0.55 : 0.5),
-    anchorY: height * (wide ? 0.5 : 0.56),
+    anchorY: height * (wide ? 0.5 : 0.57),
   };
 }
 
@@ -158,6 +162,7 @@ export default function WorkTimeline() {
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   const geoRef = useRef<Geo>(computeGeo(1440, 900));
   const reduceRef = useRef(false);
+  const touchRef = useRef(false); // phone / tablet (coarse pointer)
 
   // all animation state lives in a ref: frames never go through React
   const m = useRef({
@@ -209,8 +214,13 @@ export default function WorkTimeline() {
       const along = clamp((theta / g.step) * dir, -1, 1);
       const swell = 0.2 * ramp * Math.exp(-Math.pow((along - 0.45) / 0.45, 2));
       const scale = base + swell;
-      // desktop: far cards fade softly; small screens: only ~2 cards each side, the rest vanish
-      const fade = g.wide ? 1 - 0.7 * smooth((cards - 1.6) / 2) : 1 - smooth((cards - 1.1) / 0.9);
+      // desktop: far cards fade softly.
+      // small screens: neighbours are dimmed so they don't fight the header/controls, the rest vanish
+      const fade = g.wide
+        ? 1 - 0.7 * smooth((cards - 1.6) / 2)
+        : cards <= 1
+          ? 1 - 0.6 * smooth(cards)
+          : 0.4 * (1 - smooth((cards - 1) / 0.7));
 
       el.style.transform = `translate3d(${(g.anchorX + x).toFixed(2)}px, ${(g.anchorY + y).toFixed(
         2,
@@ -259,6 +269,9 @@ export default function WorkTimeline() {
     const stage = stageRef.current;
 
     if (!stage) return;
+
+    // the stage has no size for a moment (hidden / DevTools resizing): keep the last layout
+    if (stage.clientWidth < 50 || stage.clientHeight < 50) return;
 
     const g = computeGeo(stage.clientWidth, stage.clientHeight);
 
@@ -329,14 +342,25 @@ export default function WorkTimeline() {
 
     window.clearTimeout(s.snap);
 
-    // when scrolling stops inside the section, settle on the nearest card
-    if (progress > 0 && progress < 1 && !s.touching) {
+    if (progress <= 0 || progress >= 1) return;
+
+    if (touchRef.current) {
+      // PHONES: never move the page. Scrolling the page from JS while the finger / momentum
+      // is still moving it makes the page jump back. Instead the WHEEL settles on the
+      // nearest card by itself once scrolling stops; the page stays where the user left it.
+      s.snap = window.setTimeout(() => {
+        s.target = Math.round(s.target);
+        kick();
+      }, SNAP_DELAY);
+    } else if (!s.touching) {
+      // DESKTOP: when scrolling stops inside the section, scroll the page to the nearest card
       s.snap = window.setTimeout(() => scrollToCard(Math.round(s.target)), SNAP_DELAY);
     }
   }, [kick, scrollToCard]);
 
   useIsoLayoutEffect(() => {
     reduceRef.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    touchRef.current = window.matchMedia("(pointer: coarse)").matches;
     applyLayout();
 
     // start exactly where the page already is (reload / Back button), without spinning
@@ -391,9 +415,6 @@ export default function WorkTimeline() {
     };
   }, [readScroll, applyLayout]);
 
-  /* -- controls -- */
-  const go = (dir: number) => scrollToCard(Math.round(m.current.target) + dir);
-
   const onCardClick = (e: MouseEvent, k: number) => {
     const g = geoRef.current;
     const current = Math.round(m.current.pos);
@@ -421,23 +442,7 @@ export default function WorkTimeline() {
 
   const controls = (
     <div className="flex items-center gap-3">
-      <button
-        type="button"
-        aria-label="Previous category"
-        onClick={() => go(-1)}
-        className="grid size-11 sm:size-12 place-items-center rounded-full border border-white/20 text-white transition hover:border-[#E50914] hover:text-[#E50914] active:scale-95"
-      >
-        <ChevronUp className="size-5" />
-      </button>
-      <button
-        type="button"
-        aria-label="Next category"
-        onClick={() => go(1)}
-        className="grid size-11 sm:size-12 place-items-center rounded-full bg-[#E50914] text-white transition hover:bg-red-700 active:scale-95"
-      >
-        <ChevronDown className="size-5" />
-      </button>
-      <div className="ml-2 flex items-center gap-1.5" aria-hidden="true">
+      <div className="flex items-center gap-1.5" aria-hidden="true">
         {CATEGORIES.map((c, i) => (
           <span
             key={c.slug}
@@ -545,7 +550,11 @@ export default function WorkTimeline() {
         {/* soft fade behind the header on small screens, so the text stays readable */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-[150] h-[34%] bg-gradient-to-b from-[#050505] via-[#050505]/85 to-transparent lg:hidden"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[150] h-[38%] bg-gradient-to-b from-[#050505] via-[#050505]/85 to-transparent lg:hidden"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[150] h-[18%] bg-gradient-to-t from-[#050505] via-[#050505]/80 to-transparent lg:hidden"
         />
 
         {/* header: eyebrow, title, big step counter */}
@@ -568,10 +577,7 @@ export default function WorkTimeline() {
             </div>
           </div>
 
-          <div className="pointer-events-auto mt-6 hidden lg:block">{controls}</div>
-          <p className="mt-6 hidden font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-500 lg:block">
-            Scroll to roll the wheel
-          </p>
+          <div className="mt-6 hidden lg:block">{controls}</div>
         </div>
 
         {/* controls on small screens */}
