@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { useCart } from "@/context/CartContext";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,24 +13,8 @@ interface NavbarProps {
 export default function Navbar({ hidden = false }: NavbarProps) {
   const { soundEnabled, toggleSound, playHoverSound, playBeepSound } = useSound();
   const { isCartOpen, setIsCartOpen, totalItems } = useCart();
-  const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isMenuOpen = mobileMenuOpen && !hidden;
-
-  useEffect(() => {
-    let ticking = false;
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          setScrolled(window.scrollY > 40);
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const navLinks = [
     { label: "WORK", href: "#work" },
@@ -44,14 +28,10 @@ export default function Navbar({ hidden = false }: NavbarProps) {
     <header
       data-site-nav
       aria-hidden={hidden}
-      className={`fixed left-0 right-0 top-0 z-50 border-b transition-[transform,opacity,background-color,border-color] duration-[400ms] ease-in-out ${
+      className={`absolute left-0 right-0 top-0 z-50 border-b border-transparent bg-gradient-to-b from-black/90 via-black/40 to-transparent py-2.5 transition-[transform,opacity] duration-[400ms] ease-in-out sm:py-5 ${
         hidden
           ? "pointer-events-none -translate-y-full opacity-0"
           : "translate-y-0 opacity-100"
-      } ${
-        scrolled
-          ? "bg-[#050505]/95 backdrop-blur-sm border-neutral-900 py-2.5 sm:py-5"
-          : "bg-gradient-to-b from-black/90 via-black/40 to-transparent border-transparent py-2.5 sm:py-5"
       }`}
     >
       <div className="max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-12 flex items-center justify-between">
