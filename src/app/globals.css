@@ -252,3 +252,132 @@ html {
   .orbit-core, .orbit-rays, .orbit-title-in, .case-float, .case-veil, .case-fade, .case-rise, .vortex-index { animation: none !important; }
   .vortex-lift { transition: none; }
 }
+
+/* ---------- Work pages: WebGL vortex (src/components/vortex) ----------
+   Layout and type are Tailwind classes in Vortex.tsx; this block only holds
+   the theme tokens, keyframes and a few state rules Tailwind can't express. */
+.vx {
+  --bg: #050505;
+  --fg: #f3f3f0;
+  --soft: rgba(243, 243, 240, 0.74);
+  --mute: rgba(243, 243, 240, 0.5);
+  --line: rgba(255, 255, 255, 0.12);
+  --glass: rgba(20, 20, 20, 0.55);
+  --glass-h: rgba(32, 32, 32, 0.85);
+  --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.8);
+  --accent: #e50914;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --gut: clamp(16px, 3vw, 40px);
+  --brand: clamp(56px, 7.6vw, 116px);
+  color-scheme: dark;
+}
+.vx[data-theme="light"] {
+  --bg: #efece6;
+  --fg: #0a0a0a;
+  --soft: rgba(10, 10, 10, 0.74);
+  --mute: rgba(10, 10, 10, 0.52);
+  --line: rgba(10, 10, 10, 0.12);
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-h: rgba(255, 255, 255, 0.82);
+  --shadow: 0 18px 50px -18px rgba(30, 24, 18, 0.35);
+  --accent: #d92323;
+  color-scheme: light;
+}
+@media (max-width: 760px) {
+  .vx {
+    --brand: clamp(46px, 14vw, 68px);
+  }
+}
+.vx :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.vx-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* theme toggle: sun <-> moon */
+.vx-sun,
+.vx-moon {
+  transform-origin: 10px 10px;
+  transition: transform 0.5s var(--spring), opacity 0.25s var(--ease);
+}
+.vx-sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+.vx[data-theme="light"] .vx-sun {
+  opacity: 1;
+  transform: none;
+}
+.vx[data-theme="light"] .vx-moon {
+  opacity: 0;
+  transform: rotate(-70deg) scale(0.5);
+}
+
+/* copy e-mail: copy icon -> tick */
+.vx-copy-a {
+  transition: opacity 0.15s;
+}
+.vx-copy-b {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  transition: stroke-dashoffset 0.35s var(--ease) 0.05s;
+}
+.vx-copy[data-done="true"] .vx-copy-a {
+  opacity: 0;
+}
+.vx-copy[data-done="true"] .vx-copy-b {
+  stroke-dashoffset: 0;
+}
+
+/* "scroll to travel" line */
+.vx-scan::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  transform-origin: left;
+  animation: vx-scan 1.8s var(--ease) infinite;
+}
+
+@keyframes vx-in {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes vx-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes vx-scan {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx *,
+  .vx *::before,
+  .vx *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+  }
+}

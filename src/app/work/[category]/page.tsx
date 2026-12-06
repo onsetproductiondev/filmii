@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CATEGORIES, getCategory } from "@/data/work";
-import OrbitGallery from "@/components/work/OrbitGallery";
+import Vortex from "@/components/vortex/Vortex";
 
 type Props = { params: Promise<{ category: string }> };
 
@@ -21,5 +21,5 @@ export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
   const data = getCategory(category);
   if (!data) notFound();
-  return <OrbitGallery category={data} />;
+  return <Vortex category={data} />;
 }
