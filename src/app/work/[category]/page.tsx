@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CATEGORIES, getCategory } from "@/data/work";
-import CategoryGallery from "@/components/sections/CategoryGallery";
+import OrbitGallery from "@/components/work/OrbitGallery";
 
 type Props = { params: Promise<{ category: string }> };
 
@@ -21,5 +21,5 @@ export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
   const data = getCategory(category);
   if (!data) notFound();
-  return <CategoryGallery category={data} />;
+  return <OrbitGallery category={data} />;
 }

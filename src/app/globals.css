@@ -190,3 +190,65 @@ html {
   /* leave room under the page for the home-indicator / Netlify badge */
   footer { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- Work pages: vortex + case detail ---------- */
+@keyframes orbitCore {
+  0%, 100% { opacity: 0.85; scale: 1; }
+  50% { opacity: 1; scale: 1.06; }
+}
+.orbit-core { animation: orbitCore 4s ease-in-out infinite; }
+
+/* faint light rays from the vanishing point, turning very slowly */
+.orbit-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 230, 235, 0.1) 0deg 1.3deg,
+    transparent 1.3deg 9deg,
+    rgba(255, 205, 215, 0.05) 9deg 12deg,
+    transparent 12deg 21deg
+  );
+  -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.55) 10%, rgba(0, 0, 0, 0.15) 30%, transparent 52%);
+  mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.55) 10%, rgba(0, 0, 0, 0.15) 30%, transparent 52%);
+  animation: orbitRays 140s linear infinite;
+}
+@keyframes orbitRays { to { rotate: 360deg; } }
+
+/* hover: the card lifts towards you */
+.vortex-lift { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (hover: hover) {
+  .vortex-slot:hover .vortex-lift { transform: translateY(-4%) scale(1.06); }
+}
+.vortex-index { animation: caseFadeIn 0.3s ease both; }
+
+@keyframes orbitTitleIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.orbit-title-in { animation: orbitTitleIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* the opened card floats gently */
+@keyframes caseFloat {
+  0%, 100% { transform: translateY(0) rotate(-0.4deg); }
+  50% { transform: translateY(-10px) rotate(0.5deg); }
+}
+.case-float { animation: caseFloat 6s ease-in-out infinite; }
+
+@keyframes caseFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes caseFadeOut { from { opacity: 1; } to { opacity: 0; } }
+.case-veil, .case-fade { animation: caseFadeIn 0.45s ease both; }
+.case-detail.is-closing .case-veil,
+.case-detail.is-closing .case-fade { animation: caseFadeOut 0.45s ease forwards; }
+
+/* info lines rise in one after another (delays are set inline) */
+@keyframes caseRise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.case-rise { animation: caseRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.case-panel { transition: opacity 0.3s ease, transform 0.3s ease; }
+.case-detail.is-closing .case-panel { opacity: 0; transform: translateY(10px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-core, .orbit-rays, .orbit-title-in, .case-float, .case-veil, .case-fade, .case-rise, .vortex-index { animation: none !important; }
+  .vortex-lift { transition: none; }
+}
