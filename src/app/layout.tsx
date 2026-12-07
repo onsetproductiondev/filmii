@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Inter, JetBrains_Mono } from "next/font/google";
+import { Bebas_Neue, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import ResetScroll from "@/components/ui/reset-scroll";
 
@@ -21,6 +21,15 @@ const inter = Inter({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
+  display: "swap",
+});
+
+// Editorial serif (regular + italic) for the showreel reveal headline
+const instrumentSerif = Instrument_Serif({
+  weight: "400",
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  variable: "--font-instrument",
   display: "swap",
 });
 
@@ -80,7 +89,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${bebasNeue.variable} ${inter.variable} ${jetbrainsMono.variable} dark`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${bebasNeue.variable} ${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} dark`}>
       <body className="bg-black text-neutral-100 font-sans antialiased selection:bg-red-600 selection:text-black">
         <ResetScroll />
         {children}
