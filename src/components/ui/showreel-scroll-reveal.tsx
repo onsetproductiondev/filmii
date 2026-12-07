@@ -7,16 +7,19 @@
  *     (sticky) viewport, with a small video frame over it.
  *  2. Scrolling grows that small frame until it fills the
  *     whole screen (clip-path, GPU friendly, no layout).
- *  3. Once full screen, a caption rises from the bottom:
- *     "From SHOOT, to GRADE, to SCREEN." – the active step is
- *     bright, the others dimmed, with dots on the left.
- *  4. After the last step the section unpins and the page
- *     scrolls on normally.
+ *  3. Once full screen, the section holds, sound starts and a
+ *     caption rises: "From SHOOT, to GRADE, to SCREEN." The
+ *     steps advance on their own while the video plays.
+ *  4. Scrolling down from full screen stops the video + sound,
+ *     and the page scrolls on normally.
  *
  * SOUND / PLAYBACK
  *  - Small frame (preview): plays muted.
- *  - Full screen: sound turns on automatically.
- *  - Scroll past the section: video + sound stop.
+ *  - Frame ~80% grown → full screen: sound turns on automatically.
+ *    (Browsers only allow sound after the visitor has clicked,
+ *    tapped or pressed a key. If they haven't, the first click /
+ *    tap / key press anywhere turns it on, and a prompt says so.)
+ *  - Scroll down from full screen: video + sound stop.
  *  - Space bar (while full screen): pause / play.
  *  - Tap / click the video: turns sound on if it's muted,
  *    otherwise pause / play.
@@ -28,6 +31,7 @@
 
 import {
   AnimatePresence,
+  animate,
   motion,
   transform,
   useMotionValue,
@@ -49,10 +53,14 @@ const STEPS = [
 
 /* ---------- Scroll timeline (0 → 1 across the pinned section) ---------- */
 
-const GROW: [number, number] = [0, 0.4]; // small frame → full screen
-const CAPTION_IN: [number, number] = [0.38, 0.46]; // caption rises from the bottom
-const STEP_RANGE: [number, number] = [0.46, 0.92]; // steps 1 → 3
-// 0.92 → 1: short hold on the last step, then unpin
+const GROW: [number, number] = [0, 0.82]; // small frame → full screen
+const CAPTION_IN: [number, number] = [0.78, 0.86]; // caption rises from the bottom
+// Sound starts here: a little before full screen (frame ~80% grown)
+const SOUND_AT = 0.66;
+// Scrolling down past this point (after full screen) stops video + sound
+const STOP_AT = 0.9;
+// Caption steps advance on a timer while the video plays (ms per step)
+const STEP_MS = 2800;
 
 // Starting frame (relative to the screen)
 const START = {
@@ -102,6 +110,9 @@ export default function ShowreelScrollReveal({
   const [muted, setMuted] = useState(true);
   const [controlsOn, setControlsOn] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [isFull, setIsFull] = useState(false); // sound zone (near / at full screen)
+  // Browser is blocking sound until the visitor interacts with the page
+  const [soundBlocked, setSoundBlocked] = useState(false);
   // Brief centre icon after a Space / click toggle
   const [flash, setFlash] = useState<{ id: number; playing: boolean } | null>(null);
 
@@ -175,8 +186,22 @@ export default function ShowreelScrollReveal({
   const captionY = useTransform(map(CAPTION_IN, [100, 0]));
   const captionY_pct = useTransform(captionY, (v) => `${v}%`);
   const overlayOpacity = useTransform(map(CAPTION_IN, [0, 1]));
-  // Float 0 → 2 across the steps
-  const stepIndex = useTransform(map(STEP_RANGE, [0, STEPS.length - 1]));
+  // Active caption step (0 → 2), animated on a timer while the video plays
+  const stepIndex = useMotionValue(0);
+
+  useEffect(() => {
+    if (!isFull) {
+      stepIndex.set(0);
+      return;
+    }
+    if (!playing) return;
+
+    const id = window.setInterval(() => {
+      const next = (Math.round(stepIndex.get()) + 1) % STEPS.length;
+      void animate(stepIndex, next, { duration: next === 0 ? 0.3 : 0.6, ease: "easeInOut" });
+    }, STEP_MS);
+    return () => window.clearInterval(id);
+  }, [isFull, playing, stepIndex]);
 
   /* ---------------------------------------------------------
    * PLAYBACK
@@ -204,6 +229,7 @@ export default function ShowreelScrollReveal({
       // Sound blocked: keep playing silently
       video.muted = true;
       setMuted(true);
+      if (withSound) setSoundBlocked(true);
       void video.play().catch(() => {});
     });
   };
@@ -227,9 +253,13 @@ export default function ShowreelScrollReveal({
 
     if (zone === "full") {
       if (userPausedRef.current) return;
-      playVideo(!userMutedRef.current && canPlaySound());
+      const allowed = canPlaySound();
+      setSoundBlocked(!userMutedRef.current && !allowed);
+      playVideo(!userMutedRef.current && allowed);
       return;
     }
+
+    setSoundBlocked(false);
 
     // preview: small frame plays silently
     playVideo(false);
@@ -245,9 +275,10 @@ export default function ShowreelScrollReveal({
       onFullscreenChange?.(full);
     }
 
-    const zone = prog >= 0.999 ? "past" : prog >= GROW[1] ? "full" : "preview";
+    const zone = prog >= STOP_AT ? "past" : prog >= SOUND_AT ? "full" : "preview";
     if (zone !== zoneRef.current) {
       zoneRef.current = zone;
+      setIsFull(zone === "full");
       // Leaving full screen resets a Space-pause, so it plays again next time
       if (zone !== "full") userPausedRef.current = false;
       syncPlayback();
@@ -285,6 +316,7 @@ export default function ShowreelScrollReveal({
 
     if (video.muted && !userMutedRef.current) {
       userPausedRef.current = false;
+      setSoundBlocked(false);
       playVideo(true);
       setFlash({ id: ++flashIdRef.current, playing: true });
       return;
@@ -297,9 +329,19 @@ export default function ShowreelScrollReveal({
     const video = videoRef.current;
     if (!video || zoneRef.current !== "full") return;
 
+    // Playing silently because the browser blocked sound: this key press
+    // counts as interaction, so turn the sound on instead of pausing
+    if (!video.paused && video.muted && !userMutedRef.current) {
+      setSoundBlocked(false);
+      playVideo(true);
+      setFlash({ id: ++flashIdRef.current, playing: true });
+      return;
+    }
+
     if (video.paused) {
       userPausedRef.current = false;
       // A key press / click counts as interaction, so sound is allowed now
+      setSoundBlocked(false);
       playVideo(!userMutedRef.current);
       setFlash({ id: ++flashIdRef.current, playing: true });
     } else {
@@ -332,11 +374,39 @@ export default function ShowreelScrollReveal({
     return () => window.clearTimeout(t);
   }, [flash]);
 
+  /* ---------------------------------------------------------
+   * Sound unlock: the first click / tap / key press anywhere on
+   * the page (while the video is in the sound zone) turns sound on.
+   * Taps on the video itself and Space are handled separately.
+   * --------------------------------------------------------- */
+  useEffect(() => {
+    if (!soundBlocked) return;
+
+    const unlock = (e: Event) => {
+      if (e instanceof KeyboardEvent && (e.code === "Space" || e.key === " ")) return;
+      const target = e.target as Node | null;
+      if (e.type === "pointerdown" && target && stickyRef.current?.contains(target)) return;
+      if (zoneRef.current !== "full" || userMutedRef.current) return;
+
+      setSoundBlocked(false);
+      userPausedRef.current = false;
+      playVideo(true);
+    };
+
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    return () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+    };
+  }); // re-binds each render so playVideo is always current
+
   function toggleSound() {
     const video = videoRef.current;
     if (!video) return;
     const nextMuted = !video.muted;
     userMutedRef.current = nextMuted;
+    setSoundBlocked(false);
     video.muted = nextMuted;
     if (!nextMuted) video.volume = 1;
     setMuted(nextMuted);
@@ -359,7 +429,7 @@ export default function ShowreelScrollReveal({
       ref={sectionRef}
       id="archive"
       aria-labelledby="archive-title"
-      className="relative h-[380vh] bg-[#050505] md:h-[450vh]"
+      className="relative h-[300vh] bg-[#050505] md:h-[340vh]"
     >
       <div ref={stickyRef} className="sticky top-0 h-svh w-full overflow-hidden">
         {/* ---------- HEADLINE (stays put, the frame grows over it) ---------- */}
@@ -439,6 +509,30 @@ export default function ShowreelScrollReveal({
         >
           {muted ? "Tap video for sound" : playing ? "Tap video to pause" : "Tap video to play"}
         </motion.p>
+
+        {/* ---------- "CLICK FOR SOUND" PROMPT (only if the browser blocked sound) ---------- */}
+        <AnimatePresence>
+          {soundBlocked && isFull && (
+            <motion.button
+              type="button"
+              onClick={onVideoTap}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.3 }}
+              className="absolute left-1/2 top-1/2 z-40 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-full border border-white/20 bg-black/60 px-5 py-3 text-sm text-white backdrop-blur-md md:px-6 md:text-base"
+            >
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#E50914]">
+                <span className="absolute inset-0 animate-ping rounded-full bg-[#E50914]/60" />
+                <Volume2 size={16} className="relative" />
+              </span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] md:text-xs">
+                <span className="md:hidden">Tap for sound</span>
+                <span className="hidden md:inline">Click anywhere for sound</span>
+              </span>
+            </motion.button>
+          )}
+        </AnimatePresence>
 
         {/* ---------- PLAY / PAUSE FLASH (centre) ---------- */}
         <AnimatePresence>
