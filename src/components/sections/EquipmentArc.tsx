@@ -1,0 +1,447 @@
+"use client";
+
+/* =============================================================
+ * EQUIPMENT ARC  (wheel style)
+ *
+ * Gear cards stand on the rim of a hub circle at the bottom
+ * centre, like spokes of a wheel. As the section scrolls into
+ * view the cards rise and fan out around the hub. The wheel is
+ * sized so the outer cards always run off the screen edges.
+ *
+ * Desktop: hover lifts a card, partly straightens it and pops it
+ *          to colour. Click opens its category (onOpen).
+ * Mobile:  swipe left / right to spin the wheel, tap to open.
+ *
+ * Knobs to tune are in ARC below.
+ * ============================================================= */
+
+import Image from "next/image";
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+  useReducedMotion,
+  type MotionValue,
+  type PanInfo,
+} from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { useSound } from "@/components/fx/SoundProvider";
+
+const q = "?q=80&w=800&auto=format&fit=crop";
+const u = (id: string) => `https://images.unsplash.com/photo-${id}${q}`;
+
+export interface ArcItem {
+  name: string;
+  tag: string;
+  /** Category opened on click: "cameras" | "lenses" | "lighting" | "grip" */
+  category: string;
+  img: string;
+  /** Used if `img` fails to load */
+  fallback: string;
+}
+
+// Category photos already used on the live site (known to load)
+const CAT_IMG = {
+  cameras: u("1524712245354-2c4e5e7121c0"),
+  lenses: u("1617788138017-80ad40651399"),
+  lighting: u("1563245372-f21724e3856d"),
+  grip: u("1574717024653-61fd2cf4d44d"),
+};
+
+// Featured gear (from the rental list). Swap names / photos freely.
+// The middle item sits at the top of the wheel.
+export const ARC_ITEMS: ArcItem[] = [
+  { name: "Cooke S4/i", tag: "Prime set • T2", category: "lenses", img: u("1617005082133-548c4dd27f35"), fallback: CAT_IMG.lenses },
+  { name: "V-Raptor 8K", tag: "RED • VV cinema", category: "cameras", img: u("1502920917128-1aa500764cbd"), fallback: CAT_IMG.cameras },
+  { name: "Alexa Mini LF", tag: "ARRI • Large format", category: "cameras", img: CAT_IMG.cameras, fallback: CAT_IMG.cameras },
+  { name: "Aputure 1200d", tag: "Daylight COB", category: "lighting", img: u("1598550476439-6847785fcea6"), fallback: CAT_IMG.lighting },
+  { name: "DJI Ronin 2", tag: "3-axis gimbal", category: "grip", img: u("1519183071298-a2962feb14f4"), fallback: CAT_IMG.grip },
+];
+
+/* ---------- Knobs ---------- */
+const ARC = {
+  /** Card height as a fraction of screen width (desktop), capped by screen height. */
+  cardHDesktop: 0.27,
+  /** Card height as a fraction of screen width (mobile). */
+  cardHMobile: 0.46,
+  /** Hub radius as a fraction of card height. Smaller = tighter wheel. */
+  hubRatioDesktop: 0.8,
+  hubRatioMobile: 0.62,
+  /** Most of the hub that may show above the bottom edge, as a fraction of card height. */
+  hubCapDesktop: 0.6,
+  hubCapMobile: 1.2,
+  /** Tilt of the outermost card in degrees. Bigger = more curve / wider reach. */
+  outerAngle: 30,
+  /** Most that neighbouring cards may overlap (0 = touching, 0.5 = half covered). */
+  overlap: 0.38,
+  /** How much a hovered card straightens (0 = not at all, 1 = fully upright). */
+  straighten: 0.45,
+  startSpread: 3, // fan angle while the cards are still rising
+  hoverY: -36, // how far a hovered card lifts (desktop)
+    /** Idle float: how far cards bob (px) and how long one bob takes (s). */
+  floatY: 8,
+  floatDuration: 4.5,
+  /** Seconds for the hub's text ring to turn once. Bigger = slower. */
+  ringSeconds: 120,
+  hubLabel: "GEAR",
+  hubRing: "ONSET • CINEMA GEAR • RENTAL • ",
+};
+
+interface Cfg {
+  mobile: boolean;
+  cardW: number;
+  cardH: number;
+  hubR: number; // radius of the centre circle the cards stand on
+  hubDrop: number; // how far the wheel centre sits below the stage bottom
+  pivot: number; // distance from a card's top edge to the wheel centre
+  spread: number; // degrees between neighbouring cards
+  stageH: number;
+  lift: number;
+}
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const SINK = 10; // card bottoms tuck this many px behind the hub
+
+function getCfg(W: number, H: number, total: number): Cfg {
+  const mobile = W < 768;
+
+  const cardH = Math.round(
+    mobile
+      ? clamp(W * ARC.cardHMobile, 150, 210)
+      : clamp(Math.min(W * ARC.cardHDesktop, H * 0.55), 260, 480),
+  );
+  const cardW = Math.round(cardH * 0.72);
+
+  const half = (total - 1) / 2;
+  const outer = (ARC.outerAngle * Math.PI) / 180;
+
+  // Wheel big enough that the outermost card (tilted ARC.outerAngle)
+  // reaches past the screen edge with its outer top corner
+  const pivotNeeded = (W * 0.53 - (cardW / 2) * Math.cos(outer)) / Math.sin(outer);
+  const ratio = mobile ? ARC.hubRatioMobile : ARC.hubRatioDesktop;
+  const hubR = Math.round(Math.max(cardH * ratio, pivotNeeded - cardH + SINK));
+
+  // Angle between cards: enough to reach the edge, and at least enough
+  // that neighbours overlap by no more than ARC.overlap of a card width
+  const overlapSpread = ((cardW * (1 - ARC.overlap)) / (hubR + cardH * 0.55)) * (180 / Math.PI);
+  const spread = Math.max(overlapSpread, ARC.outerAngle / half);
+
+  // Show only the top cap of the hub; the rest hides below the edge so
+  // the wheel fits the screen
+  const cap = Math.min(hubR, cardH * (mobile ? ARC.hubCapMobile : ARC.hubCapDesktop));
+  const hubDrop = Math.round(hubR - cap);
+
+  return {
+    mobile,
+    cardW,
+    cardH,
+    hubR,
+    hubDrop,
+    pivot: cardH + hubR - SINK,
+    spread,
+    // hover room + card + visible cap of the hub
+    stageH: Math.round(cardH + hubR - hubDrop + (mobile ? 24 : 56)),
+    lift: mobile ? 160 : 240,
+  };
+}
+
+/** Width of an element + window height, kept up to date on resize. */
+function useSize(ref: React.RefObject<HTMLElement | null>) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setSize({ w: el.clientWidth, h: window.innerHeight });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener("resize", update);
+    update();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [ref]);
+  return size;
+}
+
+interface EquipmentArcProps {
+  onOpen: (categoryId: string) => void;
+}
+
+export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const bleedRef = useRef<HTMLDivElement>(null);
+  const size = useSize(bleedRef);
+  const total = ARC_ITEMS.length;
+  const cfg = getCfg(size.w || 1280, size.h || 800, total);
+  const [hovered, setHovered] = useState<number | null>(null);
+
+  // Finishes once the whole wheel is on screen
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
+  const progress = useSpring(scrollYProgress, { stiffness: 90, damping: 22, restDelta: 0.001 });
+  const titleY = useTransform(progress, [0, 1], [80, 0]);
+  const hubScale = useTransform(progress, [0.15, 1], [0.5, 1]);
+
+  /* ---------- Mobile: swipe to spin the wheel ---------- */
+  const spin = useMotionValue(0); // extra rotation in degrees
+  const panStart = useRef(0);
+  const dragged = useRef(false);
+  const maxSpin = ((total - 1) / 2) * cfg.spread;
+
+  useEffect(() => {
+    if (!cfg.mobile) spin.set(0);
+  }, [cfg.mobile, spin]);
+
+  // Finger drags along the middle of the cards
+  const toDeg = (px: number) => ((px / (cfg.hubR + cfg.cardH * 0.55)) * 180) / Math.PI;
+
+  const onPanStart = () => {
+    spin.stop();
+    panStart.current = spin.get();
+    dragged.current = true;
+  };
+  const onPan = (_: PointerEvent, info: PanInfo) => {
+    spin.set(clamp(panStart.current + toDeg(info.offset.x), -maxSpin - 6, maxSpin + 6));
+  };
+  const onPanEnd = (_: PointerEvent, info: PanInfo) => {
+    // Throw, then snap to the nearest card
+    const thrown = spin.get() + toDeg(info.velocity.x * 0.25);
+    const snapped = clamp(Math.round(thrown / cfg.spread) * cfg.spread, -maxSpin, maxSpin);
+    void animate(spin, snapped, { type: "spring", stiffness: 220, damping: 28 });
+    window.setTimeout(() => (dragged.current = false), 50);
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      {/* Title */}
+      <motion.div style={{ y: titleY, opacity: progress }} className="relative z-20 text-center">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E50914] sm:text-[13px] sm:tracking-[0.3em]">
+          04 / Cinema gear / Rental
+        </p>
+        <h2 className="font-display text-[clamp(3.5rem,14vw,9rem)] uppercase leading-[0.9] tracking-wide text-white">
+          Equipment
+        </h2>
+        <p className="mx-auto mt-2 max-w-md px-4 text-[13px] font-light leading-relaxed text-neutral-400 sm:text-base">
+          Professional cinema equipment for productions that demand more.
+        </p>
+      </motion.div>
+
+      {/* Wheel stage: full screen width (breaks out of the page padding).
+          The wheel's centre sits on the bottom edge, so only the top half
+          of the hub shows and the outer cards sink off the sides. */}
+      <motion.div
+        ref={bleedRef}
+        onPanStart={cfg.mobile ? onPanStart : undefined}
+        onPan={cfg.mobile ? onPan : undefined}
+        onPanEnd={cfg.mobile ? onPanEnd : undefined}
+        className="relative left-1/2 mt-4 w-screen -translate-x-1/2 overflow-hidden md:mt-8"
+        style={{ height: cfg.stageH, touchAction: cfg.mobile ? "pan-y" : "auto" }}
+      >
+        {ARC_ITEMS.map((item, i) => (
+          <ArcCard
+            key={item.name}
+            item={item}
+            i={i}
+            total={total}
+            progress={progress}
+            spin={spin}
+            cfg={cfg}
+            raised={hovered === i}
+            onHover={setHovered}
+            onOpen={(id) => {
+              if (dragged.current) return; // it was a swipe, not a tap
+              onOpen(id);
+            }}
+          />
+        ))}
+
+        <Hub r={cfg.hubR} drop={cfg.hubDrop} scale={hubScale} />
+      </motion.div>
+
+      {/* Mobile hint */}
+      {cfg.mobile && (
+        <p className="relative z-10 mt-3 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-white/60">
+          ← Swipe to explore · tap to open →
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------
+ * Hub: the centre of the wheel. Only its top half is visible.
+ * A label sits at the top with a slowly turning ring of text.
+ * --------------------------------------------------------- */
+function Hub({ r, drop, scale }: { r: number; drop: number; scale: MotionValue<number> }) {
+  const ringR = Math.max(20, r - 22);
+  const circumference = 2 * Math.PI * ringR;
+  // Repeat the ring text enough times to go all the way round
+  const fontSize = Math.max(10, Math.min(14, r * 0.07));
+  const repeats = Math.max(2, Math.round(circumference / (ARC.hubRing.length * fontSize * 0.62)));
+
+  return (
+    <motion.div
+      style={{ width: r * 2, height: r * 2, marginLeft: -r, bottom: -r - drop, scale }}
+      className="pointer-events-none absolute left-1/2 z-[60] rounded-full border border-white/10 bg-[#0A0A0A] shadow-[0_-24px_90px_rgba(229,9,20,0.18)]"
+    >
+      {/* Rotating ring text */}
+      <motion.svg
+        viewBox={`0 0 ${r * 2} ${r * 2}`}
+        className="absolute inset-0 h-full w-full"
+        animate={{ rotate: 360 }}
+        transition={{ duration: ARC.ringSeconds, repeat: Infinity, ease: "linear" }}
+        aria-hidden
+      >
+        <defs>
+          <path
+            id="hub-ring"
+            d={`M ${r} ${r} m -${ringR} 0 a ${ringR} ${ringR} 0 1 1 ${ringR * 2} 0 a ${ringR} ${ringR} 0 1 1 -${ringR * 2} 0`}
+          />
+        </defs>
+        <text
+          fill="rgba(255,255,255,0.35)"
+          style={{ fontSize, letterSpacing: "0.25em" }}
+          className="font-mono uppercase"
+        >
+          <textPath href="#hub-ring" textLength={circumference} lengthAdjust="spacing">
+            {ARC.hubRing.repeat(repeats)}
+          </textPath>
+        </text>
+      </motion.svg>
+
+      {/* Inner ring + label at the top of the visible half */}
+      <div className="absolute inset-[14%] rounded-full border border-white/[0.06]" />
+           <div className="absolute inset-x-0 flex flex-col items-center" style={{ top: Math.min(r * 0.2, 90) }}>
+        <span className="mb-1 h-0 w-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-[#E50914]" />
+        <span className="font-display tracking-[0.18em] text-white" style={{ fontSize: Math.max(18, Math.min(40, r * 0.1)) }}>
+          {ARC.hubLabel}
+        </span>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ---------------------------------------------------------
+ * One card. It stands on the hub rim and rotates around the
+ * wheel centre (transform-origin = wheel centre).
+ * --------------------------------------------------------- */
+function ArcCard({
+  item,
+  i,
+  total,
+  progress,
+  spin,
+  cfg,
+  raised,
+  onHover,
+  onOpen,
+}: {
+  item: ArcItem;
+  i: number;
+  total: number;
+  progress: MotionValue<number>;
+  spin: MotionValue<number>;
+  cfg: Cfg;
+  raised: boolean;
+  onHover: (i: number | null) => void;
+  onOpen: (categoryId: string) => void;
+}) {
+  const { playHoverSound, playShutterSound } = useSound();
+  const [src, setSrc] = useState(item.img);
+  const isMobile = cfg.mobile;
+  const reduceMotion = useReducedMotion();
+
+  const offset = i - (total - 1) / 2;
+  // Fan angle from the scroll-in animation, plus the mobile swipe spin
+  const rotate = useTransform(() => {
+    const t = progress.get();
+    return offset * (ARC.startSpread + (cfg.spread - ARC.startSpread) * t) + spin.get() * t;
+  });
+  // Whichever card is nearest the middle (after a swipe) sits on top
+  const z = useTransform(() => 20 - Math.round(Math.abs(offset + spin.get() / cfg.spread)));
+  const y = useTransform(progress, [0, 1], [cfg.lift + Math.abs(offset) * 12, 0]);
+  const opacity = useTransform(progress, [0, 0.25], [0, 1]);
+
+  return (
+    <motion.div
+      className="absolute left-1/2"
+      style={{
+        width: cfg.cardW,
+        height: cfg.cardH,
+        marginLeft: -cfg.cardW / 2,
+        // card bottom sits on the hub rim (tucked SINK px behind it)
+        bottom: cfg.hubR - cfg.hubDrop - SINK,
+        transformOrigin: `50% ${cfg.pivot}px`,
+        rotate,
+        y,
+        opacity,
+        // Centre cards on top; a hovered card above everything
+        zIndex: raised ? 50 : z,
+      }}
+    >
+      {/* Idle float: each card bobs gently on its own timing */}
+      <motion.div
+        className="h-full w-full"
+        animate={
+          reduceMotion
+            ? undefined
+            : { y: [0, -ARC.floatY, 0], rotate: [0, offset >= 0 ? 0.8 : -0.8, 0] }
+        }
+        transition={{
+          duration: ARC.floatDuration + (i % 3) * 0.6,
+          delay: i * 0.45,
+          repeat: Infinity,
+          ease: "easeInOut",
+        }}
+      >
+        <motion.button
+          type="button"
+          draggable={false}
+          aria-label={`${item.name} – view ${item.category}`}
+          onHoverStart={() => {
+            if (isMobile) return;
+            onHover(i);
+            playHoverSound();
+          }}
+          onHoverEnd={() => onHover(null)}
+          onFocus={() => onHover(i)}
+          onBlur={() => onHover(null)}
+          onClick={() => {
+            playShutterSound();
+            onOpen(item.category);
+          }}
+          whileHover={
+            isMobile
+              ? undefined
+              : { y: ARC.hoverY, scale: 1.06, rotate: -offset * cfg.spread * ARC.straighten }
+          }
+          whileTap={{ scale: 0.97 }}
+          transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#0A0A0A] text-left shadow-[0_24px_60px_-18px_rgba(0,0,0,0.95)] outline-none focus-visible:border-[#E50914] md:rounded-3xl"
+        >
+          <Image
+            src={src}
+            alt={item.name}
+            fill
+            draggable={false}
+            sizes={`${cfg.cardW}px`}
+            onError={() => src !== item.fallback && setSrc(item.fallback)}
+            className="object-cover contrast-110 transition duration-500 group-hover:scale-110 md:grayscale md:group-hover:grayscale-0 md:group-focus-visible:grayscale-0"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-5">
+            <p className="truncate font-mono text-[8px] uppercase tracking-widest text-[#E50914] sm:text-[11px]">
+              0{i + 1} / {item.tag}
+            </p>
+            <h3 className="font-display text-lg uppercase leading-none tracking-wide text-white sm:text-4xl">
+              {item.name}
+            </h3>
+          </div>
+        </motion.button>
+      </motion.div>
+    </motion.div>
+  );
+}
