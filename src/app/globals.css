@@ -382,3 +382,27 @@ html {
     transition-delay: 0s !important;
   }
 }
+
+/* ---------- Equipment wheel: idle animations (GPU only) ---------- */
+@keyframes arc-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(var(--float-y)) rotate(var(--float-tilt)); }
+}
+@keyframes arc-ring { to { transform: rotate(360deg); } }
+
+.arc-float {
+  animation: arc-float 4.5s ease-in-out infinite;
+  will-change: transform;
+}
+.arc-ring {
+  animation: arc-ring 120s linear infinite;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+/* paused while the wheel is off screen */
+[data-paused] .arc-float,
+[data-paused] .arc-ring { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-float, .arc-ring { animation: none; }
+}

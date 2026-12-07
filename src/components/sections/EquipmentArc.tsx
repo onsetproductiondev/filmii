@@ -21,9 +21,9 @@ import {
   motion,
   useMotionValue,
   useScroll,
+  useInView,
   useSpring,
   useTransform,
-  useReducedMotion,
   type MotionValue,
   type PanInfo,
 } from "framer-motion";
@@ -81,7 +81,7 @@ const ARC = {
   straighten: 0.45,
   startSpread: 3, // fan angle while the cards are still rising
   hoverY: -36, // how far a hovered card lifts (desktop)
-    /** Idle float: how far cards bob (px) and how long one bob takes (s). */
+  /** Idle float: how far cards bob (px) and how long one bob takes (s). */
   floatY: 8,
   floatDuration: 4.5,
   /** Seconds for the hub's text ring to turn once. Bigger = slower. */
@@ -178,6 +178,8 @@ export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
   const total = ARC_ITEMS.length;
   const cfg = getCfg(size.w || 1280, size.h || 800, total);
   const [hovered, setHovered] = useState<number | null>(null);
+  // Pause the idle animations (float + ring) while the wheel is off screen
+  const inView = useInView(bleedRef, { margin: "200px 0px" });
 
   // Finishes once the whole wheel is on screen
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
@@ -238,6 +240,7 @@ export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
         onPan={cfg.mobile ? onPan : undefined}
         onPanEnd={cfg.mobile ? onPanEnd : undefined}
         className="relative left-1/2 mt-4 w-screen -translate-x-1/2 overflow-hidden md:mt-8"
+        data-paused={inView ? undefined : ""}
         style={{ height: cfg.stageH, touchAction: cfg.mobile ? "pan-y" : "auto" }}
       >
         {ARC_ITEMS.map((item, i) => (
@@ -285,14 +288,13 @@ function Hub({ r, drop, scale }: { r: number; drop: number; scale: MotionValue<n
   return (
     <motion.div
       style={{ width: r * 2, height: r * 2, marginLeft: -r, bottom: -r - drop, scale }}
-      className="pointer-events-none absolute left-1/2 z-[60] rounded-full border border-white/10 bg-[#0A0A0A] shadow-[0_-24px_90px_rgba(229,9,20,0.18)]"
+      className="pointer-events-none absolute left-1/2 z-[60] rounded-full border border-white/10 bg-[#0A0A0A] shadow-[0_-10px_40px_rgba(229,9,20,0.18)]"
     >
-      {/* Rotating ring text */}
-      <motion.svg
+      {/* Ring turns with a CSS animation (runs on the GPU, not in JavaScript) */}
+      <svg
         viewBox={`0 0 ${r * 2} ${r * 2}`}
-        className="absolute inset-0 h-full w-full"
-        animate={{ rotate: 360 }}
-        transition={{ duration: ARC.ringSeconds, repeat: Infinity, ease: "linear" }}
+        className="arc-ring absolute inset-0 h-full w-full"
+        style={{ animationDuration: `${ARC.ringSeconds}s` }}
         aria-hidden
       >
         <defs>
@@ -310,11 +312,11 @@ function Hub({ r, drop, scale }: { r: number; drop: number; scale: MotionValue<n
             {ARC.hubRing.repeat(repeats)}
           </textPath>
         </text>
-      </motion.svg>
+      </svg>
 
       {/* Inner ring + label at the top of the visible half */}
       <div className="absolute inset-[14%] rounded-full border border-white/[0.06]" />
-           <div className="absolute inset-x-0 flex flex-col items-center" style={{ top: Math.min(r * 0.2, 90) }}>
+      <div className="absolute inset-x-0 flex flex-col items-center" style={{ top: Math.min(r * 0.2, 90) }}>
         <span className="mb-1 h-0 w-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-[#E50914]" />
         <span className="font-display tracking-[0.18em] text-white" style={{ fontSize: Math.max(18, Math.min(40, r * 0.1)) }}>
           {ARC.hubLabel}
@@ -352,7 +354,6 @@ function ArcCard({
   const { playHoverSound, playShutterSound } = useSound();
   const [src, setSrc] = useState(item.img);
   const isMobile = cfg.mobile;
-  const reduceMotion = useReducedMotion();
 
   const offset = i - (total - 1) / 2;
   // Fan angle from the scroll-in animation, plus the mobile swipe spin
@@ -380,22 +381,22 @@ function ArcCard({
         opacity,
         // Centre cards on top; a hovered card above everything
         zIndex: raised ? 50 : z,
+        // Own GPU layer: moving the card never forces a redraw
+        willChange: "transform",
       }}
     >
-      {/* Idle float: each card bobs gently on its own timing */}
-      <motion.div
-        className="h-full w-full"
-        animate={
-          reduceMotion
-            ? undefined
-            : { y: [0, -ARC.floatY, 0], rotate: [0, offset >= 0 ? 0.8 : -0.8, 0] }
+      {/* Idle float: CSS animation on its own GPU layer (no JavaScript per frame).
+          Each card bobs gently on its own timing. */}
+      <div
+        className="arc-float h-full w-full"
+        style={
+          {
+            "--float-y": `${-ARC.floatY}px`,
+            "--float-tilt": `${offset >= 0 ? 0.8 : -0.8}deg`,
+            animationDuration: `${ARC.floatDuration + (i % 3) * 0.6}s`,
+            animationDelay: `${i * 0.45}s`,
+          } as React.CSSProperties
         }
-        transition={{
-          duration: ARC.floatDuration + (i % 3) * 0.6,
-          delay: i * 0.45,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
       >
         <motion.button
           type="button"
@@ -420,7 +421,7 @@ function ArcCard({
           }
           whileTap={{ scale: 0.97 }}
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
-          className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#0A0A0A] text-left shadow-[0_24px_60px_-18px_rgba(0,0,0,0.95)] outline-none focus-visible:border-[#E50914] md:rounded-3xl"
+          className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#0A0A0A] text-left shadow-[0_12px_24px_-12px_rgba(0,0,0,0.9)] outline-none focus-visible:border-[#E50914] md:rounded-3xl"
         >
           <Image
             src={src}
@@ -441,7 +442,7 @@ function ArcCard({
             </h3>
           </div>
         </motion.button>
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
