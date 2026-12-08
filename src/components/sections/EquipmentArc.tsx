@@ -30,35 +30,24 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useSound } from "@/components/fx/SoundProvider";
 
-const q = "?q=80&w=800&auto=format&fit=crop";
-const u = (id: string) => `https://images.unsplash.com/photo-${id}${q}`;
-
 export interface ArcItem {
+  /** Shown on the card (category name only) */
   name: string;
-  tag: string;
-  /** Category opened on click: "cameras" | "lenses" | "lighting" | "grip" */
+  /** Category opened on click: "cameras" | "lenses" | "lighting" | "tripods" | "more" */
   category: string;
-  img: string;
-  /** Used if `img` fails to load */
-  fallback: string;
+  /** Transparent PNG (no background). Missing file → "coming soon" card */
+  img?: string;
 }
 
-// Category photos already used on the live site (known to load)
-const CAT_IMG = {
-  cameras: u("1524712245354-2c4e5e7121c0"),
-  lenses: u("1617788138017-80ad40651399"),
-  lighting: u("1563245372-f21724e3856d"),
-  grip: u("1574717024653-61fd2cf4d44d"),
-};
-
-// Featured gear (from the rental list). Swap names / photos freely.
-// The middle item sits at the top of the wheel.
+// Cards on the wheel, left → right. The middle one sits at the top.
+// To fill a card later: put a transparent PNG in /public/images/gear/
+// and set its `img` (e.g. tripods → "/images/gear/tripod.png").
 export const ARC_ITEMS: ArcItem[] = [
-  { name: "Cooke S4/i", tag: "Prime set • T2", category: "lenses", img: u("1617005082133-548c4dd27f35"), fallback: CAT_IMG.lenses },
-  { name: "V-Raptor 8K", tag: "RED • VV cinema", category: "cameras", img: u("1502920917128-1aa500764cbd"), fallback: CAT_IMG.cameras },
-  { name: "Alexa Mini LF", tag: "ARRI • Large format", category: "cameras", img: CAT_IMG.cameras, fallback: CAT_IMG.cameras },
-  { name: "Aputure 1200d", tag: "Daylight COB", category: "lighting", img: u("1598550476439-6847785fcea6"), fallback: CAT_IMG.lighting },
-  { name: "DJI Ronin 2", tag: "3-axis gimbal", category: "grip", img: u("1519183071298-a2962feb14f4"), fallback: CAT_IMG.grip },
+  { name: "Coming soon", category: "more" },
+  { name: "Lenses", category: "lenses", img: "/images/gear/lens-prime.png" },
+  { name: "Cameras", category: "cameras", img: "/images/gear/sony-fx3.png" },
+  { name: "Lights", category: "lighting", img: "/images/gear/amaran-200d.png" },
+  { name: "Tripods", category: "tripods", img: "/images/gear/tripod.png" },
 ];
 
 /* ---------- Knobs ---------- */
@@ -168,7 +157,7 @@ function useSize(ref: React.RefObject<HTMLElement | null>) {
 }
 
 interface EquipmentArcProps {
-  onOpen: (categoryId: string) => void;
+  onOpen: (categoryId: string, name: string) => void;
 }
 
 export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
@@ -254,9 +243,9 @@ export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
             cfg={cfg}
             raised={hovered === i}
             onHover={setHovered}
-            onOpen={(id) => {
+            onOpen={(id, name) => {
               if (dragged.current) return; // it was a swipe, not a tap
-              onOpen(id);
+              onOpen(id, name);
             }}
           />
         ))}
@@ -349,10 +338,11 @@ function ArcCard({
   cfg: Cfg;
   raised: boolean;
   onHover: (i: number | null) => void;
-  onOpen: (categoryId: string) => void;
+  onOpen: (categoryId: string, name: string) => void;
 }) {
   const { playHoverSound, playShutterSound } = useSound();
-  const [src, setSrc] = useState(item.img);
+  // Image missing or failed to load → show the "coming soon" design
+  const [missing, setMissing] = useState(!item.img);
   const isMobile = cfg.mobile;
 
   const offset = i - (total - 1) / 2;
@@ -401,7 +391,7 @@ function ArcCard({
         <motion.button
           type="button"
           draggable={false}
-          aria-label={`${item.name} – view ${item.category}`}
+          aria-label={`${item.name} – view gear`}
           onHoverStart={() => {
             if (isMobile) return;
             onHover(i);
@@ -412,7 +402,7 @@ function ArcCard({
           onBlur={() => onHover(null)}
           onClick={() => {
             playShutterSound();
-            onOpen(item.category);
+            onOpen(item.category, item.name);
           }}
           whileHover={
             isMobile
@@ -423,19 +413,32 @@ function ArcCard({
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
           className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#0A0A0A] text-left shadow-[0_12px_24px_-12px_rgba(0,0,0,0.9)] outline-none focus-visible:border-[#E50914] md:rounded-3xl"
         >
-          <Image
-            src={src}
-            alt={item.name}
-            fill
-            draggable={false}
-            sizes={`${cfg.cardW}px`}
-            onError={() => src !== item.fallback && setSrc(item.fallback)}
-            className="object-cover contrast-110 transition duration-500 group-hover:scale-110 md:grayscale md:group-hover:grayscale-0 md:group-focus-visible:grayscale-0"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent" />
+          {/* Dark studio tile with a red glow, gear floating in the middle */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(229,9,20,0.28),transparent_62%),linear-gradient(180deg,#151011,#090909)]" />
+          {missing ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pb-10">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-white/25 font-display text-2xl text-white/60 sm:h-16 sm:w-16 sm:text-3xl">
+                +
+              </span>
+              <span className="font-mono text-[8px] uppercase tracking-[0.25em] text-white/40 sm:text-[10px]">
+                More gear soon
+              </span>
+            </div>
+          ) : (
+            <Image
+              src={item.img!}
+              alt={item.name}
+              fill
+              draggable={false}
+              sizes={`${cfg.cardW}px`}
+              onError={() => setMissing(true)}
+              className="object-contain px-[5%] pb-[28%] pt-[8%] transition duration-500 group-hover:scale-110 md:grayscale md:group-hover:grayscale-0 md:group-focus-visible:grayscale-0"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-5">
-            <p className="truncate font-mono text-[8px] uppercase tracking-widest text-[#E50914] sm:text-[11px]">
-              0{i + 1} / {item.tag}
+            <p className="font-mono text-[8px] uppercase tracking-widest text-[#E50914] sm:text-[11px]">
+              {String(i + 1).padStart(2, "0")}
             </p>
             <h3 className="font-display text-lg uppercase leading-none tracking-wide text-white sm:text-4xl">
               {item.name}

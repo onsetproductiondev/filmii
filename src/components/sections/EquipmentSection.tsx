@@ -8,6 +8,8 @@ import { ArrowRight, X } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
 import EquipmentRequestModal from "@/components/sections/EquipmentRequestModal";
 import EquipmentArc from "@/components/sections/EquipmentArc";
+import GearViewer from "@/components/sections/GearViewer";
+import { rentalEquipment } from "@/lib/rental-equipment";
 
 interface GearItem {
   name: string;
@@ -205,6 +207,10 @@ const categories: Category[] = [
 export default function EquipmentSection() {
   const { playHoverSound, playShutterSound } = useSound();
   const [activeId, setActiveId] = useState<string | null>(null);
+  // Index of the gear open in the full-screen gear viewer (null = closed)
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  // Category open in the gear viewer (e.g. "cameras")
+  const [viewerCategory, setViewerCategory] = useState<string | null>(null);
   const [requestOpen, setRequestOpen] = useState(false);
   const [requestKit, setRequestKit] = useState<string | null>(null);
   const isMobile = useIsMobile();
@@ -218,6 +224,7 @@ export default function EquipmentSection() {
   // Opens the request box right where the user is (no scrolling)
   const openRequest = useCallback((kit: string | null) => {
     setActiveId(null); // close the gear dialog if it was open
+    setViewerIndex(null); // close the gear viewer if it was open
     setRequestKit(kit);
     setRequestOpen(true);
   }, []);
@@ -243,8 +250,14 @@ export default function EquipmentSection() {
       <div className="mb-12 md:mb-20">
         {/* Section Header */}
         <EquipmentArc
-          onOpen={(id) => {
-            setActiveId(id);
+          onOpen={(category) => {
+            // Category with gear → gear viewer opens on its first item.
+            // Category without gear yet → rental enquiry form.
+            const hasGear = rentalEquipment.some((g) => g.category === category);
+            if (hasGear) {
+              setViewerCategory(category);
+              setViewerIndex(0);
+            } else openRequest(null);
           }}
         />
       </div>
@@ -395,6 +408,15 @@ export default function EquipmentSection() {
           </div>
         )}
       </AnimatePresence>
+      {/* Full-screen gear viewer (opens from the wheel) */}
+      <GearViewer
+        category={viewerCategory}
+        index={viewerIndex}
+        onIndexChange={setViewerIndex}
+        onClose={() => setViewerIndex(null)}
+        onRequest={(kit) => openRequest(kit)}
+      />
+
       {/* Contact request box (opens after scrolling to the contact section) */}
       <EquipmentRequestModal
         open={requestOpen}
