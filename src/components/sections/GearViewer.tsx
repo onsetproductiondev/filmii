@@ -33,6 +33,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Camera, X } from "lucid
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { rentalEquipment, type RentalEquipment } from "@/lib/rental-equipment";
+import { lockScroll } from "@/lib/scroll-lock";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -120,17 +121,13 @@ function ViewerPage({
 
   /* ---------- Lock page scroll, preload images ---------- */
   useEffect(() => {
-    const html = document.documentElement;
-    const prev = html.style.overflow;
-    html.style.overflow = "hidden";
+    const unlock = lockScroll();
     closeRef.current?.focus({ preventScroll: true });
     items.forEach((g) => {
       const img = new window.Image();
       img.src = g.image;
     });
-    return () => {
-      html.style.overflow = prev;
-    };
+    return unlock;
   }, [items]);
 
   /* ---------- Keys: Esc closes the box first, ← / → switch gear ---------- */

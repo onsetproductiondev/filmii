@@ -10,6 +10,7 @@ import EquipmentRequestModal from "@/components/sections/EquipmentRequestModal";
 import EquipmentArc from "@/components/sections/EquipmentArc";
 import GearViewer from "@/components/sections/GearViewer";
 import { rentalEquipment } from "@/lib/rental-equipment";
+import { lockScroll } from "@/lib/scroll-lock";
 
 interface GearItem {
   name: string;
@@ -232,12 +233,11 @@ export default function EquipmentSection() {
   // Lock page scroll while open and close on Escape
   useEffect(() => {
     if (!activeId) return;
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
+    const unlock = lockScroll();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeModal();
     window.addEventListener("keydown", onKey);
     return () => {
-      document.documentElement.style.overflow = prev;
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [activeId, closeModal]);
@@ -245,9 +245,10 @@ export default function EquipmentSection() {
   return (
     <section
       id="equipment"
-      className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden"
+      className="relative px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden"
     >
-      <div className="mb-12 md:mb-20">
+      {/* Title + wheel fill exactly one screen */}
+      <div>
         {/* Section Header */}
         <EquipmentArc
           onOpen={(category) => {

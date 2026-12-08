@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { lockScroll } from "@/lib/scroll-lock";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Send, X } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
@@ -28,12 +29,11 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
 
   // Lock page scroll while open + close on Escape
   useEffect(() => {
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
+    const unlock = lockScroll();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => {
-      document.documentElement.style.overflow = prev;
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
