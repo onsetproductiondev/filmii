@@ -8,6 +8,7 @@ import { ArrowRight, X } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
 import EquipmentRequestModal from "@/components/sections/EquipmentRequestModal";
 import EquipmentArc from "@/components/sections/EquipmentArc";
+import MobileGearStack from "@/components/sections/MobileGearStack";
 import GearViewer from "@/components/sections/GearViewer";
 import { rentalEquipment } from "@/lib/rental-equipment";
 import { lockScroll } from "@/lib/scroll-lock";
@@ -219,6 +220,7 @@ export default function EquipmentSection() {
 
   const closeModal = useCallback(() => setActiveId(null), []);
 
+
   const closeRequest = useCallback(() => setRequestOpen(false), []);
 
   // Scrolls down to the contact section, then pops the request box open
@@ -229,6 +231,17 @@ export default function EquipmentSection() {
     setRequestKit(kit);
     setRequestOpen(true);
   }, []);
+
+  // Card clicked (wheel on desktop, stack on mobile):
+  // category with gear → gear viewer on its first item,
+  // category without gear yet → rental enquiry form.
+  const openCategory = (category: string) => {
+    const hasGear = rentalEquipment.some((g) => g.category === category);
+    if (hasGear) {
+      setViewerCategory(category);
+      setViewerIndex(0);
+    } else openRequest(null);
+  };
 
   // Lock page scroll while open and close on Escape
   useEffect(() => {
@@ -245,22 +258,17 @@ export default function EquipmentSection() {
   return (
     <section
       id="equipment"
-      className="relative px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden"
+      // overflow-x-clip (not overflow-hidden) so the mobile stack can pin
+      className="relative px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-x-clip"
     >
-      {/* Title + wheel fill exactly one screen */}
-      <div>
-        {/* Section Header */}
-        <EquipmentArc
-          onOpen={(category) => {
-            // Category with gear → gear viewer opens on its first item.
-            // Category without gear yet → rental enquiry form.
-            const hasGear = rentalEquipment.some((g) => g.category === category);
-            if (hasGear) {
-              setViewerCategory(category);
-              setViewerIndex(0);
-            } else openRequest(null);
-          }}
-        />
+      {/* Phones: pinned card stack that flips as you scroll */}
+      <div className="md:hidden">
+        <MobileGearStack onOpen={(category) => openCategory(category)} />
+      </div>
+
+      {/* Tablet / desktop: title + wheel fill exactly one screen */}
+      <div className="hidden md:block">
+        <EquipmentArc onOpen={(category) => openCategory(category)} />
       </div>
       {/* Category Detail Modal */}
       <AnimatePresence>
