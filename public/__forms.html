@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!--
+  Netlify reads this file at deploy time to learn the "rental-cart" form.
+  The site never shows this page. Field names must match src/components/layout/CartDrawer.tsx.
+-->
+<html lang="en">
+  <body>
+    <form name="rental-cart" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="rental-cart" />
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <input type="text" name="city" />
+      <input type="text" name="contact_method" />
+      <input type="text" name="item_count" />
+      <textarea name="items"></textarea>
+      <input type="text" name="bot-field" />
+    </form>
+  </body>
+</html>

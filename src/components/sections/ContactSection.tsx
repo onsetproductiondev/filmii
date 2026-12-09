@@ -8,7 +8,7 @@ import { useCart } from "@/context/CartContext";
 import { useSound } from "@/components/fx/SoundProvider";
 
 export default function ContactSection() {
-  const { cart, totalEstimate } = useCart();
+    const { cart, totalItems } = useCart();
   const { playHoverSound, playShutterSound } = useSound();
 
   const [formData, setFormData] = useState({
@@ -148,13 +148,13 @@ export default function ContactSection() {
             {cart.length > 0 && (
               <div className="bg-gradient-to-br from-neutral-900 to-black p-4 sm:p-6 rounded-2xl border border-neutral-800 font-sans text-xs space-y-3">
                 <div className="flex justify-between items-center text-[#E50914] font-bold text-xs uppercase tracking-wider border-b border-white/10 pb-2">
-                  <span>ATTACHED RENTAL LIST ({cart.length} ITEMS)</span>
-                  <span>${totalEstimate} EST.</span>
+                  <span>YOUR RENTAL CART</span>
+                  <span>{totalItems} ITEM{totalItems === 1 ? "" : "S"}</span>
                 </div>
                 {cart.map((i) => (
                   <div key={i.id} className="flex justify-between text-neutral-200 text-sm font-medium">
-                    <span>{i.name} ({i.days}d)</span>
-                    <span className="text-neutral-400">${i.dailyRate * i.days}</span>
+                    <span>{i.name} × {i.quantity}</span>
+                    <span className="text-neutral-400">{i.days} day{i.days === 1 ? "" : "s"}</span>
                   </div>
                 ))}
               </div>

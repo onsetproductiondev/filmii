@@ -18,6 +18,7 @@ import ScrollToHash from "@/components/ui/scroll-to-hash";
 // (needed to return to the right scroll position without a visible scroll).
 // Sections below it stay lazy-loaded.
 const CartDrawer = dynamic(() => import("@/components/layout/CartDrawer"), { ssr: false });
+const CartPopup = dynamic(() => import("@/components/layout/CartPopup"), { ssr: false });
 const EquipmentSection = dynamic(() => import("@/components/sections/EquipmentSection"));
 const RateCalculator = dynamic(() => import("@/components/sections/RateCalculator"));
 const AboutSection = dynamic(() => import("@/components/sections/AboutSection"));
@@ -45,6 +46,8 @@ export default function Home() {
 
           {/* Slide-out Rental Cart Drawer */}
           <CartDrawer />
+          {/* Floating "items in cart" pop-up (hidden while the showreel is full screen) */}
+          <CartPopup hidden={navHidden} />
 
           {/* Page Sections */}
           <main>

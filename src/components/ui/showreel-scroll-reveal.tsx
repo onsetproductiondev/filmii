@@ -31,7 +31,6 @@
 
 import {
   AnimatePresence,
-  animate,
   motion,
   transform,
   useMotionValue,
@@ -53,14 +52,15 @@ const STEPS = [
 
 /* ---------- Scroll timeline (0 → 1 across the pinned section) ---------- */
 
-const GROW: [number, number] = [0, 0.82]; // small frame → full screen
-const CAPTION_IN: [number, number] = [0.78, 0.86]; // caption rises from the bottom
+const GROW: [number, number] = [0, 0.4]; // small frame → full screen
+const CAPTION_IN: [number, number] = [0.38, 0.46]; // caption rises from the bottom
+// Scroll highlights the caption word by word: SHOOT → GRADE → SCREEN
+const STEP_RANGE: [number, number] = [0.46, 0.9];
+// 0.9 → 1: short hold on the full line, then the section unpins
 // Sound starts here: a little before full screen (frame ~80% grown)
-const SOUND_AT = 0.66;
-// Scrolling down past this point (after full screen) stops video + sound
-const STOP_AT = 0.9;
-// Caption steps advance on a timer while the video plays (ms per step)
-const STEP_MS = 2800;
+const SOUND_AT = 0.32;
+// Video + sound stop once the section has scrolled away (line complete)
+const STOP_AT = 0.999;
 
 // Starting frame (relative to the screen)
 const START = {
@@ -186,22 +186,8 @@ export default function ShowreelScrollReveal({
   const captionY = useTransform(map(CAPTION_IN, [100, 0]));
   const captionY_pct = useTransform(captionY, (v) => `${v}%`);
   const overlayOpacity = useTransform(map(CAPTION_IN, [0, 1]));
-  // Active caption step (0 → 2), animated on a timer while the video plays
-  const stepIndex = useMotionValue(0);
-
-  useEffect(() => {
-    if (!isFull) {
-      stepIndex.set(0);
-      return;
-    }
-    if (!playing) return;
-
-    const id = window.setInterval(() => {
-      const next = (Math.round(stepIndex.get()) + 1) % STEPS.length;
-      void animate(stepIndex, next, { duration: next === 0 ? 0.3 : 0.6, ease: "easeInOut" });
-    }, STEP_MS);
-    return () => window.clearInterval(id);
-  }, [isFull, playing, stepIndex]);
+    // Active caption step 0 → 2, driven by scroll (float, so it fades smoothly between words)
+  const stepIndex = useTransform(map(STEP_RANGE, [0, STEPS.length - 1]));
 
   /* ---------------------------------------------------------
    * PLAYBACK
@@ -429,7 +415,7 @@ export default function ShowreelScrollReveal({
       ref={sectionRef}
       id="archive"
       aria-labelledby="archive-title"
-      className="relative h-[300vh] bg-[#050505] md:h-[340vh]"
+      className="relative h-[380vh] bg-[#050505] md:h-[450vh]"
     >
       <div ref={stickyRef} className="sticky top-0 h-svh w-full overflow-hidden">
         {/* ---------- HEADLINE (stays put, the frame grows over it) ---------- */}

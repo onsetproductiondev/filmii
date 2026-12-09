@@ -16,7 +16,11 @@
  * the 4 cameras, numbered 01–04).
  *
  * Clicking a kit card opens a detail box (image, description, rate,
- * number picker, arrows, "Request this kit").
+ * number picker, arrows, "Rent to cart").
+ *
+ * "Rent to cart" adds the gear to the rental cart (a pop-up then
+ * stays on screen; clicking it opens the cart sidebar).
+ * "Directly enquire" opens the studio's phone number(s) to call.
  *
  * Keys: ← / → switch gear, Esc closes the box first, then the page.
  * ============================================================= */
@@ -29,9 +33,11 @@ import {
   useSpring,
   type PanInfo,
 } from "framer-motion";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Camera, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Camera, Check, Phone, ShoppingBag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSound } from "@/components/fx/SoundProvider";
+import { useCart } from "@/context/CartContext";
+import DirectEnquireModal from "@/components/sections/DirectEnquireModal";
 import { rentalEquipment, type RentalEquipment } from "@/lib/rental-equipment";
 import { lockScroll } from "@/lib/scroll-lock";
 
@@ -106,6 +112,8 @@ function ViewerPage({
   const [dir, setDir] = useState(1);
   // Detail box opened from the "Choose your kit" grid (null = closed)
   const [boxIndex, setBoxIndex] = useState<number | null>(null);
+  // Gear shown in the "Directly enquire" call box (null = closed)
+  const [enquireGear, setEnquireGear] = useState<RentalEquipment | null>(null);
 
   const go = useCallback(
     (target: number, direction?: number) => {
@@ -133,6 +141,7 @@ function ViewerPage({
   /* ---------- Keys: Esc closes the box first, ← / → switch gear ---------- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (enquireGear) return; // the call box handles its own keys
       if (e.key === "Escape") {
         if (boxIndex !== null) setBoxIndex(null);
         else onClose();
@@ -146,7 +155,7 @@ function ViewerPage({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [boxIndex, onClose, step, playShutterSound, wrap]);
+  }, [boxIndex, enquireGear, onClose, step, playShutterSound, wrap]);
 
   const ask = (kit: string | null) => {
     playShutterSound();
@@ -291,14 +300,10 @@ function ViewerPage({
             </AnimatePresence>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => ask(gear.name)}
-                onMouseEnter={playHoverSound}
+              <RentButton
+                gear={gear}
                 className="hidden items-center gap-3 rounded-full bg-[#E50914] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[0_0_30px_rgba(229,9,20,0.3)] transition-colors hover:bg-red-700 md:inline-flex"
-              >
-                Request this kit <ArrowRight size={16} />
-              </button>
+              />
               <button
                 type="button"
                 onClick={browse}
@@ -337,13 +342,24 @@ function ViewerPage({
               <NumberPicker items={items} active={index} onPick={(i) => go(i)} />
             </div>
 
+            {/* Phones: "Rent to cart" lives here (desktop has it under the title) */}
+            <RentButton
+              gear={gear}
+              className="mt-6 flex w-full items-center justify-between rounded-full bg-[#E50914] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[0_0_30px_rgba(229,9,20,0.3)] transition-colors hover:bg-red-700 md:hidden"
+            />
             <button
               type="button"
-              onClick={() => ask(gear.name)}
+              onClick={() => {
+                playShutterSound();
+                setEnquireGear(gear);
+              }}
               onMouseEnter={playHoverSound}
-              className="mt-6 flex w-full items-center justify-between rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-black transition-colors hover:bg-[#E50914] hover:text-white"
+              className="mt-3 flex w-full items-center justify-between rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-black transition-colors hover:bg-[#E50914] hover:text-white md:mt-6"
             >
-              Ask about this item <ArrowUpRight size={16} />
+              <span className="flex items-center gap-2.5">
+                <Phone size={16} /> Directly enquire
+              </span>
+              <ArrowUpRight size={16} />
             </button>
             <Availability />
           </aside>
@@ -450,10 +466,19 @@ function ViewerPage({
               setBoxIndex(wrap(i));
             }}
             onClose={() => setBoxIndex(null)}
-            onRequest={(kit) => ask(kit)}
+            onEnquire={(g) => {
+              playShutterSound();
+              setEnquireGear(g);
+            }}
           />
         )}
       </AnimatePresence>
+
+      {/* Phones: room so the cart pop-up never covers the last button */}
+      <div aria-hidden className="h-24 md:hidden" />
+
+      {/* ======================= DIRECTLY ENQUIRE (call box) ======================= */}
+      <DirectEnquireModal gear={enquireGear} onClose={() => setEnquireGear(null)} />
     </motion.div>
   );
 }
@@ -516,13 +541,13 @@ function DetailBox({
   index,
   onIndexChange,
   onClose,
-  onRequest,
+  onEnquire,
 }: {
   items: RentalEquipment[];
   index: number;
   onIndexChange: (i: number) => void;
   onClose: () => void;
-  onRequest: (kit: string) => void;
+  onEnquire: (gear: RentalEquipment) => void;
 }) {
   const { playHoverSound } = useSound();
   const gear = items[index]!;
@@ -624,15 +649,20 @@ function DetailBox({
               >
                 <ArrowRight size={17} />
               </button>
-              <button
-                type="button"
-                onClick={() => onRequest(gear.name)}
-                onMouseEnter={playHoverSound}
+              <RentButton
+                gear={gear}
                 className="flex flex-1 items-center justify-between rounded-full bg-white px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-[#E50914] hover:text-white"
-              >
-                Request this kit <ArrowUpRight size={16} />
-              </button>
+              />
             </div>
+
+            <button
+              type="button"
+              onClick={() => onEnquire(gear)}
+              onMouseEnter={playHoverSound}
+              className="mt-3 flex items-center justify-center gap-2 self-start py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70 transition-colors hover:text-[#E50914]"
+            >
+              <Phone size={14} /> Directly enquire
+            </button>
           </div>
         </div>
       </motion.div>
@@ -849,3 +879,38 @@ const turntable = {
   center: { x: "0%", rotateY: 0, scale: 1, opacity: 1 },
   exit: (d: number) => ({ x: `${d * -55}%`, rotateY: d * 55, scale: 0.72, opacity: 0 }),
 };
+
+/* ---------------------------------------------------------
+ * "Rent to cart" button: adds the gear, briefly shows "Added"
+ * --------------------------------------------------------- */
+function RentButton({ gear, className }: { gear: RentalEquipment; className: string }) {
+  const { addToCart } = useCart();
+  const { playHoverSound, playShutterSound } = useSound();
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!added) return;
+    const t = window.setTimeout(() => setAdded(false), 1500);
+    return () => window.clearTimeout(t);
+  }, [added]);
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        playShutterSound();
+        addToCart(gear);
+        setAdded(true);
+      }}
+      onMouseEnter={playHoverSound}
+      aria-label={`Rent ${gear.name}: add to cart`}
+      className={className}
+    >
+      <span className="flex items-center gap-2.5">
+        {added ? <Check size={16} strokeWidth={3} /> : <ShoppingBag size={16} />}
+        {added ? "Added to cart" : "Rent to cart"}
+      </span>
+      <ArrowRight size={16} />
+    </button>
+  );
+}
