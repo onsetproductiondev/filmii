@@ -52,7 +52,7 @@ export default function RateCalculator() {
   };
 
   return (
-    <section id="calculator" className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#09080A] text-white overflow-hidden">
+    <section id="calculator" className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-grain text-white overflow-hidden">
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
         <RevealDiv

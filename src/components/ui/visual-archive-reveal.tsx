@@ -394,7 +394,7 @@
 //       ref={sectionRef}
 //       id="archive"
 //       aria-labelledby="archive-title"
-//       className="relative overflow-x-clip bg-[#050505] pt-16 md:pt-24"
+//       className="relative overflow-x-clip bg-[#09080A] pt-16 md:pt-24"
 //     >
 //       {/* HEADER */}
 
@@ -509,7 +509,7 @@
 //                     style={{
 //                       willChange: "transform, opacity",
 //                       background:
-//                         "radial-gradient(ellipse at center, rgba(229,9,20,0.5) 0%, rgba(229,9,20,0.18) 45%, transparent 70%)",
+//                         "radial-gradient(ellipse at center, rgba(229,9,20,0.5) 0%, rgba(229,9,20,0.081) 45%, transparent 70%)",
 //                     }}
 //                     className="absolute top-[calc(50%+clamp(80px,8vw,130px))] h-[34px] w-[clamp(140px,14vw,220px)] rounded-full"
 //                   />

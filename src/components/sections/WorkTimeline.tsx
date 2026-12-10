@@ -507,13 +507,12 @@ export default function WorkTimeline() {
       ref={sectionRef}
       id="work-categories"
       aria-label="Our work, step by step"
-      className="relative"
-      style={{ height: `${SECTION_HEIGHT_SVH}svh`, background: THEME.page }}
+      className="relative bg-grain"
+      style={{ height: `${SECTION_HEIGHT_SVH}svh` }}
     >
       <div
         ref={stageRef}
-        className="sticky top-0 h-[100svh] w-full overflow-hidden"
-        style={{ background: THEME.page }}
+        className="sticky top-0 h-[100svh] w-full overflow-hidden bg-grain"
       >
         {/* backdrop: red glow + guide ring */}
         <div

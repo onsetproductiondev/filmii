@@ -4,7 +4,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import Image from "next/image";
 import Link from "next/link";
 import { Pause, Play, X } from "lucide-react";
-import FilmGrain from "@/components/fx/FilmGrain";
 import RedSpotlight from "@/components/fx/RedSpotlight";
 import CustomCursor from "@/components/fx/CustomCursor";
 import { CATEGORIES, type WorkCategory, type WorkItem } from "@/data/work";
@@ -565,7 +564,6 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
 
   return (
     <>
-      <FilmGrain />
       <RedSpotlight />
       <CustomCursor />
 

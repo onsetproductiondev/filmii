@@ -61,7 +61,7 @@ export default function ServicesSection() {
   const { playHoverSound, playShutterSound } = useSound();
 
   return (
-    <section id="services" className="relative -mt-[40vh] sm:-mt-[50vh] z-20 pt-10 pb-12 sm:pb-24 md:pt-16 md:pb-32 px-6 sm:px-8 lg:px-12 bg-[#09080A] text-white overflow-hidden">
+    <section id="services" className="relative -mt-[40vh] sm:-mt-[50vh] z-20 pt-10 pb-12 sm:pb-24 md:pt-16 md:pb-32 px-6 sm:px-8 lg:px-12 bg-grain text-white overflow-hidden">
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
         <RevealDiv

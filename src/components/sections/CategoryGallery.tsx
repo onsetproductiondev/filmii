@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Film } from "lucide-react";
-import FilmGrain from "@/components/fx/FilmGrain";
 import RedSpotlight from "@/components/fx/RedSpotlight";
 import CustomCursor from "@/components/fx/CustomCursor";
 import { CATEGORIES, type WorkCategory, type WorkItem } from "@/data/work";
@@ -14,11 +13,10 @@ export default function CategoryGallery({ category }: { category: WorkCategory }
   return (
     <>
       {/* these 3 are mounted only on the home page today, so add them here too */}
-      <FilmGrain />
       <RedSpotlight />
       <CustomCursor />
 
-      <div className="relative min-h-screen bg-[#09080A] text-white">
+      <div className="relative min-h-screen bg-grain text-white">
         <header className="border-b border-white/10">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-3 sm:py-5 flex items-center justify-between">
             <Link href="/" className="font-display text-xl sm:text-3xl tracking-wider sm:tracking-widest uppercase whitespace-nowrap">

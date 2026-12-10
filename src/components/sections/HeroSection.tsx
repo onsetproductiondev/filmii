@@ -43,9 +43,9 @@ export default function HeroSection() {
   const slicesOpacity = useTransform(smoothProgress, [0.2, 0.55], [1, 0]);
 
   return (
-    <section ref={containerRef} className="relative h-[150vh] bg-[#09080A]">
+    <section ref={containerRef} className="relative h-[150vh] bg-grain">
       {/* Sticky Viewport Container (Pinned in place during initial scroll) */}
-      <div className="sticky top-0 h-svh w-full flex flex-col justify-center pt-16 sm:pt-28 pb-6 sm:pb-16 px-5 sm:px-8 lg:px-12 bg-[#09080A] select-none overflow-hidden">
+      <div className="sticky top-0 h-svh w-full flex flex-col justify-center pt-16 sm:pt-28 pb-6 sm:pb-16 px-5 sm:px-8 lg:px-12 bg-grain select-none overflow-hidden">
         
         {/* Visual Cinematic Background Poster */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">

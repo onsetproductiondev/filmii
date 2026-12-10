@@ -259,7 +259,7 @@ export default function EquipmentSection() {
     <section
       id="equipment"
       // overflow-x-clip (not overflow-hidden) so the mobile stack can pin
-      className="relative px-4 sm:px-8 lg:px-12 bg-[#09080A] text-white overflow-x-clip"
+      className="relative px-4 sm:px-8 lg:px-12 bg-grain text-white overflow-x-clip"
     >
       {/* Phones: pinned card stack that flips as you scroll */}
       <div className="md:hidden">
