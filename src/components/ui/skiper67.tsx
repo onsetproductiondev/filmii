@@ -60,7 +60,7 @@ export const Skiper67 = () => {
           {/* Top Interface Overlay Badges Layer */}
           <div className="absolute top-6 left-6 right-6 z-30 flex justify-between items-center opacity-90 pointer-events-none">
             <div className="flex items-center gap-3 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-neutral-800">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E50914] animate-pulse shadow-[0_0_8px_rgba(229,9,20,0.6)]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E50914] animate-pulse" />
               <span className="font-mono text-[11px] tracking-widest uppercase text-neutral-300">
                 DIRECTOR'S CUT • 4K MASTER SHOWREEL
               </span>

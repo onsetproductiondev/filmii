@@ -43,9 +43,9 @@ export default function HeroSection() {
   const slicesOpacity = useTransform(smoothProgress, [0.2, 0.55], [1, 0]);
 
   return (
-    <section ref={containerRef} className="relative h-[150vh] bg-[#050505]">
+    <section ref={containerRef} className="relative h-[150vh] bg-[#09080A]">
       {/* Sticky Viewport Container (Pinned in place during initial scroll) */}
-      <div className="sticky top-0 h-svh w-full flex flex-col justify-center pt-16 sm:pt-28 pb-6 sm:pb-16 px-5 sm:px-8 lg:px-12 bg-[#050505] select-none overflow-hidden">
+      <div className="sticky top-0 h-svh w-full flex flex-col justify-center pt-16 sm:pt-28 pb-6 sm:pb-16 px-5 sm:px-8 lg:px-12 bg-[#09080A] select-none overflow-hidden">
         
         {/* Visual Cinematic Background Poster */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
@@ -69,8 +69,8 @@ export default function HeroSection() {
           </motion.div>
 
           {/* Vignette & Glitch Edge Lighting */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-[#050505]/70" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#050505]/80 via-transparent to-[#050505]/80" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#09080A] via-transparent to-[#09080A]/70" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#09080A]/80 via-transparent to-[#09080A]/80" />
           <div className="absolute inset-0 scanlines opacity-30" />
         </div>
 
@@ -127,7 +127,7 @@ export default function HeroSection() {
             className="w-full origin-left transform-gpu -mt-1"
           >
             {/* Line 3 */}
-            <h1 className="font-display text-[clamp(2.35rem,11.5vw,10.5rem)] sm:text-[clamp(3.25rem,9vw,10.5rem)] leading-[0.84] tracking-tight text-[#E50914] uppercase font-normal drop-shadow-[0_0_35px_rgba(229,9,20,0.55)]">
+            <h1 className="font-display text-[clamp(2.35rem,11.5vw,10.5rem)] sm:text-[clamp(3.25rem,9vw,10.5rem)] leading-[0.84] tracking-tight text-[#E50914] uppercase font-normal">
               EXPENSIVE.
             </h1>
 
@@ -144,7 +144,7 @@ export default function HeroSection() {
                   href="#work"
                   onMouseEnter={playHoverSound}
                   onClick={playShutterSound}
-                  className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-7 py-2.5 sm:py-3.5 rounded-full bg-[#E50914] hover:bg-red-700 text-white font-mono text-[10.5px] sm:text-[13px] font-bold uppercase tracking-wider transition-all hover:scale-105"
+                  className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-7 py-2.5 sm:py-3.5 rounded-full bg-[#F8F3F3] hover:bg-white text-[#09080A] font-mono text-[10.5px] sm:text-[13px] font-bold uppercase tracking-wider transition-all hover:scale-105"
                 >
                   <span>VIEW OUR WORK</span>
                   <ArrowUpRight className="w-4 h-4" />

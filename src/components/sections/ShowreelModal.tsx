@@ -68,7 +68,7 @@ export default function ShowreelModal({
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
             style={{ transformPerspective: 1000, willChange: "transform, opacity" }}
-            className="relative w-full max-w-5xl bg-neutral-950 border-2 border-red-600/60 rounded-2xl overflow-hidden shadow-[0_0_80px_rgba(255,0,0,0.5)] z-10 flex flex-col"
+            className="relative w-full max-w-5xl bg-neutral-950 border-2 border-red-600/60 rounded-2xl overflow-hidden z-10 flex flex-col"
           >
             {/* Header HUD */}
             <div className="flex justify-between items-center bg-black px-6 py-4 border-b border-neutral-800">
@@ -121,7 +121,7 @@ export default function ShowreelModal({
                     <button
                       onClick={togglePlay}
                       aria-label={isPlaying ? "Pause video showreel" : "Play video showreel"}
-                      className="p-3 rounded-full bg-red-600 text-white hover:bg-red-700 shadow-[0_0_15px_#ff0000] transition-all cursor-pointer"
+                      className="p-3 rounded-full bg-[#F8F3F3] text-[#09080A] hover:bg-white transition-all cursor-pointer"
                     >
                       {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
                     </button>
@@ -160,7 +160,7 @@ export default function ShowreelModal({
               <a
                 href="#contact"
                 onClick={onClose}
-                className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider shadow-[0_0_15px_rgba(255,0,0,0.5)] transition-all"
+                className="px-5 py-2 rounded-xl bg-[#F8F3F3] hover:bg-white text-[#09080A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider transition-all"
               >
                 REQUEST PRODUCTION
               </a>

@@ -277,7 +277,7 @@ function Hub({ r, drop, scale }: { r: number; drop: number; scale: MotionValue<n
   return (
     <motion.div
       style={{ width: r * 2, height: r * 2, marginLeft: -r, bottom: -r - drop, scale }}
-      className="pointer-events-none absolute left-1/2 z-[60] rounded-full border border-white/10 bg-[#0A0A0A] shadow-[0_-10px_40px_rgba(229,9,20,0.18)]"
+      className="pointer-events-none absolute left-1/2 z-[60] rounded-full border border-white/10 bg-[#0F0D10]"
     >
       {/* Ring turns with a CSS animation (runs on the GPU, not in JavaScript) */}
       <svg
@@ -411,10 +411,10 @@ function ArcCard({
           }
           whileTap={{ scale: 0.97 }}
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
-          className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#0A0A0A] text-left shadow-[0_12px_24px_-12px_rgba(0,0,0,0.9)] outline-none focus-visible:border-[#E50914] md:rounded-3xl"
+          className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#131115] text-left shadow-[0_12px_24px_-12px_rgba(0,0,0,0.9)] outline-none focus-visible:border-[#E50914] md:rounded-3xl"
         >
           {/* Dark studio tile with a red glow, gear floating in the middle */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(229,9,20,0.28),transparent_62%),linear-gradient(180deg,#151011,#090909)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(229,9,20,0.2),transparent_62%),linear-gradient(180deg,#151011,#090909)]" />
           {missing ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pb-10">
               <span className="flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-white/25 font-display text-2xl text-white/60 sm:h-16 sm:w-16 sm:text-3xl">

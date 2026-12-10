@@ -52,7 +52,7 @@ export default function RateCalculator() {
   };
 
   return (
-    <section id="calculator" className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden">
+    <section id="calculator" className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#09080A] text-white overflow-hidden">
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
         <RevealDiv
@@ -303,7 +303,7 @@ export default function RateCalculator() {
             <button
               onClick={handleApplyToQuote}
               onMouseEnter={playHoverSound}
-              className="mt-1 sm:mt-8 w-full min-h-[46px] sm:min-h-[52px] py-3 sm:py-4 px-4 sm:px-8 rounded-2xl sm:rounded-full bg-[#E50914] hover:bg-red-700 text-white font-mono text-[11px] sm:text-[13px] leading-snug font-bold uppercase tracking-normal sm:tracking-widest flex items-center justify-center gap-2 text-center transition-colors"
+              className="mt-1 sm:mt-8 w-full min-h-[46px] sm:min-h-[52px] py-3 sm:py-4 px-4 sm:px-8 rounded-2xl sm:rounded-full bg-[#F8F3F3] hover:bg-white text-[#09080A] font-mono text-[11px] sm:text-[13px] leading-snug font-bold uppercase tracking-normal sm:tracking-widest flex items-center justify-center gap-2 text-center transition-colors"
             >
               <span>APPLY TO PRODUCTION INQUIRY</span>
               <ArrowRight className="h-4 w-4 shrink-0" />

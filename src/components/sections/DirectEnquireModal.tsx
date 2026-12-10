@@ -79,7 +79,7 @@ function Sheet({ gear, onClose }: { gear: EnquireGear; onClose: () => void }) {
         onDragEnd={(_, info) => {
           if (info.offset.y > 90 || info.velocity.y > 500) onClose();
         }}
-        className="relative w-full overflow-hidden rounded-t-[26px] border border-white/10 bg-[linear-gradient(180deg,#160b0c,#0A0A0A)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 text-white shadow-[0_-20px_60px_rgba(0,0,0,0.8)] md:max-w-md md:rounded-[26px] md:p-7"
+        className="relative w-full overflow-hidden rounded-t-[26px] border border-white/10 bg-[linear-gradient(180deg,#160b0c,#131115)] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 text-white shadow-[0_-20px_60px_rgba(0,0,0,0.8)] md:max-w-md md:rounded-[26px] md:p-7"
       >
         {/* Drag handle (phones) */}
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/30 md:hidden" />
@@ -88,14 +88,14 @@ function Sheet({ gear, onClose }: { gear: EnquireGear; onClose: () => void }) {
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-colors hover:border-[#E50914] hover:bg-[#E50914]"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A]"
         >
           <X size={16} />
         </button>
 
         {/* Gear */}
         <div className="flex items-center gap-4 pr-10">
-          <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(circle,rgba(229,9,20,0.3),#0A0A0A_70%)]">
+          <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(circle,rgba(229,9,20,0.135),#0A0A0A_70%)]">
             <Image src={gear.image} alt="" fill sizes="64px" className="object-contain p-1.5" />
           </span>
           <div className="min-w-0">

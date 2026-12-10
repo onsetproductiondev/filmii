@@ -45,7 +45,7 @@ export default function RedSpotlight() {
       ref={spotlightRef}
       className="pointer-events-none fixed top-0 left-0 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full z-10 opacity-0 transition-opacity duration-500 transform-gpu"
       style={{
-        background: "radial-gradient(circle, rgba(229, 9, 20, 0.12) 0%, rgba(180, 0, 0, 0.04) 40%, transparent 70%)",
+        background: "radial-gradient(circle, rgba(248, 243, 243, 0.035) 0%, rgba(248, 243, 243, 0.012) 40%, transparent 70%)",
         willChange: "transform, opacity",
       }}
       aria-hidden="true"

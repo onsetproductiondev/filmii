@@ -96,7 +96,7 @@ export default function MobileGearStack({ onOpen }: MobileGearStackProps) {
         {/* The deck */}
         <div ref={areaRef} className="relative mt-4 flex-1">
           {/* Red glow behind the deck */}
-          <div className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto h-2/3 w-[90%] rounded-full bg-[radial-gradient(ellipse,rgba(229,9,20,0.22),transparent_65%)]" />
+          <div className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto h-2/3 w-[90%] rounded-full bg-[radial-gradient(ellipse,rgba(229,9,20,0.099),transparent_65%)]" />
           {CARDS.map((c, i) => (
             <DeckCard
               key={c.category}
@@ -196,10 +196,10 @@ function DeckCard({
           onOpen(card.category, card.name);
         }}
         aria-label={`${card.name} – view gear`}
-        className="group relative block h-full w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#0A0A0A] text-left shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95)] active:scale-[0.98] transition-transform"
+        className="group relative block h-full w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#131115] text-left shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95)] active:scale-[0.98] transition-transform"
       >
         {/* Studio tile + red glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,rgba(229,9,20,0.32),transparent_62%),linear-gradient(180deg,#171012,#090909)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,rgba(229,9,20,0.22),transparent_62%),linear-gradient(180deg,#171012,#090909)]" />
 
         {/* Gear image or "more soon" mark */}
         {missing ? (
@@ -239,7 +239,7 @@ function DeckCard({
           </h3>
           <div className="mt-2 flex items-center justify-between gap-3">
             <p className="text-[13px] font-light text-neutral-400">{card.tagline}</p>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E50914] text-white shadow-[0_0_24px_rgba(229,9,20,0.45)]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E50914] text-white">
               <ArrowUpRight size={18} />
             </span>
           </div>

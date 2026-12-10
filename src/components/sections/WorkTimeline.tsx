@@ -30,12 +30,12 @@ import { CATEGORIES } from "@/data/work";
 
 /* ===== CONFIG: colours (site theme = red + dark) ===== */
 const THEME = {
-  page: "#050505", // section background
+  page: "#09080A", // section background
   red: "#E50914", // brand red
-  ink: "#0D0D0D", // dark card
+  ink: "#131115", // dark card
   graphite: "#1B1B1D", // lighter dark card
   text: "#FFFFFF",
-  muted: "#A3A3A3",
+  muted: "#BBBABB",
 };
 
 /* ===== CONFIG: wheel + scroll feel ===== */
@@ -520,7 +520,7 @@ export default function WorkTimeline() {
           ref={glowRef}
           aria-hidden="true"
           className="pointer-events-none absolute rounded-full"
-          style={{ background: "radial-gradient(closest-side, rgba(229,9,20,0.22), rgba(229,9,20,0) 70%)" }}
+          style={{ background: "radial-gradient(closest-side, rgba(229,9,20,0.099), rgba(229,9,20,0.0) 70%)" }}
         />
         <div
           ref={ringRef}
@@ -597,11 +597,11 @@ export default function WorkTimeline() {
         {/* soft fade behind the header on small screens, so the text stays readable */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-[150] h-[38%] bg-gradient-to-b from-[#050505] via-[#050505]/85 to-transparent lg:hidden"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[150] h-[38%] bg-gradient-to-b from-[#09080A] via-[#09080A]/85 to-transparent lg:hidden"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-[150] h-[18%] bg-gradient-to-t from-[#050505] via-[#050505]/80 to-transparent lg:hidden"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[150] h-[18%] bg-gradient-to-t from-[#09080A] via-[#09080A]/80 to-transparent lg:hidden"
         />
 
         {/* header: eyebrow, title, big step counter */}

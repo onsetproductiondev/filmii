@@ -259,7 +259,7 @@ export default function EquipmentSection() {
     <section
       id="equipment"
       // overflow-x-clip (not overflow-hidden) so the mobile stack can pin
-      className="relative px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-x-clip"
+      className="relative px-4 sm:px-8 lg:px-12 bg-[#09080A] text-white overflow-x-clip"
     >
       {/* Phones: pinned card stack that flips as you scroll */}
       <div className="md:hidden">
@@ -314,7 +314,7 @@ export default function EquipmentSection() {
               onDragEnd={(_, info) => {
                 if (info.offset.y > 100 || info.velocity.y > 500) closeModal();
               }}
-              className="relative z-10 w-full md:max-w-4xl max-h-[88dvh] md:max-h-[80vh] pb-[env(safe-area-inset-bottom)] flex flex-col md:flex-row overflow-hidden bg-[#0A0A0A] border border-white/10 rounded-t-3xl md:rounded-2xl shadow-[0_0_80px_rgba(229,9,20,0.15)]"
+              className="relative z-10 w-full md:max-w-4xl max-h-[88dvh] md:max-h-[80vh] pb-[env(safe-area-inset-bottom)] flex flex-col md:flex-row overflow-hidden bg-[#131115] border border-white/10 rounded-t-3xl md:rounded-2xl"
             >
               {/* Drag handle (mobile only) */}
               <div className="md:hidden absolute top-2 left-1/2 -translate-x-1/2 z-20 h-1 w-10 rounded-full bg-white/40" />
@@ -341,7 +341,7 @@ export default function EquipmentSection() {
                   sizes="(max-width: 768px) 100vw, 400px"
                   className="object-cover filter contrast-125 brightness-75"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-black/30 to-transparent md:bg-gradient-to-r md:from-transparent md:via-black/20 md:to-[#0A0A0A]" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#131115] via-black/30 to-transparent md:bg-gradient-to-r md:from-transparent md:via-black/20 md:to-[#131115]" />
                 <div className="absolute bottom-3 left-5 right-5 md:bottom-8 md:left-8 md:right-8">
                   <span className="text-[11px] font-mono text-[#E50914] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-1">
                     {active.brands}
@@ -407,7 +407,7 @@ export default function EquipmentSection() {
                     playShutterSound();
                     openRequest(active.title);
                   }}
-                  className="flex w-full md:inline-flex md:w-auto items-center justify-center gap-3 px-6 md:px-8 py-3.5 md:py-4 rounded-full bg-[#E50914] hover:bg-red-700 text-white font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-widest transition-colors shadow-[0_0_30px_rgba(229,9,20,0.3)] cursor-pointer"
+                  className="flex w-full md:inline-flex md:w-auto items-center justify-center gap-3 px-6 md:px-8 py-3.5 md:py-4 rounded-full bg-[#F8F3F3] hover:bg-white text-[#09080A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-widest transition-colors cursor-pointer"
                 >
                   <span>REQUEST THIS KIT</span>
                   <ArrowRight className="w-4 h-4" />

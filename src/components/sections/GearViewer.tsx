@@ -175,7 +175,7 @@ function ViewerPage({
       role="dialog"
       aria-modal="true"
       aria-label={`${gear.name} rental details`}
-      className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden overscroll-contain bg-[#050505] text-white"
+      className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden overscroll-contain bg-[#09080A] text-white"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -187,7 +187,7 @@ function ViewerPage({
         type="button"
         onClick={onClose}
         aria-label="Close gear viewer"
-        className="fixed right-4 top-4 z-[205] flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/60 transition-colors hover:border-[#E50914] hover:bg-[#E50914] md:right-9 md:top-9"
+        className="fixed right-4 top-4 z-[205] flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/60 transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A] md:right-9 md:top-9"
       >
         <X size={18} />
       </button>
@@ -197,7 +197,7 @@ function ViewerPage({
         className="relative flex min-h-svh flex-col md:m-5 md:min-h-[calc(100svh-2.5rem)] md:overflow-hidden md:rounded-[28px] md:border md:border-white/10"
         style={{
           background:
-            "radial-gradient(ellipse 60% 55% at 50% 52%, rgba(229,9,20,0.16), transparent 70%), linear-gradient(180deg, #120a0b 0%, #0A0A0A 55%, #070707 100%)",
+            "radial-gradient(ellipse 60% 55% at 50% 52%, rgba(229,9,20,0.072), transparent 70%), linear-gradient(180deg, #120a0b 0%, #131115 55%, #070707 100%)",
         }}
         initial={{ opacity: 0, scale: 0.96, y: 24 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -221,7 +221,7 @@ function ViewerPage({
             <button
               type="button"
               onClick={browse}
-              className="rounded-full bg-white px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-black"
+              className="rounded-full bg-[#F8F3F3] px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-black"
             >
               Gear
             </button>
@@ -338,19 +338,14 @@ function ViewerPage({
               <NumberPicker items={items} active={index} onPick={(i) => go(i)} />
             </div>
 
-            {/* Phones: "Rent to cart" lives here (desktop has it under the title) */}
-            <RentButton
-              gear={gear}
-              className="mt-6 flex w-full items-center justify-between rounded-full bg-[#E50914] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[0_0_30px_rgba(229,9,20,0.3)] transition-colors hover:bg-red-700 md:hidden"
-            />
-                        <button
+            <button
               type="button"
               onClick={() => {
                 playShutterSound();
                 setEnquireGear(gear);
               }}
               onMouseEnter={playHoverSound}
-              className="mt-6 flex w-full items-center justify-between rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-black transition-colors hover:bg-[#E50914] hover:text-white"
+              className="mt-6 flex w-full items-center justify-between rounded-full bg-[#F8F3F3] px-6 py-3.5 text-sm font-semibold text-black transition-colors hover:bg-white"
             >
               <span className="flex items-center gap-2.5">
                 <Phone size={16} /> Directly enquire
@@ -360,7 +355,7 @@ function ViewerPage({
             {/* "Rent to cart" sits under "Directly enquire" (phones and desktop) */}
             <RentButton
               gear={gear}
-              className="mt-3 flex w-full items-center justify-between rounded-full bg-[#E50914] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[0_0_30px_rgba(229,9,20,0.3)] transition-colors hover:bg-red-700"
+              className="mt-3 flex w-full items-center justify-between rounded-full bg-[#E50914] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors hover:bg-red-700"
             />
             <Availability />
           </aside>
@@ -380,7 +375,7 @@ function ViewerPage({
             aria-label={`View next item: ${next.name}`}
             className="group flex items-center gap-4 self-stretch rounded-2xl border border-white/10 bg-white/[0.03] p-2 pr-4 text-left transition-colors hover:border-[#E50914]/60 md:self-auto"
           >
-            <span className="relative h-12 w-16 overflow-hidden rounded-xl bg-[radial-gradient(circle,rgba(229,9,20,0.25),transparent_70%)]">
+            <span className="relative h-12 w-16 overflow-hidden rounded-xl bg-[radial-gradient(circle,rgba(229,9,20,0.113),transparent_70%)]">
               <Image src={next.image} alt="" fill sizes="64px" className="object-contain p-1" />
             </span>
             <span className="flex-1">
@@ -449,7 +444,7 @@ function ViewerPage({
           type="button"
           onClick={() => jumpTo("contact")}
           onMouseEnter={playHoverSound}
-          className="flex items-center justify-center gap-2 self-start rounded-full border border-white/25 px-6 py-3.5 text-sm font-semibold transition-colors hover:border-[#E50914] hover:bg-[#E50914] md:self-auto"
+          className="flex items-center justify-center gap-2 self-start rounded-full border border-white/25 px-6 py-3.5 text-sm font-semibold transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A] md:self-auto"
         >
           Talk to the studio <ArrowUpRight size={16} />
         </button>
@@ -512,7 +507,7 @@ function KitCard({
       whileHover={{ y: -6 }}
       className="group flex flex-col rounded-[22px] border border-white/10 bg-[#0C0C0C] p-2.5 text-left transition-colors hover:border-[#E50914]/50"
     >
-      <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_50%_55%,rgba(229,9,20,0.2),transparent_65%),linear-gradient(180deg,#141011,#0A0A0A)]">
+      <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_50%_55%,rgba(229,9,20,0.09),transparent_65%),linear-gradient(180deg,#141011,#131115)]">
         <Image
           src={gear.image}
           alt=""
@@ -568,7 +563,7 @@ function DetailBox({
         role="dialog"
         aria-modal="true"
         aria-label={`${gear.name} details`}
-        className="relative max-h-[92svh] w-full max-w-5xl overflow-y-auto rounded-t-[24px] border border-white/10 bg-[linear-gradient(180deg,#140b0c,#0A0A0A)] p-3 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] md:rounded-[24px] md:p-4"
+        className="relative max-h-[92svh] w-full max-w-5xl overflow-y-auto rounded-t-[24px] border border-white/10 bg-[linear-gradient(180deg,#140b0c,#131115)] p-3 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] md:rounded-[24px] md:p-4"
         initial={{ y: 40, scale: 0.97, opacity: 0 }}
         animate={{ y: 0, scale: 1, opacity: 1 }}
         exit={{ y: 30, scale: 0.98, opacity: 0 }}
@@ -578,14 +573,14 @@ function DetailBox({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-colors hover:border-[#E50914] hover:bg-[#E50914]"
+          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A]"
         >
           <X size={16} />
         </button>
 
         <div className="grid gap-5 md:grid-cols-[1.05fr_1fr] md:gap-8">
           {/* Art */}
-          <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-[radial-gradient(ellipse_at_50%_55%,rgba(229,9,20,0.25),transparent_65%),linear-gradient(180deg,#161012,#0A0A0A)]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-[radial-gradient(ellipse_at_50%_55%,rgba(229,9,20,0.113),transparent_65%),linear-gradient(180deg,#161012,#131115)]">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={gear.id}
@@ -652,7 +647,7 @@ function DetailBox({
               </button>
               <RentButton
                 gear={gear}
-                className="flex flex-1 items-center justify-between rounded-full bg-white px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-[#E50914] hover:text-white"
+                className="flex flex-1 items-center justify-between rounded-full bg-[#F8F3F3] px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-white"
               />
             </div>
 
@@ -736,7 +731,7 @@ function GearStage({
       </AnimatePresence>
 
       {/* Soft red rim light + floor shadow */}
-      <div className="pointer-events-none absolute inset-[12%] rounded-full bg-[radial-gradient(circle,rgba(229,9,20,0.22),transparent_65%)]" />
+      <div className="pointer-events-none absolute inset-[12%] rounded-full bg-[radial-gradient(circle,rgba(229,9,20,0.099),transparent_65%)]" />
       <div className="pointer-events-none absolute bottom-[7%] left-1/2 h-[9%] w-[58%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(ellipse,rgba(0,0,0,0.85),transparent_70%)]" />
 
       {/* Tilt layer (mouse) */}
@@ -852,7 +847,7 @@ function ArrowButton({
       aria-label={label}
       onClick={onClick}
       onMouseEnter={playHoverSound}
-      className={`flex items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-[#E50914] hover:bg-[#E50914] ${
+      className={`flex items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A] ${
         small ? "h-11 w-11" : "h-12 w-12"
       }`}
     >

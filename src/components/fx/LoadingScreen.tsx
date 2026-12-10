@@ -82,7 +82,7 @@ export default function LoadingScreen({ onComplete }: { onComplete?: () => void 
               animate={{ rotate: [ -12, 0, -5, 0 ] }}
               transition={{ duration: 0.8, ease: "easeInOut" }}
               style={{ willChange: "transform, opacity" }}
-              className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-neutral-900 border-2 border-red-600 flex items-center justify-center shadow-[0_0_40px_rgba(255,0,0,0.4)]"
+              className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-neutral-900 border-2 border-red-600 flex items-center justify-center"
             >
               <Film className="w-12 h-12 text-red-500 animate-pulse" />
               
@@ -114,7 +114,7 @@ export default function LoadingScreen({ onComplete }: { onComplete?: () => void 
               </div>
               <div className="h-1.5 w-full bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
                 <div
-                  className="h-full w-full origin-left bg-gradient-to-r from-red-800 to-red-600 shadow-[0_0_12px_#ff0000] transition-transform duration-100 ease-out"
+                  className="h-full w-full origin-left bg-gradient-to-r from-red-800 to-red-600 transition-transform duration-100 ease-out"
                   style={{ transform: `scaleX(${progress / 100})`, willChange: "transform" }}
                 />
               </div>

@@ -103,7 +103,7 @@ export default function CaseCard({ item, index, media, overlay, sizes = "400px" 
 /** Dim "coming soon" card that fills the orbit when a category has only a few projects. */
 export function GhostCard({ index }: { index: number }) {
   return (
-    <div className="flex h-full w-full flex-col justify-between rounded-[0.9em] border border-dashed border-white/15 bg-[#0B0B0C] p-[0.65em] text-white/35">
+    <div className="flex h-full w-full flex-col justify-between rounded-[0.9em] border border-dashed border-white/15 bg-[#0F0D10] p-[0.65em] text-white/35">
       <span className="font-display text-[1.6em] uppercase leading-none tracking-wide">Coming soon</span>
       <span className="font-mono text-[0.6em] uppercase tracking-[0.25em]">Onset / {pad(index + 1)}</span>
     </div>

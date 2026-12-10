@@ -133,7 +133,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
         animate={{ x: 0 }}
         exit={{ x: "100%" }}
         transition={{ type: "spring", stiffness: 260, damping: 32, mass: 0.9 }}
-        className="fixed inset-y-0 right-0 z-[240] flex w-full max-w-md flex-col border-l border-neutral-800 bg-neutral-950 text-white shadow-[0_0_60px_rgba(229,9,20,0.25)]"
+        className="fixed inset-y-0 right-0 z-[240] flex w-full max-w-md flex-col border-l border-neutral-800 bg-neutral-950 text-white"
       >
         {/* ---------- Header ---------- */}
         <header className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6">
@@ -178,7 +178,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                 onClose();
                 document.getElementById("equipment")?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="mt-2 rounded-full border border-white/20 px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:border-[#E50914] hover:bg-[#E50914]"
+              className="mt-2 rounded-full border border-white/20 px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A]"
             >
               Browse equipment
             </button>
@@ -199,7 +199,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                       transition={{ type: "spring", stiffness: 300, damping: 30 }}
                       className="flex gap-3 rounded-xl border border-neutral-800 bg-neutral-900/80 p-3"
                     >
-                      <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-800 bg-[radial-gradient(circle,rgba(229,9,20,0.25),#0A0A0A_70%)] sm:h-20 sm:w-20">
+                      <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-800 bg-[radial-gradient(circle,rgba(229,9,20,0.113),#0A0A0A_70%)] sm:h-20 sm:w-20">
                         <Image src={item.image} alt={item.name} fill sizes="80px" className="object-contain p-1.5" />
                       </span>
 
@@ -345,7 +345,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                   name="method"
                   value="call"
                   onMouseEnter={playHoverSound}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-[#E50914] px-3 py-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white shadow-[0_0_24px_rgba(229,9,20,0.45)] transition-colors hover:bg-red-700 sm:text-xs"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#E50914] px-3 py-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-red-700 sm:text-xs"
                 >
                   <Phone className="h-4 w-4" />
                   Call to book

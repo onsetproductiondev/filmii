@@ -102,7 +102,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
           <a
             href="#contact"
             onMouseEnter={playHoverSound}
-            className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#E50914] hover:bg-red-700 text-white font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider transition-all"
+            className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#F8F3F3] hover:bg-white text-[#09080A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider transition-all"
           >
             START A PROJECT
           </a>
@@ -127,7 +127,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
             exit={{ opacity: 0, height: 0 }}
             transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
             style={{ transformPerspective: 1000, willChange: "transform, opacity" }}
-            className="md:hidden bg-[#0A0A0A] border-b border-white/10 px-4 sm:px-8 py-5 sm:py-6 space-y-3 sm:space-y-4"
+            className="md:hidden bg-[#131115] border-b border-white/10 px-4 sm:px-8 py-5 sm:py-6 space-y-3 sm:space-y-4"
           >
             {navLinks.map((link) => (
               <a
@@ -142,7 +142,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
             <a
               href="#contact"
               onClick={() => setMobileMenuOpen(false)}
-              className="block w-full text-center py-3 bg-[#E50914] text-white font-mono font-bold text-[11px] sm:text-[13px] uppercase tracking-wider rounded-full"
+              className="block w-full text-center py-3 bg-[#F8F3F3] text-[#09080A] font-mono font-bold text-[11px] sm:text-[13px] uppercase tracking-wider rounded-full"
             >
               START A PROJECT
             </a>

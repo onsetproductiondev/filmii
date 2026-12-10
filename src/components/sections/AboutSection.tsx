@@ -19,7 +19,7 @@ export default function AboutSection() {
   const { playHoverSound } = useSound();
 
   return (
-    <section id="about" className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden">
+    <section id="about" className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#09080A] text-white overflow-hidden">
       <div className="max-w-7xl mx-auto">
         {/* Editorial Section Header */}
         <RevealDiv
@@ -84,7 +84,7 @@ export default function AboutSection() {
             transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
                         className="lg:col-span-5"
           >
-            <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0A0A0A] border border-white/10 aspect-[4/5] shadow-2xl">
+            <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#131115] border border-white/10 aspect-[4/5] shadow-2xl">
               <Image
                 src="https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?q=80&w=2070&auto=format&fit=crop"
                 alt="Founder on set with cinema camera"

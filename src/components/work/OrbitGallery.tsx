@@ -569,7 +569,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
       <RedSpotlight />
       <CustomCursor />
 
-      <main className="relative bg-[#0B0B0C] text-white">
+      <main className="relative bg-[#0F0D10] text-white">
         <div
           ref={stageRef}
           role="region"
@@ -581,7 +581,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div ref={glowRef} className="absolute inset-0">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_54%_50%,rgba(255,255,255,0.14)_0%,rgba(11,11,12,0)_45%)]" />
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_54%_50%,rgba(229,9,20,0.16)_0%,rgba(229,9,20,0.04)_30%,transparent_60%)]" />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_54%_50%,rgba(229,9,20,0.072)_0%,rgba(229,9,20,0.018)_30%,transparent_60%)]" />
               <div className="absolute left-[54%] top-1/2">
                 <div className="orbit-rays absolute size-[170vmax] -translate-x-1/2 -translate-y-1/2 rounded-full" />
                 {[30, 58, 92, 136, 190].map((s) => (
@@ -651,7 +651,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
                         fogRefs.current[k] = el;
                       }}
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[0.9em] bg-[#0B0B0C]"
+                      className="pointer-events-none absolute inset-0 rounded-[0.9em] bg-[#0F0D10]"
                       style={{ opacity: 0 }}
                     />
                   </div>
@@ -661,8 +661,8 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
           </div>
 
           {/* soft fades under the HUD so the text stays readable */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-20 h-28 bg-gradient-to-b from-[#0B0B0C]/85 to-transparent" />
-          <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 z-20 h-[38%] w-full bg-gradient-to-t from-[#0B0B0C]/90 via-[#0B0B0C]/35 to-transparent sm:w-[60%] sm:bg-[radial-gradient(ellipse_at_bottom_left,rgba(11,11,12,0.85),transparent_70%)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-20 h-28 bg-gradient-to-b from-[#0F0D10]/85 to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 z-20 h-[38%] w-full bg-gradient-to-t from-[#0F0D10]/90 via-[#0F0D10]/35 to-transparent sm:w-[60%] sm:bg-[radial-gradient(ellipse_at_bottom_left,rgba(11,11,12,0.85),transparent_70%)]" />
 
           {/* HUD: top-left brand */}
           <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 px-4 pt-5 sm:gap-4 sm:px-8 sm:pt-6">
@@ -693,7 +693,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
               </button>
               <Link
                 href="/#contact"
-                className="shrink-0 rounded-full bg-white px-2.5 py-1.5 text-[13px] font-medium text-black transition hover:bg-[#E50914] hover:text-white sm:px-4 sm:text-sm"
+                className="shrink-0 rounded-full bg-[#F8F3F3] px-2.5 py-1.5 text-[13px] font-medium text-black transition hover:bg-white sm:px-4 sm:text-sm"
               >
                 Contact
               </Link>
@@ -713,7 +713,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
             </p>
             <div key={active} className="orbit-title-in">
               <h1 className="mt-1.5 flex items-center gap-3 font-display text-5xl uppercase leading-none tracking-tight text-white md:text-7xl">
-                <span className="size-[0.22em] shrink-0 rounded-full bg-[#E50914] shadow-[0_0_0.4em_rgba(229,9,20,0.8)]" />
+                <span className="size-[0.22em] shrink-0 rounded-full bg-[#E50914]" />
                 <span className="line-clamp-2 break-words">{bigTitle}</span>
               </h1>
               <p className="mt-2 truncate text-sm">
@@ -730,7 +730,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
                 {Array.from({ length: TICKS }, (_, i) => (
                   <span key={i} className={`w-px bg-white/25 ${i % 5 === 0 ? "h-3" : "h-2"}`} />
                 ))}
-                <span ref={markerRef} className="absolute bottom-0 h-5 w-[2px] -translate-x-1/2 rounded-full bg-[#E50914] shadow-[0_0_8px_rgba(229,9,20,0.9)]" />
+                <span ref={markerRef} className="absolute bottom-0 h-5 w-[2px] -translate-x-1/2 rounded-full bg-[#E50914]" />
               </div>
               <div className="mt-1.5 h-px w-full bg-white/10" />
             </div>
@@ -788,7 +788,7 @@ function IndexOverlay({
   onClose: () => void;
 }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${category.title} index`} className="vortex-index fixed inset-0 z-[4000] overflow-y-auto bg-[#0B0B0C]/95 text-white">
+    <div role="dialog" aria-modal="true" aria-label={`${category.title} index`} className="vortex-index fixed inset-0 z-[4000] overflow-y-auto bg-[#0F0D10]/95 text-white">
       <div className="mx-auto max-w-6xl px-5 pb-16 pt-6 sm:px-8">
         <div className="flex items-center justify-between gap-4">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-neutral-400">

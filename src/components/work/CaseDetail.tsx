@@ -196,7 +196,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
         className="absolute inset-0 z-10 grid place-items-center bg-black/20 transition hover:bg-black/30"
         aria-label={`Play ${item.title}`}
       >
-        <span className="flex items-center gap-[0.5em] rounded-full bg-white px-[0.9em] py-[0.5em] text-[0.7em] font-semibold uppercase tracking-wider text-black">
+        <span className="flex items-center gap-[0.5em] rounded-full bg-[#F8F3F3] px-[0.9em] py-[0.5em] text-[0.7em] font-semibold uppercase tracking-wider text-black">
           <Play className="size-[1.1em]" fill="currentColor" /> Play film
         </span>
       </button>
@@ -211,7 +211,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
       className={`case-detail fixed inset-0 z-[5000] ${closing ? "is-closing" : ""}`}
     >
       {/* dark veil: the orbit stays faintly visible behind */}
-      <div ref={veilRef} className="case-veil absolute inset-0 bg-[#050505]/[0.97] lg:bg-[#050505]/[0.92]" onClick={close} aria-hidden="true" />
+      <div ref={veilRef} className="case-veil absolute inset-0 bg-[#09080A]/[0.97] lg:bg-[#09080A]/[0.92]" onClick={close} aria-hidden="true" />
 
       {/* top bar */}
       <div className="case-fade pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 pt-5 sm:px-10 sm:pt-7">
@@ -247,7 +247,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -inset-[12%] -z-10 rounded-full opacity-70"
-                  style={{ background: "radial-gradient(closest-side, rgba(229,9,20,0.28), transparent 70%)" }}
+                  style={{ background: "radial-gradient(closest-side, rgba(229,9,20,0.126), transparent 70%)" }}
                 />
                 <CaseCard item={item} index={index} media={media} overlay={overlay} sizes="(min-width:1024px) 760px, 90vw" />
                 {/* a slow light sweep crosses the card as it lands (and on every project switch) */}
@@ -310,7 +310,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
                   href={item.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black transition hover:bg-[#E50914] hover:text-white"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#F8F3F3] px-5 py-3 text-sm font-semibold text-black transition hover:bg-white"
                 >
                   Full case study <ArrowUpRight className="size-4" />
                 </a>
@@ -318,7 +318,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
                 <button
                   type="button"
                   onClick={() => setPlayingIndex(index)}
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black transition hover:bg-[#E50914] hover:text-white"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#F8F3F3] px-5 py-3 text-sm font-semibold text-black transition hover:bg-white"
                 >
                   <Play className="size-4" fill="currentColor" /> Play film
                 </button>

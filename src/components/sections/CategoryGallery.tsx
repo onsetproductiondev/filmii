@@ -18,7 +18,7 @@ export default function CategoryGallery({ category }: { category: WorkCategory }
       <RedSpotlight />
       <CustomCursor />
 
-      <div className="relative min-h-screen bg-[#050505] text-white">
+      <div className="relative min-h-screen bg-[#09080A] text-white">
         <header className="border-b border-white/10">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-3 sm:py-5 flex items-center justify-between">
             <Link href="/" className="font-display text-xl sm:text-3xl tracking-wider sm:tracking-widest uppercase whitespace-nowrap">
@@ -45,7 +45,7 @@ export default function CategoryGallery({ category }: { category: WorkCategory }
           </p>
 
           {category.items.length === 0 ? (
-            <div className="mt-10 sm:mt-16 rounded-xl border border-white/10 bg-[#0A0A0A] p-8 sm:p-12 text-center font-mono text-[11px] sm:text-[13px] uppercase tracking-[0.18em] text-neutral-500">
+            <div className="mt-10 sm:mt-16 rounded-xl border border-white/10 bg-[#131115] p-8 sm:p-12 text-center font-mono text-[11px] sm:text-[13px] uppercase tracking-[0.18em] text-neutral-500">
               Projects coming soon
             </div>
           ) : (
@@ -86,7 +86,7 @@ function WorkCard({ item }: { item: WorkItem }) {
         <div
           role="img"
           aria-label={`${item.title} preview coming soon`}
-          className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-[#0A0A0A] text-neutral-500"
+          className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border border-white/10 bg-[#131115] text-neutral-500"
         >
           <Film className="size-8 text-[#E50914]/80" aria-hidden="true" />
           <span className="font-mono text-[11px] sm:text-[13px] uppercase tracking-[0.18em]">Preview coming soon</span>

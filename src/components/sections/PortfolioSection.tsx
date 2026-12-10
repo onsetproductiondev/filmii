@@ -9,7 +9,7 @@ interface PortfolioSectionProps {
 
 export default function PortfolioSection({ onFullscreenChange }: PortfolioSectionProps) {
   return (
-    <section id="work" className="relative bg-[#050505] text-white">
+    <section id="work" className="relative bg-[#09080A] text-white">
       {/* Pinned scroll reveal: small frame over the headline grows to a full-screen showreel */}
       <ShowreelScrollReveal
         videoSrc="/showcase_video.mp4"

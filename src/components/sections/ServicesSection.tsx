@@ -61,7 +61,7 @@ export default function ServicesSection() {
   const { playHoverSound, playShutterSound } = useSound();
 
   return (
-    <section id="services" className="relative -mt-[40vh] sm:-mt-[50vh] z-20 pt-10 pb-12 sm:pb-24 md:pt-16 md:pb-32 px-6 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden">
+    <section id="services" className="relative -mt-[40vh] sm:-mt-[50vh] z-20 pt-10 pb-12 sm:pb-24 md:pt-16 md:pb-32 px-6 sm:px-8 lg:px-12 bg-[#09080A] text-white overflow-hidden">
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
         <RevealDiv
@@ -133,7 +133,7 @@ export default function ServicesSection() {
                   <motion.div
                     whileHover={{ scale: 1.03 }}
                     transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
-                                        className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-[#0A0A0A] border border-white/10"
+                                        className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-[#131115] border border-white/10"
                   >
                     <Image
                       src={service.image}

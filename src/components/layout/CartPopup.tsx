@@ -97,7 +97,7 @@ export default function CartPopup({ hidden = false }: { hidden?: boolean }) {
                 setIsCartOpen(true);
               }}
               aria-label={`Open rental cart, ${totalItems} item${totalItems === 1 ? "" : "s"}`}
-              className="relative flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-[#E50914] text-white shadow-[0_12px_30px_-6px_rgba(229,9,20,0.7),0_0_0_4px_rgba(0,0,0,0.35)] md:h-16 md:w-16"
+              className="relative flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-[#E50914] text-white md:h-16 md:w-16"
             >
               <ShoppingBag className="h-6 w-6 md:h-7 md:w-7" />
 
@@ -109,7 +109,7 @@ export default function CartPopup({ hidden = false }: { hidden?: boolean }) {
                   animate={{ scale: 1, y: 0 }}
                   exit={{ scale: 0, opacity: 0 }}
                   transition={{ type: "spring", stiffness: 600, damping: 20 }}
-                  className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[#0A0A0A] bg-white px-1.5 font-mono text-[11px] font-bold text-black"
+                  className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-[#131115] bg-white px-1.5 font-mono text-[11px] font-bold text-black"
                 >
                   {totalItems > 99 ? "99+" : totalItems}
                 </motion.span>

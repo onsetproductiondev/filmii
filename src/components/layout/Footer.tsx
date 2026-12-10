@@ -12,7 +12,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-[#050505] border-t border-white/10 text-white pt-10 pb-6 md:pt-20 md:pb-10 px-4 sm:px-8 lg:px-12 overflow-hidden">
+    <footer className="relative bg-[#09080A] border-t border-white/10 text-white pt-10 pb-6 md:pt-20 md:pb-10 px-4 sm:px-8 lg:px-12 overflow-hidden">
       <div className="max-w-7xl mx-auto space-y-8 sm:space-y-16">
         {/* Top Grid */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">

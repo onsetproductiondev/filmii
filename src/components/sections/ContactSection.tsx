@@ -48,7 +48,7 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="contact" className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#050505] text-white overflow-hidden">
+    <section id="contact" className="relative py-10 sm:py-24 md:py-32 px-4 sm:px-8 lg:px-12 bg-[#09080A] text-white overflow-hidden">
       <div className="max-w-7xl mx-auto">
         {/* Cinematic Ending Headline */}
         <RevealDiv
@@ -279,7 +279,7 @@ export default function ContactSection() {
                   type="submit"
                   disabled={isSubmitting}
                   onMouseEnter={playHoverSound}
-                  className="w-full py-3 sm:py-4 px-6 sm:px-8 rounded-full bg-[#E50914] hover:bg-red-700 text-white font-sans font-bold text-xs uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-all"
+                  className="w-full py-3 sm:py-4 px-6 sm:px-8 rounded-full bg-[#F8F3F3] hover:bg-white text-[#09080A] font-sans font-bold text-xs uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-all"
                 >
                   {isSubmitting ? (
                     <span>TRANSMITTING INQUIRY...</span>

@@ -415,7 +415,7 @@ export default function ShowreelScrollReveal({
       ref={sectionRef}
       id="archive"
       aria-labelledby="archive-title"
-      className="relative h-[380vh] bg-[#050505] md:h-[450vh]"
+      className="relative h-[380vh] bg-[#09080A] md:h-[450vh]"
     >
       <div ref={stickyRef} className="sticky top-0 h-svh w-full overflow-hidden">
         {/* ---------- HEADLINE (stays put, the frame grows over it) ---------- */}
