@@ -300,10 +300,6 @@ function ViewerPage({
             </AnimatePresence>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <RentButton
-                gear={gear}
-                className="hidden items-center gap-3 rounded-full bg-[#E50914] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[0_0_30px_rgba(229,9,20,0.3)] transition-colors hover:bg-red-700 md:inline-flex"
-              />
               <button
                 type="button"
                 onClick={browse}
@@ -347,20 +343,25 @@ function ViewerPage({
               gear={gear}
               className="mt-6 flex w-full items-center justify-between rounded-full bg-[#E50914] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[0_0_30px_rgba(229,9,20,0.3)] transition-colors hover:bg-red-700 md:hidden"
             />
-            <button
+                        <button
               type="button"
               onClick={() => {
                 playShutterSound();
                 setEnquireGear(gear);
               }}
               onMouseEnter={playHoverSound}
-              className="mt-3 flex w-full items-center justify-between rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-black transition-colors hover:bg-[#E50914] hover:text-white md:mt-6"
+              className="mt-6 flex w-full items-center justify-between rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-black transition-colors hover:bg-[#E50914] hover:text-white"
             >
               <span className="flex items-center gap-2.5">
                 <Phone size={16} /> Directly enquire
               </span>
               <ArrowUpRight size={16} />
             </button>
+            {/* "Rent to cart" sits under "Directly enquire" (phones and desktop) */}
+            <RentButton
+              gear={gear}
+              className="mt-3 flex w-full items-center justify-between rounded-full bg-[#E50914] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[0_0_30px_rgba(229,9,20,0.3)] transition-colors hover:bg-red-700"
+            />
             <Availability />
           </aside>
         </div>

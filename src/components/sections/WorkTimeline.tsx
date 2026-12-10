@@ -178,6 +178,13 @@ export default function WorkTimeline() {
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
 
+  // PERF: section position cached here, so scrolling never has to measure the page
+  const metrics = useRef({ top: 0, total: 0 });
+  // PERF: last values written to each card, so we only touch the DOM when something changed
+  const lastZ = useRef<number[]>([]);
+  const lastPE = useRef<boolean[]>([]);
+  const lastVis = useRef<boolean[]>([]);
+
   /* -- draw one frame -- */
   const render = useCallback(() => {
     const s = m.current;
@@ -199,7 +206,12 @@ export default function WorkTimeline() {
       const at = Math.abs(theta);
 
       if (at > Math.PI * 0.6) {
-        if (el.style.visibility !== "hidden") el.style.visibility = "hidden";
+        // hidden card: drop its GPU layer too (saves phone memory)
+        if (lastVis.current[k] !== false) {
+          lastVis.current[k] = false;
+          el.style.visibility = "hidden";
+          el.style.willChange = "auto";
+        }
         continue;
       }
 
@@ -226,10 +238,27 @@ export default function WorkTimeline() {
         2,
       )}px, 0) rotate(${rot.toFixed(3)}deg) scale(${scale.toFixed(4)})`;
       el.style.opacity = fade.toFixed(3);
-      el.style.zIndex = String(Math.round(scale * 100));
-      el.style.pointerEvents = cards < 2.2 ? "auto" : "none";
 
-      if (el.style.visibility !== "visible") el.style.visibility = "visible";
+      // stacking order + clickability only change when a card moves past a neighbour
+      const z = Math.round(scale * 100);
+
+      if (lastZ.current[k] !== z) {
+        lastZ.current[k] = z;
+        el.style.zIndex = String(z);
+      }
+
+      const pe = cards < 2.2;
+
+      if (lastPE.current[k] !== pe) {
+        lastPE.current[k] = pe;
+        el.style.pointerEvents = pe ? "auto" : "none";
+      }
+
+      if (lastVis.current[k] !== true) {
+        lastVis.current[k] = true;
+        el.style.visibility = "visible";
+        el.style.willChange = "transform, opacity";
+      }
     }
 
     const idx = mod(Math.round(s.pos), g.slots) % N;
@@ -264,9 +293,29 @@ export default function WorkTimeline() {
     if (!m.current.raf) m.current.raf = requestAnimationFrame(() => frame.current());
   }, []);
 
+  /* -- PERF: measure where the section sits on the page. Only on load / resize, never per scroll -- */
+  const measure = useCallback(() => {
+    const el = sectionRef.current;
+    const stage = stageRef.current;
+
+    if (!el || !stage) return;
+
+    metrics.current.top = el.getBoundingClientRect().top + window.scrollY;
+    metrics.current.total = el.offsetHeight - stage.offsetHeight;
+  }, []);
+
+  /** 0 → 1 through the section, from the cached numbers (no layout read) */
+  const progressNow = useCallback(() => {
+    const { top, total } = metrics.current;
+
+    return total > 0 ? clamp((window.scrollY - top) / total, 0, 1) : 0;
+  }, []);
+
   /* -- size the cards / ring to the screen (transforms only, the page height never changes) -- */
   const applyLayout = useCallback(() => {
     const stage = stageRef.current;
+
+    measure();
 
     if (!stage) return;
 
@@ -309,33 +358,27 @@ export default function WorkTimeline() {
 
     setSlots((prev) => (prev === g.slots ? prev : g.slots));
     render();
-  }, [render]);
+  }, [render, measure]);
 
   /* -- page scroll -> wheel position -- */
-  const scrollToCard = useCallback((i: number) => {
-    const el = sectionRef.current;
-    const stage = stageRef.current;
+  const scrollToCard = useCallback(
+    (i: number) => {
+      measure(); // one fresh measure is fine here: it only runs on a click / snap, not every scroll
 
-    if (!el || !stage) return;
+      const idx = clamp(i, 0, SCROLL_STEPS);
+      const { top: sectionTop, total } = metrics.current;
+      const top = sectionTop + (idx / SCROLL_STEPS) * total;
 
-    const idx = clamp(i, 0, SCROLL_STEPS);
-    const total = el.offsetHeight - stage.offsetHeight;
-    const top = el.getBoundingClientRect().top + window.scrollY + (idx / SCROLL_STEPS) * total;
-
-    if (Math.abs(window.scrollY - top) > 2) {
-      window.scrollTo({ top, behavior: reduceRef.current ? "auto" : "smooth" });
-    }
-  }, []);
+      if (Math.abs(window.scrollY - top) > 2) {
+        window.scrollTo({ top, behavior: reduceRef.current ? "auto" : "smooth" });
+      }
+    },
+    [measure],
+  );
 
   const readScroll = useCallback(() => {
-    const el = sectionRef.current;
-    const stage = stageRef.current;
-
-    if (!el || !stage) return;
-
     const s = m.current;
-    const total = el.offsetHeight - stage.offsetHeight;
-    const progress = total > 0 ? clamp(-el.getBoundingClientRect().top / total, 0, 1) : 0;
+    const progress = progressNow();
 
     s.target = progress * SCROLL_STEPS;
     kick();
@@ -356,7 +399,7 @@ export default function WorkTimeline() {
       // DESKTOP: when scrolling stops inside the section, scroll the page to the nearest card
       s.snap = window.setTimeout(() => scrollToCard(Math.round(s.target)), SNAP_DELAY);
     }
-  }, [kick, scrollToCard]);
+  }, [kick, scrollToCard, progressNow]);
 
   useIsoLayoutEffect(() => {
     reduceRef.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -364,17 +407,9 @@ export default function WorkTimeline() {
     applyLayout();
 
     // start exactly where the page already is (reload / Back button), without spinning
-    const el = sectionRef.current;
-    const stage = stageRef.current;
-
-    if (el && stage) {
-      const total = el.offsetHeight - stage.offsetHeight;
-      const progress = total > 0 ? clamp(-el.getBoundingClientRect().top / total, 0, 1) : 0;
-
-      m.current.target = m.current.pos = progress * SCROLL_STEPS;
-      render();
-    }
-  }, [applyLayout, render]);
+    m.current.target = m.current.pos = progressNow() * SCROLL_STEPS;
+    render();
+  }, [applyLayout, render, progressNow]);
 
   // new slot elements (after a resize changed the ring size) need sizing + placing
   useIsoLayoutEffect(() => {
@@ -403,17 +438,29 @@ export default function WorkTimeline() {
 
     if (stage) observer?.observe(stage);
 
+    // PERF: sections above can change height after load (images, fonts, cart, etc.).
+    // Re-measure only then, instead of measuring on every scroll event.
+    const pageObserver = new ResizeObserver(() => {
+      measure();
+      readScroll();
+    });
+
+    pageObserver.observe(document.body);
+    window.addEventListener("load", measure);
+
     return () => {
       window.removeEventListener("scroll", readScroll);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
+      window.removeEventListener("load", measure);
       observer?.disconnect();
+      pageObserver.disconnect();
       cancelAnimationFrame(s.raf);
       s.raf = 0;
       window.clearTimeout(s.snap);
     };
-  }, [readScroll, applyLayout]);
+  }, [readScroll, applyLayout, measure]);
 
   const onCardClick = (e: MouseEvent, k: number) => {
     const g = geoRef.current;
@@ -496,7 +543,7 @@ export default function WorkTimeline() {
                   slotRefs.current[k] = el;
                 }}
                 aria-hidden="true"
-                className="absolute left-0 top-0 will-change-transform"
+                className="absolute left-0 top-0"
                 style={{ opacity: 0, visibility: "hidden", width: 300, height: 169, fontSize: 34 }}
               >
                 <Link

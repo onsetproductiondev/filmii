@@ -155,7 +155,7 @@ export default function HeroSection() {
                   href="#contact"
                   onMouseEnter={playHoverSound}
                   onClick={playShutterSound}
-                  className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-7 py-2.5 sm:py-3.5 rounded-full bg-white/5 border border-white/20 hover:bg-white/10 text-white font-mono text-[10.5px] sm:text-[13px] font-bold uppercase tracking-wider backdrop-blur-sm transition-all hover:scale-105"
+                  className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-7 py-2.5 sm:py-3.5 rounded-full bg-black/40 border border-white/20 hover:bg-white/10 text-white font-mono text-[10.5px] sm:text-[13px] font-bold uppercase tracking-wider transition-all hover:scale-105"
                 >
                   <span>START A PROJECT</span>
                 </a>

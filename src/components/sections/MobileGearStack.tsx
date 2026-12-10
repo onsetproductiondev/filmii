@@ -211,13 +211,19 @@ function DeckCard({
           </div>
         ) : (
           <div className="absolute inset-x-[6%] top-[5%] h-[58%]">
+            {/* PERF: painted floor shadow instead of a live drop-shadow filter (that filter
+                was re-drawn every frame while the card swipes). Looks the same. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-[18%] bottom-[2%] h-[14%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(0,0,0,0.65),transparent)]"
+            />
             <Image
               src={card.img!}
               alt={card.name}
               fill
               sizes={`${w}px`}
               onError={() => setMissing(true)}
-              className="object-contain drop-shadow-[0_20px_30px_rgba(0,0,0,0.6)]"
+              className="object-contain"
             />
           </div>
         )}
