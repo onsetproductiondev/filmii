@@ -37,7 +37,7 @@ import {
   type MotionValue,
 } from "framer-motion";
 import Image from "next/image";
-import { ArrowUpRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { useEffect, useRef, useState } from "react";
 
@@ -90,6 +90,9 @@ const CARD = {
   topMobile: 0.76,
 };
 
+// Space kept between the "Start a project" button and the video card
+const CARD_GAP = 24;
+
 // Noise tile size (matches .bg-grain in globals.css) and drift speeds
 const NOISE_TILE = 160;
 const NOISE_SPEED = 0.55; // noise moves this much per px scrolled
@@ -108,6 +111,7 @@ interface Layout {
   H: number;
   mobile: boolean; // narrow screen (< 768px)
   portrait: boolean; // taller than wide → use the 9:16 video
+  ctaBottom: number; // bottom edge of the "Start a project" button (px from top)
 }
 
 interface HeroSectionProps {
@@ -134,6 +138,7 @@ export default function HeroSection({
   const sectionRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const [layoutState, setLayoutState] = useState<Layout | null>(null);
   const [muted, setMuted] = useState(true);
@@ -150,7 +155,7 @@ export default function HeroSection({
   const userMutedRef = useRef(false);
   const flashIdRef = useRef(0);
 
-  const layout = useMotionValue<Layout>({ W: 1, H: 1, mobile: false, portrait: false });
+  const layout = useMotionValue<Layout>({ W: 1, H: 1, mobile: false, portrait: false, ctaBottom: 0 });
 
   // Progress through the pinned section
   const { scrollYProgress: p } = useScroll({
@@ -160,7 +165,7 @@ export default function HeroSection({
   // Raw page scroll, for the background drift
   const { scrollY } = useScroll();
 
-  /* ---------- Measure the screen ---------- */
+  /* ---------- Measure the screen (and where the button ends) ---------- */
   useEffect(() => {
     const sticky = stickyRef.current;
     if (!sticky) return;
@@ -168,7 +173,10 @@ export default function HeroSection({
     const measure = () => {
       const W = sticky.clientWidth;
       const H = sticky.clientHeight;
-      const next = { W, H, mobile: W < 768, portrait: W / H < 1 };
+      // offsetTop ignores transforms, so the entrance animation doesn't affect this
+      const content = contentRef.current;
+      const ctaBottom = content ? content.offsetTop + content.offsetHeight : 0;
+      const next = { W, H, mobile: W < 768, portrait: W / H < 1, ctaBottom };
       layout.set(next);
       setLayoutState((prev) =>
         prev && prev.mobile === next.mobile && prev.portrait === next.portrait ? prev : next,
@@ -178,6 +186,8 @@ export default function HeroSection({
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(sticky);
+    // Re-measure when the headline / text size changes (fonts loading, wrapping)
+    if (contentRef.current) ro.observe(contentRef.current);
     return () => ro.disconnect();
   }, [layout]);
 
@@ -216,7 +226,11 @@ export default function HeroSection({
 
     const w0 = L.W * (L.mobile ? CARD.widthMobile : CARD.widthDesktop);
     const h0 = w0 / CARD.aspect;
-    const top0 = L.H * (L.mobile ? CARD.topMobile : CARD.topDesktop);
+    // Starts below the button (never touching it), but always peeks into view
+    const top0 = Math.min(
+      Math.max(L.H * (L.mobile ? CARD.topMobile : CARD.topDesktop), L.ctaBottom + CARD_GAP),
+      L.H * 0.9,
+    );
 
     const w = lerp(w0, L.W, t);
     const h = lerp(h0, L.H, t);
@@ -224,7 +238,7 @@ export default function HeroSection({
 
     const side = (L.W - w) / 2;
     const bottom = Math.max(0, L.H - (top + h)); // card runs off the bottom edge at first
-    const radius = lerp(6, 0, t);
+    const radius = 0; // square corners, like the photos
 
     return `inset(${top}px ${side}px ${bottom}px ${side}px round ${radius}px)`;
   });
@@ -473,56 +487,71 @@ export default function HeroSection({
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.55)_100%)]" />
         </div>
 
-        {/* ---------- HEADLINE (centre) ---------- */}
+        {/* ---------- HEADLINE BLOCK ----------
+            Desktop: starts at 24% of the screen height, below the top photo
+            (which ends at 19%), like thinkcompany.com. Phones: centred. */}
         <motion.div
           style={{ y: headlineY, opacity: headlineOpacity, scale: headlineScale }}
-          className="absolute inset-0 z-[5] flex flex-col items-center justify-center px-5 pb-[22svh] pt-16 text-center will-change-transform md:pb-[4svh] md:pt-0"
+          className="absolute inset-0 z-[5] flex flex-col items-center justify-center px-5 pb-[20svh] pt-24 text-center will-change-transform md:justify-start md:pb-0 md:pt-[24svh]"
         >
-          <h1
-            id="hero-title"
-            className="font-sans text-[clamp(2.5rem,11.5vw,3.5rem)] md:text-[clamp(3.5rem,6.6vw,8.75rem)] font-extrabold leading-[0.92] tracking-[-0.055em]"
-          >
-            <span className="block overflow-hidden pb-[0.06em]">
-              <motion.span className="block text-[#F8F3F3]" {...enter(0.15, { y: "105%" })}>
-                {HEADLINE.line1}
-              </motion.span>
-            </span>
-            <span className="block overflow-hidden pb-[0.1em]">
-              <motion.span className="block text-[#E50914]" {...enter(0.28, { y: "105%" })}>
-                {HEADLINE.line2}
-              </motion.span>
-            </span>
-          </h1>
-
-          <motion.p
-            {...enter(0.5, { y: 24 })}
-            className="mt-4 max-w-[46rem] font-sans text-[15px] leading-snug text-white/85 sm:text-[17px] md:mt-6 md:text-[clamp(1rem,1.25vw,1.4rem)]"
-          >
-            {SUBTEXT}
-          </motion.p>
-
-          {/* "Start a project" button (red arc border, like the "Ask us anything" box) */}
-          <motion.div {...enter(0.7, { y: 24 })} className="mt-7 md:mt-10">
-            <a
-              href="#contact"
-              onMouseEnter={playHoverSound}
-              onClick={playShutterSound}
-              className="group relative inline-flex items-center gap-3 rounded-full bg-white/[0.04] px-9 py-4 font-sans text-sm text-white/90 backdrop-blur-sm transition-colors hover:bg-white/[0.08] hover:text-white md:px-12 md:py-5 md:text-lg"
+          {/* Measured: the video card always starts below this block */}
+          <div ref={contentRef} className="flex w-full flex-col items-center">
+            <h1
+              id="hero-title"
+              className="font-sans text-[clamp(2.5rem,11.5vw,3.5rem)] font-extrabold leading-[0.92] tracking-[-0.055em] md:text-[min(5.6vw,11.5svh)]"
             >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-full p-[1.5px]"
-                style={{
-                  background: "linear-gradient(100deg, rgba(255,255,255,0.08) 45%, #E50914 85%, rgba(229,9,20,0.2))",
-                  WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
-                  WebkitMaskComposite: "xor",
-                  maskComposite: "exclude",
-                }}
-              />
-              Start a project
-              <ArrowUpRight className="h-4 w-4 text-[#E50914] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 md:h-5 md:w-5" />
-            </a>
-          </motion.div>
+              <span className="block overflow-hidden pb-[0.06em]">
+                <motion.span className="block text-[#F8F3F3]" {...enter(0.15, { y: "105%" })}>
+                  {HEADLINE.line1}
+                </motion.span>
+              </span>
+              <span className="block overflow-hidden pb-[0.1em]">
+                <motion.span className="block text-[#E50914]" {...enter(0.28, { y: "105%" })}>
+                  {HEADLINE.line2}
+                </motion.span>
+              </span>
+            </h1>
+
+            <motion.p
+              {...enter(0.5, { y: 24 })}
+              className="mt-4 max-w-[56rem] font-sans text-[15px] leading-snug text-white/85 sm:text-[17px] md:mt-5 md:text-[clamp(1rem,1.15vw,1.35rem)]"
+            >
+              {SUBTEXT}
+            </motion.p>
+
+            {/* "Start a project" button: a red line runs around the border */}
+            <motion.div {...enter(0.7, { y: 24 })} className="mt-7 md:mt-10">
+              <a
+                href="#contact"
+                onMouseEnter={playHoverSound}
+                onClick={playShutterSound}
+                className="group relative inline-flex items-center rounded-full bg-white/[0.04] px-10 py-4 font-sans text-sm text-white/90 shadow-[0_0_40px_-12px_rgba(229,9,20,0.55)] backdrop-blur-sm transition-colors hover:bg-white/[0.08] hover:text-white md:px-14 md:py-5 md:text-lg"
+              >
+                {/* Border ring: faint base line + the running red line, masked to the border only */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-full p-[1.5px]"
+                  style={{
+                    WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+                    WebkitMaskComposite: "xor",
+                    maskComposite: "exclude",
+                  }}
+                >
+                  <span className="absolute inset-0 rounded-full bg-white/[0.12]" />
+                  <motion.span
+                    className="absolute left-1/2 top-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2"
+                    style={{
+                      background:
+                        "conic-gradient(from 0deg, transparent 0deg, transparent 230deg, rgba(229,9,20,0.15) 270deg, #E50914 335deg, #ff5a5f 352deg, transparent 360deg)",
+                    }}
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 3.2, repeat: Infinity, ease: "linear" }}
+                  />
+                </span>
+                <span className="relative">Start a project</span>
+              </a>
+            </motion.div>
+          </div>
         </motion.div>
 
         {/* ---------- GROWING VIDEO CARD ---------- */}
@@ -532,10 +561,7 @@ export default function HeroSection({
           transition={{ duration: 1.3, ease: EASE_OUT, delay: 0.55 }}
           className="absolute inset-0 z-10"
         >
-          <motion.div
-            style={{ clipPath }}
-            className="absolute inset-0 overflow-hidden bg-black will-change-[clip-path]"
-          >
+          <motion.div style={{ clipPath }} className="absolute inset-0 overflow-hidden bg-black will-change-[clip-path]">
             <motion.video
               ref={videoRef}
               style={{ scale: videoScale }}
@@ -555,10 +581,10 @@ export default function HeroSection({
         </motion.div>
 
         {/* ---------- PHOTOS (top, left, right) — desktop / tablet only ---------- */}
-        {/* Top */}
+        {/* Top: flush with the top edge, ends at 19% (above the headline) */}
         <motion.div
           style={{ y: topImgY, opacity: imgOpacity }}
-          className="absolute z-20 hidden will-change-transform md:block md:left-[37.75vw] md:top-[-6svh] md:h-[24.5svh] md:w-[17.5vw]"
+          className="absolute z-20 hidden will-change-transform md:block md:left-[37.75vw] md:top-0 md:h-[19svh] md:w-[17.5vw]"
         >
           <HeroPhoto {...HERO_IMAGES.top} motionProps={enter(0.05, { y: -40 })} priority />
         </motion.div>
@@ -685,7 +711,7 @@ export default function HeroSection({
   );
 }
 
-/* ---------- One photo with its entrance animation ---------- */
+/* ---------- One photo with its entrance animation (square corners) ---------- */
 function HeroPhoto({
   src,
   alt,

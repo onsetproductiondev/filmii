@@ -1,131 +1,211 @@
 "use client";
 
-import { useState } from "react";
+/* =============================================================
+ * NAVBAR  (thinkcompany.com style)
+ *
+ *  - Fixed bar with NO background: big stacked logo on the left,
+ *    sound + cart + a red round burger button on the right
+ *    (burger on desktop AND mobile).
+ *  - Burger opens a full-screen menu that slides up from the
+ *    bottom, with our links in big type. Esc / X closes it.
+ * ============================================================= */
+
+import { useEffect, useState } from "react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { useCart } from "@/context/CartContext";
+import { lockScroll } from "@/lib/scroll-lock";
 import { motion, AnimatePresence } from "framer-motion";
-import { Volume2, VolumeX, ShoppingBag, Menu, X } from "lucide-react";
+import { Volume2, VolumeX, ShoppingBag, X } from "lucide-react";
 
 interface NavbarProps {
   hidden?: boolean;
 }
 
+const NAV_LINKS = [
+  { label: "Work", href: "#work" },
+  // { label: "Services", href: "#services" },
+  { label: "Equipment", href: "#equipment" },
+  { label: "About", href: "#about" },
+  { label: "Contact", href: "#contact" },
+];
+
+const EASE: [number, number, number, number] = [0.76, 0, 0.24, 1];
+
+/* ---------- Big stacked logo (like "Think / Company") ---------- */
+function Logo() {
+  return (
+    <span className="block font-display font-normal uppercase leading-[0.82] tracking-wide text-white">
+      <span className="block text-[2.1rem] sm:text-[2.6rem] lg:text-[3.1rem]">Onset</span>
+      <span className="block text-[2.1rem] text-[#E50914] sm:text-[2.6rem] lg:text-[3.1rem]">Production</span>
+    </span>
+  );
+}
+
 export default function Navbar({ hidden = false }: NavbarProps) {
   const { soundEnabled, toggleSound, playHoverSound, playBeepSound } = useSound();
   const { isCartOpen, setIsCartOpen, totalItems } = useCart();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isMenuOpen = mobileMenuOpen && !hidden;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isOpen = menuOpen && !hidden;
 
-  const navLinks = [
-    { label: "WORK", href: "#work" },
-    // { label: "SERVICES", href: "#services" },
-    { label: "EQUIPMENT", href: "#equipment" },
-    { label: "ABOUT", href: "#about" },
-    { label: "CONTACT", href: "#contact" },
-  ];
+  // Lock page scroll + close on Esc while the menu is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const unlock = lockScroll();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      unlock();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen]);
+
+  // Close the menu, then scroll to the section
+  const goTo = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    window.setTimeout(() => {
+      document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
+      history.replaceState(null, "", href);
+    }, 80);
+  };
 
   return (
-    <header
-      data-site-nav
-      aria-hidden={hidden}
-      // Fixed (sticks while scrolling) with NO background, border or shadow:
-      // whatever is behind it shows through.
-      className={`fixed left-0 right-0 top-0 z-50 border-0 bg-transparent py-3 shadow-none transition-[transform,opacity] duration-[400ms] ease-in-out sm:py-5 ${
-        hidden ? "pointer-events-none -translate-y-full opacity-0" : "translate-y-0 opacity-100"
-      }`}
-    >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-3.5 sm:px-8 lg:px-12">
-        {/* Studio Brand Mark (bigger on phones) */}
-        <a href="#" onMouseEnter={playHoverSound} className="group flex items-center gap-3">
-          <span className="whitespace-nowrap font-display text-[1.75rem] font-normal uppercase leading-none tracking-wide text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)] transition-colors group-hover:text-neutral-300 sm:text-3xl sm:tracking-widest">
-            ONSET <span className="text-[#E50914]">PRODUCTION</span>
-          </span>
-        </a>
+    <>
+      {/* ---------- BAR (no background) ---------- */}
+      <header
+        data-site-nav
+        aria-hidden={hidden}
+        className={`fixed left-0 right-0 top-0 z-50 border-0 bg-transparent shadow-none transition-[transform,opacity] duration-[400ms] ease-in-out ${
+          hidden ? "pointer-events-none -translate-y-full opacity-0" : "translate-y-0 opacity-100"
+        }`}
+      >
+        <div className="flex items-start justify-between px-5 pt-5 sm:px-10 sm:pt-8 lg:px-[60px] lg:pt-11">
+          <a href="#" onMouseEnter={playHoverSound} aria-label="Onset Production home" className="drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+            <Logo />
+          </a>
 
-        {/* Nav Links (desktop) */}
-        <nav className="hidden items-center space-x-8 md:flex">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              onMouseEnter={playHoverSound}
-              className="group relative py-1 font-mono text-[11px] tracking-widest text-neutral-300 drop-shadow-[0_1px_6px_rgba(0,0,0,0.7)] transition-colors hover:text-white sm:text-[13px]"
+          <div className="flex items-center gap-1 sm:gap-3">
+            {/* Sound effects on / off */}
+            <button
+              onClick={() => {
+                toggleSound();
+                playBeepSound();
+              }}
+              className="cursor-pointer p-2 text-neutral-300 transition-colors hover:text-white"
+              title={soundEnabled ? "Mute On-Set Audio" : "Enable Audio"}
+              aria-label={soundEnabled ? "Mute sound effects" : "Enable sound effects"}
             >
-              {link.label}
-              <span className="absolute bottom-0 left-0 h-[1px] w-0 bg-[#E50914] transition-all duration-300 group-hover:w-full" />
-            </a>
-          ))}
-        </nav>
+              {soundEnabled ? <Volume2 className="h-5 w-5 text-[#E50914]" /> : <VolumeX className="h-5 w-5" />}
+            </button>
 
-        {/* Studio Controls */}
-        <div className="flex items-center gap-0.5 sm:gap-4">
-          {/* Mute / Sound SFX Toggle */}
-          <button
-            onClick={() => {
-              toggleSound();
-              playBeepSound();
-            }}
-            className="cursor-pointer p-2 text-neutral-300 transition-colors hover:text-white"
-            title={soundEnabled ? "Mute On-Set Audio" : "Enable Audio"}
-            aria-label={soundEnabled ? "Mute sound effects" : "Enable sound effects"}
-          >
-            {soundEnabled ? <Volume2 className="h-4 w-4 text-[#E50914]" /> : <VolumeX className="h-4 w-4" />}
-          </button>
+            {/* Rental cart */}
+            <button
+              onClick={() => {
+                playHoverSound();
+                setIsCartOpen(!isCartOpen);
+              }}
+              className="relative cursor-pointer p-2 text-neutral-300 transition-colors hover:text-white"
+              title="Rental Cart"
+              aria-label={`Open rental cart with ${totalItems} items`}
+            >
+              <ShoppingBag className="h-5 w-5" />
+              {totalItems > 0 && (
+                <span className="absolute -right-1 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#E50914] font-mono text-[11px] font-bold text-white">
+                  {totalItems}
+                </span>
+              )}
+            </button>
 
-          {/* Rental Cart Trigger */}
-          <button
-            onClick={() => {
-              playHoverSound();
-              setIsCartOpen(!isCartOpen);
-            }}
-            className="relative cursor-pointer p-2 text-neutral-300 transition-colors hover:text-white"
-            title="Rental Cart"
-            aria-label={`Open rental cart with ${totalItems} items`}
-          >
-            <ShoppingBag className="h-4 w-4" />
-            {totalItems > 0 && (
-              <span className="absolute -right-1.5 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#E50914] font-mono text-[11px] font-bold text-white">
-                {totalItems}
-              </span>
-            )}
-          </button>
-
-          {/* Mobile Burger Button (red circle, like thinkcompany.com) */}
-          <button
-            onClick={() => setMobileMenuOpen(!isMenuOpen)}
-            className="ml-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#E50914] text-white shadow-[0_6px_24px_rgba(229,9,20,0.35)] transition-transform hover:scale-105 md:hidden"
-            aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-          >
-            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-[22px] w-[22px]" strokeWidth={2.25} />}
-          </button>
+            {/* Burger (desktop + mobile): bright red gradient, white lines, red glow */}
+            <button
+              onClick={() => {
+                playHoverSound();
+                setMenuOpen(true);
+              }}
+              onMouseEnter={playHoverSound}
+              className="group ml-1 flex h-12 w-12 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-full bg-[linear-gradient(140deg,#ff4d57_0%,#ff1f2d_45%,#E50914_100%)] shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_10px_34px_rgba(255,31,45,0.55)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_0_1px_rgba(255,255,255,0.2)_inset,0_12px_44px_rgba(255,31,45,0.75)] sm:ml-3 sm:h-[66px] sm:w-[66px] sm:gap-[6px]"
+              aria-label="Open menu"
+              aria-expanded={isOpen}
+            >
+              <span className="block h-[2px] w-5 bg-white transition-all group-hover:w-6 sm:w-6" />
+              <span className="block h-[2px] w-5 bg-white sm:w-6" />
+              <span className="block h-[2px] w-5 bg-white transition-all group-hover:w-4 sm:w-6" />
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* Mobile Menu Drawer (glass, so the page still shows through) */}
+      {/* ---------- FULL-SCREEN MENU (slides up from the bottom) ---------- */}
       <AnimatePresence>
-        {isMenuOpen && (
+        {isOpen && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
-            className="mx-3.5 mt-2 overflow-hidden rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl md:hidden"
+            key="menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ duration: 0.8, ease: EASE }}
+            className="fixed inset-0 z-[90] flex h-[100dvh] flex-col overflow-hidden bg-[#09080A]"
           >
-            <div className="space-y-3 px-5 py-5">
-              {navLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block py-1 font-mono text-[13px] tracking-wider text-neutral-200 hover:text-[#E50914]"
-                >
-                  {link.label}
-                </a>
-              ))}
+            {/* Background: the site's noise texture only */}
+            <div aria-hidden className="bg-grain pointer-events-none absolute inset-0" />
+
+            {/* Top row: logo + close */}
+            <div className="relative z-10 flex shrink-0 items-start justify-between px-5 pt-5 sm:px-10 sm:pt-8 lg:px-[60px] lg:pt-11">
+              <a href="#" onClick={(e) => goTo(e, "#home")} aria-label="Onset Production home">
+                <Logo />
+              </a>
+              <motion.button
+                initial={{ opacity: 0, rotate: -90 }}
+                animate={{ opacity: 1, rotate: 0 }}
+                transition={{ delay: 0.45, duration: 0.5 }}
+                onClick={() => setMenuOpen(false)}
+                onMouseEnter={playHoverSound}
+                className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#F8F3F3] text-[#09080A] transition-transform hover:scale-105 sm:h-[66px] sm:w-[66px]"
+                aria-label="Close menu"
+                autoFocus
+              >
+                <X className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={1.75} />
+              </motion.button>
             </div>
+
+            {/* Links: fill the space under the logo, centred vertically */}
+            <nav className="relative z-10 flex min-h-0 flex-1 flex-col justify-center px-5 py-10 sm:px-10 lg:px-[60px]">
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5 }}
+                className="mb-5 font-mono text-[11px] uppercase tracking-[0.3em] text-[#E50914] sm:mb-7 sm:text-[13px]"
+              >
+                Explore
+              </motion.p>
+              <ul className="space-y-1 sm:space-y-2">
+                {NAV_LINKS.map((link, i) => (
+                  <li key={link.href} className="overflow-hidden">
+                    <motion.a
+                      href={link.href}
+                      onClick={(e) => goTo(e, link.href)}
+                      onMouseEnter={playHoverSound}
+                      initial={{ y: "110%" }}
+                      animate={{ y: 0 }}
+                      transition={{ delay: 0.35 + i * 0.07, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                      className="group inline-flex items-center font-sans text-[clamp(2.6rem,min(6vw,8.5svh),5.25rem)] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#F8F3F3] transition-colors duration-300 hover:text-[#ff2a36]"
+                    >
+                      {/* Red dash slides in on hover */}
+                      <span className="mr-0 block h-[3px] w-0 rounded-full bg-[#ff2a36] transition-all duration-300 group-hover:mr-4 group-hover:w-8 sm:group-hover:mr-5 sm:group-hover:w-12" />
+                      {link.label}
+                    </motion.a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 }
