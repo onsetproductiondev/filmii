@@ -17,13 +17,12 @@ import {
 import Link from "next/link";
 import CustomCursor from "@/components/fx/CustomCursor";
 import type { WorkCategory } from "@/data/work";
-import { ABOUT, EMAIL, LINKS, STUDIO, TAGLINE, campaignsFor } from "./data";
+import { STUDIO, campaignsFor } from "./data";
 import { paintCard, siteFonts } from "./cardCanvas";
 import { VortexEngine } from "./engine";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const THEME_KEY = "vx-theme";
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 /* shared Tailwind class strings */
@@ -47,56 +46,7 @@ function useMedia(q: string) {
   );
 }
 
-/** The site is dark; light mode is an opt-in toggle that is remembered. */
-const themeSubs = new Set<() => void>();
-function readTheme(): "dark" | "light" {
-  try {
-    return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
-  } catch {
-    return "dark"; // storage blocked
-  }
-}
-function useTheme(): ["dark" | "light", () => void] {
-  const theme = useSyncExternalStore(
-    (cb) => {
-      themeSubs.add(cb);
-      return () => themeSubs.delete(cb);
-    },
-    readTheme,
-    () => "dark" as const,
-  );
-  return [
-    theme,
-    () => {
-      try {
-        localStorage.setItem(THEME_KEY, theme === "dark" ? "light" : "dark");
-      } catch {
-        /* storage blocked */
-      }
-      themeSubs.forEach((f) => f());
-    },
-  ];
-}
 
-async function copyText(t: string) {
-  try {
-    await navigator.clipboard.writeText(t);
-    return true;
-  } catch {
-    const ta = Object.assign(document.createElement("textarea"), { value: t });
-    ta.style.cssText = "position:fixed;opacity:0";
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try {
-      ok = document.execCommand("copy");
-    } catch {
-      ok = false;
-    }
-    ta.remove();
-    return ok;
-  }
-}
 
 /** Counts a stat like "+38%" up from 0 when the case opens. */
 function CountUp({ value, run, reduced }: { value: string; run: boolean; reduced: boolean }) {
@@ -143,18 +93,16 @@ export default function Vortex({ category }: { category: WorkCategory }) {
   const canvases = useRef<HTMLCanvasElement[]>([]);
   const drag = useRef({ id: -1, x: 0, y: 0, moved: false });
   const curRef = useRef(0);
-  const copyTimer = useRef(0);
 
-  const [theme, toggleTheme] = useTheme();
-  const dark = theme === "dark";
+  // This page always stays dark (no light-mode toggle)
+  const theme = "dark";
+  const dark = true;
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const [cur, setCur] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
   const [shownCase, setShownCase] = useState(0);
   const [hover, setHover] = useState(-1);
   const [indexOpen, setIndexOpen] = useState(false);
-  const [contactOpen, setContactOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [playing, setPlaying] = useState<number | null>(null);
   const [flat, setFlat] = useState<string[] | null>(null);
@@ -280,7 +228,6 @@ export default function Vortex({ category }: { category: WorkCategory }) {
       setPlaying(null);
       setHover(-1);
       setIndexOpen(false);
-      setContactOpen(false);
       engineRef.current?.setHover(-1);
       engineRef.current?.open(i);
       goTo(i, "instant");
@@ -306,7 +253,6 @@ export default function Vortex({ category }: { category: WorkCategory }) {
       if (e.key !== "Escape") return;
       if (open !== null) closeCase();
       setIndexOpen(false);
-      setContactOpen(false);
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
@@ -391,14 +337,6 @@ export default function Vortex({ category }: { category: WorkCategory }) {
     else return;
     e.preventDefault();
   };
-  const onCopy = async () => {
-    if (await copyText(EMAIL)) {
-      setCopied(true);
-      clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopied(false), 1800);
-    }
-  };
-
   const sc = CARDS[shownCase]!;
   const cc = CARDS[cur]!;
   const hc = CARDS[Math.max(0, hover)]!;
@@ -461,9 +399,6 @@ export default function Vortex({ category }: { category: WorkCategory }) {
             <span className="min-[521px]:hidden">{STUDIO.split(" ")[0]!.toUpperCase()}</span>
             <sup className="ml-0.5 align-[1.25em] font-sans text-[0.36em] font-semibold">®</sup>
           </Link>
-          <p className="col-span-2 col-start-1 mt-1.5 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--mute)] animate-[vx-in_0.9s_var(--ease)_0.08s_backwards] max-[760px]:text-[10px]">
-            {TAGLINE}
-          </p>
           <nav
             aria-label="Studio"
             className="pointer-events-auto col-start-2 row-start-1 flex gap-1.5 max-[520px]:gap-1 transition-[opacity,transform] duration-300 ease-[var(--ease)] animate-[vx-in_0.9s_var(--ease)_0.16s_backwards] group-data-[case=true]/vx:pointer-events-none group-data-[case=true]/vx:-translate-y-2 group-data-[case=true]/vx:opacity-0"
@@ -474,82 +409,15 @@ export default function Vortex({ category }: { category: WorkCategory }) {
             </Link>
             <button
               type="button"
-              onClick={toggleTheme}
-              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-              aria-pressed={dark}
-              className={`${glassBtn} vx-theme grid w-[38px] flex-none place-items-center !px-0 max-[760px]:w-9`}
-            >
-              <svg viewBox="0 0 20 20" aria-hidden="true" className="size-[18px] overflow-visible fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.6]">
-                <g className="vx-sun">
-                  <circle cx="10" cy="10" r="3.6" />
-                  <path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M4.5 15.5l1.4-1.4M14.1 5.9l1.4-1.4" />
-                </g>
-                <path className="vx-moon" d="M15.6 12.4A6.2 6.2 0 0 1 7.6 4.4a6.2 6.2 0 1 0 8 8Z" />
-              </svg>
-            </button>
-            <button
-              type="button"
               aria-expanded={indexOpen}
               disabled={REAL.length === 0}
               onClick={() => {
                 setIndexOpen((v) => !v);
-                setContactOpen(false);
-              }}
+                        }}
               className={`${glassBtn} disabled:opacity-40`}
             >
               Index <sup className="ml-px text-[9px] tabular-nums text-[var(--mute)]">{REAL.length}</sup>
             </button>
-            <div className="relative">
-              <button
-                type="button"
-                aria-expanded={contactOpen}
-                aria-controls="vx-contact"
-                onClick={() => {
-                  setContactOpen((v) => !v);
-                  setIndexOpen(false);
-                }}
-                className={glassBtn}
-              >
-                Contact
-              </button>
-              <div
-                id="vx-contact"
-                role="dialog"
-                aria-label="Contact"
-                inert={!contactOpen}
-                data-open={contactOpen}
-                className="group/pop pointer-events-none absolute right-0 top-[calc(100%+8px)] w-[min(320px,calc(100vw-32px))] origin-[calc(100%-40px)_0] -translate-y-1 scale-[0.94] rounded-[20px] border border-[var(--line)] bg-[var(--glass-h)] p-[18px] opacity-0 shadow-[var(--shadow)] backdrop-blur-[22px] backdrop-saturate-150 transition-[opacity,transform] duration-200 ease-[var(--ease)] data-[open=true]:pointer-events-auto data-[open=true]:translate-y-0 data-[open=true]:scale-100 data-[open=true]:opacity-100"
-              >
-                <p className="mb-3.5 text-sm leading-normal text-[var(--soft)] opacity-0 translate-y-1.5 transition-[opacity,transform] duration-300 ease-[var(--ease)] group-data-[open=true]/pop:translate-y-0 group-data-[open=true]/pop:opacity-100">
-                  {ABOUT}
-                </p>
-                <button
-                  type="button"
-                  data-done={copied}
-                  onClick={() => void onCopy()}
-                  className="vx-copy flex h-11 w-full items-center justify-between gap-2.5 rounded-full border border-[var(--line)] bg-transparent pr-3 pl-4 text-sm font-medium opacity-0 translate-y-1.5 transition-[opacity,transform,background] delay-[40ms] duration-300 ease-[var(--ease)] hover:bg-[var(--glass)] active:scale-[0.97] group-data-[open=true]/pop:translate-y-0 group-data-[open=true]/pop:opacity-100"
-                >
-                  <span>{EMAIL}</span>
-                  <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.5]">
-                    <rect className="vx-copy-a" x="6.5" y="6.5" width="9" height="9" rx="2" />
-                    <path className="vx-copy-a" d="M4 12.5V5.5A1.5 1.5 0 0 1 5.5 4h7" />
-                    <path className="vx-copy-b" d="M4.5 10.5 8 14l7.5-8" />
-                  </svg>
-                </button>
-                <span className="sr-only" aria-live="polite">
-                  {copied ? "Email copied" : ""}
-                </span>
-                <ul className="mt-3.5 flex list-none gap-4 p-0 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--mute)] opacity-0 translate-y-1.5 transition-[opacity,transform] delay-[80ms] duration-300 ease-[var(--ease)] group-data-[open=true]/pop:translate-y-0 group-data-[open=true]/pop:opacity-100">
-                  {LINKS.map(([label, href]) => (
-                    <li key={label}>
-                      <a href={href} className="transition-colors hover:text-[var(--fg)]">
-                        {label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
           </nav>
         </header>
 

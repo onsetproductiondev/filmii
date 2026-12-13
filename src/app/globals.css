@@ -270,7 +270,7 @@ html {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
   --gut: clamp(16px, 3vw, 40px);
-  --brand: clamp(56px, 7.6vw, 116px);
+  --brand: clamp(38px, 4.6vw, 68px);
   color-scheme: dark;
 }
 .vx[data-theme="light"] {
@@ -287,7 +287,7 @@ html {
 }
 @media (max-width: 760px) {
   .vx {
-    --brand: clamp(46px, 14vw, 68px);
+     --brand: clamp(34px, 10vw, 46px);
   }
 }
 .vx :focus-visible {
