@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { SoundProvider } from "@/components/fx/SoundProvider";
 import { CartProvider } from "@/context/CartContext";
@@ -27,12 +27,15 @@ const Footer = dynamic(() => import("@/components/layout/Footer"));
 
 export default function Home() {
   const [navHidden, setNavHidden] = useState(false);
+  // Hero entrance waits for the loading screen to finish
+  const [introDone, setIntroDone] = useState(false);
+  const handleIntroDone = useCallback(() => setIntroDone(true), []);
 
   return (
     <SoundProvider>
       <CartProvider>
         {/* Initial Film Slate Loader */}
-        <LoadingScreen />
+        <LoadingScreen onComplete={handleIntroDone} />
         <ScrollToHash />
 
         {/* Global Film Grain Overlay & Red Spotlight */}
@@ -51,9 +54,10 @@ export default function Home() {
 
           {/* Page Sections */}
           <main>
-            <HeroSection />
+            {/* Hero + showreel reveal (video grows to full screen on scroll) */}
+            <HeroSection ready={introDone} onFullscreenChange={setNavHidden} />
             {/* <ServicesSection /> */}
-            <PortfolioSection onFullscreenChange={setNavHidden} />
+            <PortfolioSection />
             <EquipmentSection />
             <RateCalculator />
             <AboutSection />

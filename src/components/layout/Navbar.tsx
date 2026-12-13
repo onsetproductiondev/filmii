@@ -28,56 +28,48 @@ export default function Navbar({ hidden = false }: NavbarProps) {
     <header
       data-site-nav
       aria-hidden={hidden}
-      className={`absolute left-0 right-0 top-0 z-50 border-b border-transparent bg-gradient-to-b from-black/90 via-black/40 to-transparent py-2.5 transition-[transform,opacity] duration-[400ms] ease-in-out sm:py-5 ${
-        hidden
-          ? "pointer-events-none -translate-y-full opacity-0"
-          : "translate-y-0 opacity-100"
+      // Fixed (sticks while scrolling) with NO background, border or shadow:
+      // whatever is behind it shows through.
+      className={`fixed left-0 right-0 top-0 z-50 border-0 bg-transparent py-3 shadow-none transition-[transform,opacity] duration-[400ms] ease-in-out sm:py-5 ${
+        hidden ? "pointer-events-none -translate-y-full opacity-0" : "translate-y-0 opacity-100"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-12 flex items-center justify-between">
-        {/* Minimal Studio Brand Mark */}
-        <a
-          href="#"
-          onMouseEnter={playHoverSound}
-          className="group flex items-center gap-3 text-decoration-none"
-        >
-          <span className="font-display text-lg sm:text-3xl tracking-wide sm:tracking-widest whitespace-nowrap text-white uppercase font-normal group-hover:text-neutral-300 transition-colors">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-3.5 sm:px-8 lg:px-12">
+        {/* Studio Brand Mark (bigger on phones) */}
+        <a href="#" onMouseEnter={playHoverSound} className="group flex items-center gap-3">
+          <span className="whitespace-nowrap font-display text-[1.75rem] font-normal uppercase leading-none tracking-wide text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)] transition-colors group-hover:text-neutral-300 sm:text-3xl sm:tracking-widest">
             ONSET <span className="text-[#E50914]">PRODUCTION</span>
           </span>
         </a>
 
-        {/* Minimal Editorial Nav Links */}
-        <nav className="hidden md:flex items-center space-x-8">
+        {/* Nav Links (desktop) */}
+        <nav className="hidden items-center space-x-8 md:flex">
           {navLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
               onMouseEnter={playHoverSound}
-              className="text-[11px] sm:text-[13px] font-mono tracking-widest text-neutral-400 hover:text-white transition-colors relative py-1 group"
+              className="group relative py-1 font-mono text-[11px] tracking-widest text-neutral-300 drop-shadow-[0_1px_6px_rgba(0,0,0,0.7)] transition-colors hover:text-white sm:text-[13px]"
             >
               {link.label}
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#E50914] group-hover:w-full transition-all duration-300" />
+              <span className="absolute bottom-0 left-0 h-[1px] w-0 bg-[#E50914] transition-all duration-300 group-hover:w-full" />
             </a>
           ))}
         </nav>
 
-        {/* Studio Controls & CTA */}
+        {/* Studio Controls */}
         <div className="flex items-center gap-0.5 sm:gap-4">
-          {/* Mute/Sound SFX Toggle */}
+          {/* Mute / Sound SFX Toggle */}
           <button
             onClick={() => {
               toggleSound();
               playBeepSound();
             }}
-            className="p-2 text-neutral-400 hover:text-white transition-colors cursor-pointer"
+            className="cursor-pointer p-2 text-neutral-300 transition-colors hover:text-white"
             title={soundEnabled ? "Mute On-Set Audio" : "Enable Audio"}
             aria-label={soundEnabled ? "Mute sound effects" : "Enable sound effects"}
           >
-            {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-[#E50914]" />
-            ) : (
-              <VolumeX className="w-4 h-4 text-neutral-400" />
-            )}
+            {soundEnabled ? <Volume2 className="h-4 w-4 text-[#E50914]" /> : <VolumeX className="h-4 w-4" />}
           </button>
 
           {/* Rental Cart Trigger */}
@@ -86,39 +78,30 @@ export default function Navbar({ hidden = false }: NavbarProps) {
               playHoverSound();
               setIsCartOpen(!isCartOpen);
             }}
-            className="relative p-2 text-neutral-400 hover:text-white transition-colors cursor-pointer"
+            className="relative cursor-pointer p-2 text-neutral-300 transition-colors hover:text-white"
             title="Rental Cart"
             aria-label={`Open rental cart with ${totalItems} items`}
           >
-            <ShoppingBag className="w-4 h-4" />
+            <ShoppingBag className="h-4 w-4" />
             {totalItems > 0 && (
-              <span className="absolute -top-1 -right-1.5 w-4 h-4 bg-[#E50914] text-white font-mono font-bold text-[11px] rounded-full flex items-center justify-center">
+              <span className="absolute -right-1.5 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#E50914] font-mono text-[11px] font-bold text-white">
                 {totalItems}
               </span>
             )}
           </button>
 
-          {/* Minimal Studio CTA Button */}
-          <a
-            href="#contact"
-            onMouseEnter={playHoverSound}
-            className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#F8F3F3] hover:bg-white text-[#09080A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider transition-all"
-          >
-            START A PROJECT
-          </a>
-
-          {/* Mobile Menu Button */}
+          {/* Mobile Burger Button (red circle, like thinkcompany.com) */}
           <button
             onClick={() => setMobileMenuOpen(!isMenuOpen)}
-            className="md:hidden p-2 text-neutral-300 hover:text-white transition-colors cursor-pointer"
+            className="ml-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-[#E50914] text-white shadow-[0_6px_24px_rgba(229,9,20,0.35)] transition-transform hover:scale-105 md:hidden"
             aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
           >
-            {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-[22px] w-[22px]" strokeWidth={2.25} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu Drawer */}
+      {/* Mobile Menu Drawer (glass, so the page still shows through) */}
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
@@ -126,26 +109,20 @@ export default function Navbar({ hidden = false }: NavbarProps) {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
-            style={{ transformPerspective: 1000, willChange: "transform, opacity" }}
-            className="md:hidden bg-[#131115] border-b border-white/10 px-4 sm:px-8 py-5 sm:py-6 space-y-3 sm:space-y-4"
+            className="mx-3.5 mt-2 overflow-hidden rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl md:hidden"
           >
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block py-1 text-[13px] sm:text-sm font-mono tracking-wider text-neutral-300 hover:text-[#E50914]"
-              >
-                {link.label}
-              </a>
-            ))}
-            <a
-              href="#contact"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full text-center py-3 bg-[#F8F3F3] text-[#09080A] font-mono font-bold text-[11px] sm:text-[13px] uppercase tracking-wider rounded-full"
-            >
-              START A PROJECT
-            </a>
+            <div className="space-y-3 px-5 py-5">
+              {navLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block py-1 font-mono text-[13px] tracking-wider text-neutral-200 hover:text-[#E50914]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
