@@ -603,12 +603,9 @@ export default function WorkTimeline() {
           className="pointer-events-none absolute inset-x-0 bottom-0 z-[150] h-[18%] bg-gradient-to-t from-[#09080A] via-[#09080A]/80 to-transparent lg:hidden"
         />
 
-        {/* header: eyebrow, title, big step counter */}
+        {/* header: title + big step counter */}
         <div className="pointer-events-none absolute inset-x-5 top-20 z-[200] sm:inset-x-8 lg:inset-x-auto lg:left-10 lg:top-1/2 lg:w-[min(34vw,460px)] lg:-translate-y-1/2 xl:left-14">
-          <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E50914] sm:text-[13px]">
-            Browse by category
-          </span>
-          <h2 className="mt-2 font-display text-[1.6rem] uppercase leading-[0.95] tracking-wide text-white sm:text-4xl lg:mt-3 lg:text-5xl">
+          <h2 className="font-display text-[1.6rem] uppercase leading-[0.95] tracking-wide text-white sm:text-4xl lg:text-5xl">
             Our work,
             <br />
             step by step

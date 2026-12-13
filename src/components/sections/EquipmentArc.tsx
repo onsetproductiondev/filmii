@@ -8,8 +8,8 @@
  * view the cards rise and fan out around the hub. The wheel is
  * sized so the outer cards always run off the screen edges.
  *
- * Desktop: hover lifts a card, partly straightens it and pops it
- *          to colour. Click opens its category (onOpen).
+ * Desktop: hover lifts a card, partly straightens it and zooms
+ *          the photo a little. Click opens its category (onOpen).
  * Mobile:  swipe left / right to spin the wheel, tap to open.
  *
  * Knobs to tune are in ARC below.
@@ -35,19 +35,38 @@ export interface ArcItem {
   name: string;
   /** Category opened on click: "cameras" | "lenses" | "lighting" | "tripods" | "more" */
   category: string;
-  /** Transparent PNG (no background). Missing file → "coming soon" card */
+  /** Full-bleed photo for the card. Missing / failed → "more gear soon" card */
   img?: string;
 }
 
 // Cards on the wheel, left → right. The middle one sits at the top.
-// To fill a card later: put a transparent PNG in /public/images/gear/
-// and set its `img` (e.g. tripods → "/images/gear/tripod.png").
+// Same photos as the phone cards (MobileGearStack.tsx): swap the URLs for your own.
 export const ARC_ITEMS: ArcItem[] = [
-  { name: "Coming soon", category: "more" },
-  { name: "Lenses", category: "lenses", img: "/images/gear/lens-prime.png" },
-  { name: "Cameras", category: "cameras", img: "/images/gear/sony-fx3.png" },
-  { name: "Lights", category: "lighting", img: "/images/gear/amaran-200d.png" },
-  { name: "Tripods", category: "tripods", img: "/images/gear/tripod.png" },
+  {
+    name: "More gear",
+    category: "more",
+    img: "https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?q=80&w=1000&auto=format&fit=crop",
+  },
+  {
+    name: "Lenses",
+    category: "lenses",
+    img: "https://images.unsplash.com/photo-1582994254571-52c62d96ebab?q=80&w=1000&auto=format&fit=crop",
+  },
+  {
+    name: "Cameras",
+    category: "cameras",
+    img: "https://images.unsplash.com/photo-1612548403247-aa2873e9422d?q=80&w=1000&auto=format&fit=crop",
+  },
+  {
+    name: "Lights",
+    category: "lighting",
+    img: "https://images.unsplash.com/photo-1471341971476-ae15ff5dd4ea?q=80&w=1000&auto=format&fit=crop",
+  },
+  {
+    name: "Tripods",
+    category: "tripods",
+    img: "https://images.unsplash.com/photo-1545254000-6c843440c5cd?q=80&w=1000&auto=format&fit=crop",
+  },
 ];
 
 /* ---------- Knobs ---------- */
@@ -265,6 +284,7 @@ export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
 
 /* ---------------------------------------------------------
  * Hub: the centre of the wheel. Only its top half is visible.
+ * Uses the site's noise background (.bg-grain).
  * A label sits at the top with a slowly turning ring of text.
  * --------------------------------------------------------- */
 function Hub({ r, drop, scale }: { r: number; drop: number; scale: MotionValue<number> }) {
@@ -277,7 +297,7 @@ function Hub({ r, drop, scale }: { r: number; drop: number; scale: MotionValue<n
   return (
     <motion.div
       style={{ width: r * 2, height: r * 2, marginLeft: -r, bottom: -r - drop, scale }}
-      className="pointer-events-none absolute left-1/2 z-[60] rounded-full border border-white/10 bg-[#0F0D10]"
+      className="bg-grain pointer-events-none absolute left-1/2 z-[60] rounded-full border border-white/10"
     >
       {/* Ring turns with a CSS animation (runs on the GPU, not in JavaScript) */}
       <svg
@@ -341,7 +361,7 @@ function ArcCard({
   onOpen: (categoryId: string, name: string) => void;
 }) {
   const { playHoverSound, playShutterSound } = useSound();
-  // Image missing or failed to load → show the "coming soon" design
+  // Image missing or failed to load → show the "more gear soon" design
   const [missing, setMissing] = useState(!item.img);
   const isMobile = cfg.mobile;
 
@@ -413,7 +433,7 @@ function ArcCard({
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
           className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#131115] text-left shadow-[0_12px_24px_-12px_rgba(0,0,0,0.9)] outline-none focus-visible:border-[#E50914] md:rounded-3xl"
         >
-          {/* Dark studio tile with a red glow, gear floating in the middle */}
+          {/* Dark tile with a red glow (shows if the photo can't load) */}
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(229,9,20,0.2),transparent_62%),linear-gradient(180deg,#151011,#090909)]" />
           {missing ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pb-10">
@@ -432,10 +452,11 @@ function ArcCard({
               draggable={false}
               sizes={`${cfg.cardW}px`}
               onError={() => setMissing(true)}
-              className="object-contain px-[5%] pb-[28%] pt-[8%] transition duration-500 group-hover:scale-110 md:grayscale md:group-hover:grayscale-0 md:group-focus-visible:grayscale-0"
+              className="object-cover transition duration-500 group-hover:scale-105"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
+          {/* Dark fade at the bottom so the name reads over any photo */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-5">
             <p className="font-mono text-[8px] uppercase tracking-widest text-[#E50914] sm:text-[11px]">
               {String(i + 1).padStart(2, "0")}

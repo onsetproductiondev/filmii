@@ -33,7 +33,7 @@ import {
   useSpring,
   type PanInfo,
 } from "framer-motion";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Camera, Check, Phone, ShoppingBag, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, Phone, ShoppingBag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { useCart } from "@/context/CartContext";
@@ -203,44 +203,8 @@ function ViewerPage({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.55, ease: EASE }}
       >
-        {/* Header */}
-        <header className="relative z-20 flex items-center justify-between gap-4 px-5 pt-5 pr-16 md:px-9 md:pr-24 md:pt-7">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-[#E50914]">
-              <Camera size={16} />
-            </span>
-            <span className="font-display text-lg tracking-[0.12em]">
-              ONSET<span className="text-[#E50914]"> / </span>PRODUCTION
-            </span>
-          </div>
-
-          <nav
-            aria-label="Viewer navigation"
-            className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 md:flex"
-          >
-            <button
-              type="button"
-              onClick={browse}
-              className="rounded-full bg-[#F8F3F3] px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-black"
-            >
-              Gear
-            </button>
-            <button
-              type="button"
-              onClick={() => jumpTo("calculator")}
-              className="rounded-full px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70 transition-colors hover:text-white"
-            >
-              Rates
-            </button>
-            <button
-              type="button"
-              onClick={() => jumpTo("contact")}
-              className="rounded-full px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70 transition-colors hover:text-white"
-            >
-              Contact
-            </button>
-          </nav>
-
+        {/* Header: only the rental enquiry link (right) */}
+        <header className="relative z-20 flex h-14 items-center justify-end px-5 pr-16 md:h-auto md:px-9 md:pr-24 md:pt-7">
           <button
             type="button"
             onClick={() => ask(gear.name)}
@@ -366,7 +330,6 @@ function ViewerPage({
           <p className="hidden font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40 md:block">
             Cinema equipment · Available to rent
           </p>
-          <p className="hidden font-serif text-xl italic text-white/80 md:block">Confidence, framed in craft.</p>
 
           <button
             type="button"
@@ -711,9 +674,6 @@ function GearStage({
       className="relative mx-auto aspect-[4/3] w-full max-w-[760px] select-none"
       style={{ perspective: 1400, touchAction: "pan-y" }}
     >
-      <span className="absolute left-0 top-0 z-10 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">
-        Onset / {number}
-      </span>
       {/* Giant outline number behind the gear */}
       <AnimatePresence initial={false}>
         <motion.span

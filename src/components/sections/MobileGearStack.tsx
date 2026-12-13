@@ -12,11 +12,11 @@
  *
  * Tap a card to open that category's gear.
  * Card size follows the phone's screen (width and height).
+ * Each card is a full-bleed photo: swap the `img` URLs below for your own.
  * ============================================================= */
 
 import Image from "next/image";
 import { motion, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { rentalEquipment } from "@/lib/rental-equipment";
@@ -30,11 +30,36 @@ interface StackCard {
 
 // Order on phones: most important first
 const CARDS: StackCard[] = [
-  { name: "Cameras", category: "cameras", img: "/images/gear/sony-fx3.png", tagline: "Cinema & mirrorless bodies" },
-  { name: "Lenses", category: "lenses", img: "/images/gear/lens-prime.png", tagline: "Primes, zooms & anamorphic" },
-  { name: "Lights", category: "lighting", img: "/images/gear/amaran-200d.png", tagline: "COB lights & softboxes" },
-  { name: "Tripods", category: "tripods", img: "/images/gear/tripod.png", tagline: "Fluid heads & support" },
-  { name: "More gear", category: "more", tagline: "Need something else? Ask us" },
+  {
+    name: "Cameras",
+    category: "cameras",
+    img: "https://images.unsplash.com/photo-1612548403247-aa2873e9422d?q=80&w=1000&auto=format&fit=crop",
+    tagline: "Cinema & mirrorless bodies",
+  },
+  {
+    name: "Lenses",
+    category: "lenses",
+    img: "https://images.unsplash.com/photo-1582994254571-52c62d96ebab?q=80&w=1000&auto=format&fit=crop",
+    tagline: "Primes, zooms & anamorphic",
+  },
+  {
+    name: "Lights",
+    category: "lighting",
+    img: "https://images.unsplash.com/photo-1471341971476-ae15ff5dd4ea?q=80&w=1000&auto=format&fit=crop",
+    tagline: "COB lights & softboxes",
+  },
+  {
+    name: "Tripods",
+    category: "tripods",
+    img: "https://images.unsplash.com/photo-1545254000-6c843440c5cd?q=80&w=1000&auto=format&fit=crop",
+    tagline: "Fluid heads & support",
+  },
+  {
+    name: "More gear",
+    category: "more",
+    img: "https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?q=80&w=1000&auto=format&fit=crop",
+    tagline: "Need something else? Ask us",
+  },
 ];
 
 /** Scroll needed per card, in screen heights. Bigger = slower flips. */
@@ -67,9 +92,10 @@ export default function MobileGearStack({ onOpen }: MobileGearStackProps) {
     if (!el) return;
     const update = () => {
       const peek = 34; // room for the cards peeking out behind
-      const w = Math.min(el.clientWidth - 40, 420);
-      const h = Math.min(el.clientHeight - peek - 8, w * 1.42);
-      setCard({ w: Math.round(Math.max(220, Math.min(w, h / 1.15))), h: Math.round(Math.max(300, h)) });
+      // Big cards: almost the full width and the whole space under the title
+      const w = Math.min(el.clientWidth - 24, 460);
+      const h = Math.min(el.clientHeight - peek - 4, w * 1.6);
+      setCard({ w: Math.round(Math.max(240, w)), h: Math.round(Math.max(320, h)) });
     };
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -111,8 +137,8 @@ export default function MobileGearStack({ onOpen }: MobileGearStackProps) {
           ))}
         </div>
 
-        {/* Progress + hint */}
-        <div className="relative z-20 flex flex-col items-center gap-2.5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+        {/* Progress dots */}
+        <div className="relative z-20 flex flex-col items-center pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
           <div className="flex items-center gap-1.5" aria-hidden>
             {CARDS.map((c, i) => (
               <span
@@ -123,9 +149,6 @@ export default function MobileGearStack({ onOpen }: MobileGearStackProps) {
               />
             ))}
           </div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/50">
-            {active < total - 1 ? "Scroll to flip · tap to open" : "Tap to open · keep scrolling"}
-          </p>
         </div>
       </div>
     </div>
@@ -198,38 +221,22 @@ function DeckCard({
         aria-label={`${card.name} – view gear`}
         className="group relative block h-full w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#131115] text-left shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95)] active:scale-[0.98] transition-transform"
       >
-        {/* Studio tile + red glow */}
+        {/* Full-bleed photo (dark tile with a red glow if it can't load) */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,rgba(229,9,20,0.22),transparent_62%),linear-gradient(180deg,#171012,#090909)]" />
-
-        {/* Gear image or "more soon" mark */}
-        {missing ? (
-          <div className="absolute inset-x-0 top-0 flex h-[62%] flex-col items-center justify-center gap-3">
-            <span className="flex h-20 w-20 items-center justify-center rounded-full border border-dashed border-white/25 font-display text-4xl text-white/60">
-              +
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-white/40">More gear soon</span>
-          </div>
-        ) : (
-          <div className="absolute inset-x-[6%] top-[5%] h-[58%]">
-            {/* PERF: painted floor shadow instead of a live drop-shadow filter (that filter
-                was re-drawn every frame while the card swipes). Looks the same. */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-[18%] bottom-[2%] h-[14%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(0,0,0,0.65),transparent)]"
-            />
-            <Image
-              src={card.img!}
-              alt={card.name}
-              fill
-              sizes={`${w}px`}
-              onError={() => setMissing(true)}
-              className="object-contain"
-            />
-          </div>
+        {!missing && (
+          <Image
+            src={card.img!}
+            alt={card.name}
+            fill
+            sizes={`${w}px`}
+            priority={i === 0}
+            onError={() => setMissing(true)}
+            className="object-cover"
+          />
         )}
 
         {/* Text */}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent p-5 pt-10">
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent p-5 pt-24">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E50914]">
             {String(i + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
             <span className="text-white/40"> · {count > 0 ? `${count} available` : "On request"}</span>
@@ -237,12 +244,7 @@ function DeckCard({
           <h3 className="mt-1 font-display text-[clamp(2.6rem,13vw,3.6rem)] uppercase leading-[0.9] tracking-wide text-white">
             {card.name}
           </h3>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="text-[13px] font-light text-neutral-400">{card.tagline}</p>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E50914] text-white">
-              <ArrowUpRight size={18} />
-            </span>
-          </div>
+          <p className="mt-2 text-[13px] font-light text-neutral-300">{card.tagline}</p>
         </div>
 
         {/* Darkens the cards waiting underneath */}

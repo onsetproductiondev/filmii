@@ -6,6 +6,8 @@
  *  - Fixed bar with NO background: big stacked logo on the left,
  *    sound + cart + a red round burger button on the right
  *    (burger on desktop AND mobile).
+ *  - Phones: once you scroll down, only the sound + burger buttons
+ *    stay; the logo and cart come back at the top of the page.
  *  - Burger opens a full-screen menu that slides up from the
  *    bottom, with our links in big type. Esc / X closes it.
  * ============================================================= */
@@ -46,6 +48,23 @@ export default function Navbar({ hidden = false }: NavbarProps) {
   const { isCartOpen, setIsCartOpen, totalItems } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const isOpen = menuOpen && !hidden;
+  // Scrolled away from the top? (phones then hide the logo + cart)
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Phones only (< 768px), while scrolled:
+  //  - logo fades out (it's on the left, so nothing shifts)
+  //  - cart is removed completely, so the burger moves right next to the sound button
+  const mobileHide = `transition-opacity duration-300 ${
+    scrolled ? "max-md:pointer-events-none max-md:opacity-0" : "opacity-100"
+  }`;
+  const mobileRemove = scrolled ? "max-md:hidden" : "";
 
   // Lock page scroll + close on Esc while the menu is open
   useEffect(() => {
@@ -82,7 +101,12 @@ export default function Navbar({ hidden = false }: NavbarProps) {
         }`}
       >
         <div className="flex items-start justify-between px-5 pt-5 sm:px-10 sm:pt-8 lg:px-[60px] lg:pt-11">
-          <a href="#" onMouseEnter={playHoverSound} aria-label="Onset Production home" className="drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+          <a
+            href="#"
+            onMouseEnter={playHoverSound}
+            aria-label="Onset Production home"
+            className={`drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] ${mobileHide}`}
+          >
             <Logo />
           </a>
 
@@ -100,13 +124,13 @@ export default function Navbar({ hidden = false }: NavbarProps) {
               {soundEnabled ? <Volume2 className="h-5 w-5 text-[#E50914]" /> : <VolumeX className="h-5 w-5" />}
             </button>
 
-            {/* Rental cart */}
+            {/* Rental cart (removed on phones while scrolled, so no gap is left) */}
             <button
               onClick={() => {
                 playHoverSound();
                 setIsCartOpen(!isCartOpen);
               }}
-              className="relative cursor-pointer p-2 text-neutral-300 transition-colors hover:text-white"
+              className={`relative cursor-pointer p-2 text-neutral-300 transition-colors hover:text-white ${mobileRemove}`}
               title="Rental Cart"
               aria-label={`Open rental cart with ${totalItems} items`}
             >
