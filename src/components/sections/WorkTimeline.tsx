@@ -24,6 +24,7 @@ import { CATEGORIES } from "@/data/work";
  *   in the right order all the way round (a true infinity wheel).
  * - Frames are drawn straight to the DOM (no React re-render per frame).
  * - When you stop scrolling, the wheel snaps so a card is always centred.
+ * - The card in the centre is always red; all the others are dark.
  *
  * Everything you are likely to tweak is in the CONFIG block below.
  * ------------------------------------------------------------------------- */
@@ -92,15 +93,16 @@ const TONES: Record<
   },
 };
 
-/** red / dark / graphite / dark ... and never two equal colours side by side (also across the loop) */
-const TONE_CYCLE: ToneName[] = ["red", "ink", "graphite", "ink"];
-const CARD_TONES: ToneName[] = (() => {
-  const t = CATEGORIES.map((_, i) => TONE_CYCLE[i % TONE_CYCLE.length]);
+/**
+ * Card colour follows the wheel, not the category:
+ * the card in the centre is always red, the rest alternate dark / graphite
+ * so two neighbouring dark cards never look the same.
+ */
+const toneForSlot = (k: number, centreSlot: number): ToneName =>
+  k === centreSlot ? "red" : k % 2 === 0 ? "ink" : "graphite";
 
-  if (N > 2 && t[N - 1] === t[0]) t[N - 1] = t[N - 2] === "graphite" ? "ink" : "graphite";
-
-  return t;
-})();
+/** smooth colour change when a card rolls into / out of the centre */
+const TONE_TRANSITION = "background-color 350ms ease, color 350ms ease, border-color 350ms ease";
 
 /* ---------- helpers ---------- */
 
@@ -177,6 +179,9 @@ export default function WorkTimeline() {
   const [slots, setSlots] = useState(DEFAULT_SLOTS);
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
+  // which slot of the ring is in the centre right now (that card turns red)
+  const [centreSlot, setCentreSlot] = useState(0);
+  const centreSlotRef = useRef(0);
 
   // PERF: section position cached here, so scrolling never has to measure the page
   const metrics = useRef({ top: 0, total: 0 });
@@ -261,7 +266,14 @@ export default function WorkTimeline() {
       }
     }
 
-    const idx = mod(Math.round(s.pos), g.slots) % N;
+    const slot = mod(Math.round(s.pos), g.slots);
+    const idx = slot % N;
+
+    // only re-render when a new card reaches the centre, never on every frame
+    if (slot !== centreSlotRef.current) {
+      centreSlotRef.current = slot;
+      setCentreSlot(slot);
+    }
 
     if (idx !== activeRef.current) {
       activeRef.current = idx;
@@ -532,7 +544,7 @@ export default function WorkTimeline() {
           {Array.from({ length: slots }, (_, k) => {
             const i = k % N;
             const category = CATEGORIES[i];
-            const tone = TONES[CARD_TONES[i]];
+            const tone = TONES[toneForSlot(k, centreSlot)];
             const projects = category.items.length;
 
             return (
@@ -551,11 +563,16 @@ export default function WorkTimeline() {
                   draggable={false}
                   onClick={(e) => onCardClick(e, k)}
                   className="relative flex h-full w-full select-none flex-col justify-between overflow-hidden rounded-[0.45em] p-[0.3em] shadow-[0_22px_50px_-15px_rgba(0,0,0,0.75)]"
-                  style={{ background: tone.bg, color: tone.fg, border: `1px solid ${tone.border}` }}
+                  style={{
+                    backgroundColor: tone.bg,
+                    color: tone.fg,
+                    border: `1px solid ${tone.border}`,
+                    transition: TONE_TRANSITION,
+                  }}
                 >
                   <span
                     className="flex items-center justify-between font-mono text-[max(9px,0.2em)] uppercase tracking-[0.22em]"
-                    style={{ color: tone.meta }}
+                    style={{ color: tone.meta, transition: TONE_TRANSITION }}
                   >
                     <span>ONSET / {pad(i + 1)}</span>
                     <span>{projects ? `${projects} project${projects > 1 ? "s" : ""}` : "Coming soon"}</span>
@@ -571,17 +588,17 @@ export default function WorkTimeline() {
                     </span>
                     <span
                       className="mt-[0.16em] flex items-end justify-between gap-[0.3em] border-t pt-[0.16em]"
-                      style={{ borderColor: tone.rule }}
+                      style={{ borderColor: tone.rule, transition: TONE_TRANSITION }}
                     >
                       <span
                         className="line-clamp-2 text-[max(11px,0.3em)] leading-snug"
-                        style={{ color: tone.sub }}
+                        style={{ color: tone.sub, transition: TONE_TRANSITION }}
                       >
                         {category.tagline}
                       </span>
                       <span
                         className="grid size-[0.85em] shrink-0 place-items-center rounded-full"
-                        style={{ background: tone.chip, color: tone.chipFg }}
+                        style={{ backgroundColor: tone.chip, color: tone.chipFg, transition: TONE_TRANSITION }}
                       >
                         <ArrowUpRight className="size-[48%]" />
                       </span>
