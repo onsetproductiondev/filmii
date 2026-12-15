@@ -5,12 +5,19 @@ import { RevealDiv } from "@/components/ui/reveal";
 import { ArrowRight } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
 
+/* Option buttons.
+   Phones / tablets: selected = solid red tile, others = dark tiles (inside the options box).
+   Desktop (lg): the original outlined look. No dots anywhere. */
 const optionBtn = (selected: boolean) =>
-  `min-h-[42px] sm:min-h-[48px] w-full min-w-0 rounded-lg sm:rounded-xl border px-1.5 py-2 sm:px-4 sm:py-3.5 text-center font-mono text-[10.5px] leading-tight sm:text-[13px] tracking-normal sm:tracking-wider uppercase transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+  `min-h-[48px] w-full min-w-0 rounded-xl border px-2 py-2.5 sm:px-4 sm:py-3.5 text-center font-mono text-[11px] leading-tight sm:text-[13px] tracking-[0.04em] sm:tracking-wider uppercase transition-colors flex items-center justify-center cursor-pointer active:scale-[0.98] ${
     selected
-      ? "bg-white/10 border-white text-white font-bold"
-      : "bg-white/[0.02] border-white/10 text-neutral-300 hover:text-white hover:border-neutral-500 font-medium"
+      ? "bg-[#E1000F] border-[#E1000F] text-[#EDE6DA] font-bold lg:bg-white/10 lg:border-white lg:text-white"
+      : "bg-[#1E1B19] border-transparent text-neutral-300 font-medium lg:bg-white/[0.02] lg:border-white/10 hover:text-white lg:hover:border-neutral-500"
   }`;
+
+/* step label above each group */
+const stepLabel =
+  "block font-mono text-[10.5px] sm:text-[13px] text-neutral-400 lg:text-[#E1000F] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.15em]";
 
 export default function RateCalculator() {
   const { playHoverSound, playShutterSound } = useSound();
@@ -81,14 +88,14 @@ export default function RateCalculator() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
-            className="lg:col-span-7 min-w-0 space-y-5 sm:space-y-10"
+            className="lg:col-span-7 min-w-0 rounded-2xl border border-white/[0.07] bg-[#151312] p-4 sm:p-6 divide-y divide-white/[0.07] [&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:divide-y-0 lg:space-y-10 lg:[&>*]:py-0"
           >
             {/* 01. Shoot Duration */}
             <div className="space-y-2 sm:space-y-3">
-              <span className="block font-mono text-[10.5px] sm:text-[13px] text-[#E1000F] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.15em]">
+              <span className={stepLabel}>
                 01 / SHOOT DURATION
               </span>
-              <div className="flex items-center justify-between bg-white/[0.02] border border-white/10 rounded-xl p-2 sm:p-3 w-full sm:max-w-sm">
+              <div className="flex items-center justify-between rounded-xl bg-[#1E1B19] p-1.5 sm:p-3 w-full sm:max-w-sm lg:bg-white/[0.02] lg:border lg:border-white/10">
                 <button
                   type="button"
                   onClick={() => {
@@ -96,7 +103,7 @@ export default function RateCalculator() {
                     setDays((prev) => Math.max(1, prev - 1));
                   }}
                   aria-label="Decrease shoot duration by 1 day"
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-white/5 border border-white/10 text-white font-mono font-bold hover:bg-white/10 transition-colors flex items-center justify-center text-lg cursor-pointer"
+                  className="w-11 h-11 sm:w-10 sm:h-10 rounded-lg bg-[#2A2623] text-white font-mono font-bold hover:bg-white/10 active:scale-95 transition-colors flex items-center justify-center text-lg cursor-pointer lg:bg-white/5 lg:border lg:border-white/10"
                   title="Decrease Days"
                 >
                   −
@@ -113,7 +120,7 @@ export default function RateCalculator() {
                     setDays((prev) => Math.min(10, prev + 1));
                   }}
                   aria-label="Increase shoot duration by 1 day"
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-white/5 border border-white/10 text-white font-mono font-bold hover:bg-white/10 transition-colors flex items-center justify-center text-lg cursor-pointer"
+                  className="w-11 h-11 sm:w-10 sm:h-10 rounded-lg bg-[#2A2623] text-white font-mono font-bold hover:bg-white/10 active:scale-95 transition-colors flex items-center justify-center text-lg cursor-pointer lg:bg-white/5 lg:border lg:border-white/10"
                   title="Increase Days"
                 >
                   +
@@ -123,7 +130,7 @@ export default function RateCalculator() {
 
             {/* 02. Project Type */}
             <div className="space-y-2 sm:space-y-3">
-              <span className="block font-mono text-[10.5px] sm:text-[13px] text-[#E1000F] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.15em]">
+              <span className={stepLabel}>
                 02 / PROJECT TYPE
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
@@ -145,7 +152,6 @@ export default function RateCalculator() {
                       }}
                       className={optionBtn(isSelected)}
                     >
-                      {isSelected && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E1000F]" />}
                       <span className="min-w-0 break-words">{item.label}</span>
                     </button>
                   );
@@ -155,7 +161,7 @@ export default function RateCalculator() {
 
             {/* 03. Crew & Staffing */}
             <div className="space-y-2 sm:space-y-3">
-              <span className="block font-mono text-[10.5px] sm:text-[13px] text-[#E1000F] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.15em]">
+              <span className={stepLabel}>
                 03 / CREW & STAFFING
               </span>
               <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
@@ -176,7 +182,6 @@ export default function RateCalculator() {
                       }}
                       className={optionBtn(isSelected)}
                     >
-                      {isSelected && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E1000F]" />}
                       <span className="min-w-0 break-words">{item.label}</span>
                     </button>
                   );
@@ -186,7 +191,7 @@ export default function RateCalculator() {
 
             {/* 04. Camera Package */}
             <div className="space-y-2 sm:space-y-3">
-              <span className="block font-mono text-[10.5px] sm:text-[13px] text-[#E1000F] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.15em]">
+              <span className={stepLabel}>
                 04 / CAMERA PACKAGE
               </span>
               <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
@@ -207,7 +212,6 @@ export default function RateCalculator() {
                       }}
                       className={optionBtn(isSelected)}
                     >
-                      {isSelected && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E1000F]" />}
                       <span className="min-w-0 break-words">{item.label}</span>
                     </button>
                   );
@@ -217,10 +221,10 @@ export default function RateCalculator() {
 
             {/* 05. Post Production */}
             <div className="space-y-2 sm:space-y-3">
-              <span className="block font-mono text-[10.5px] sm:text-[13px] text-[#E1000F] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.15em]">
+              <span className={stepLabel}>
                 05 / POST PRODUCTION
               </span>
-              <div className="flex items-center justify-between gap-3 p-2.5 sm:p-5 bg-white/[0.02] rounded-xl border border-white/10">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#1E1B19] p-3 sm:p-5 lg:bg-white/[0.02] lg:border lg:border-white/10">
                 <div className="space-y-1 pr-3 sm:pr-4 min-w-0">
                   <span className="font-mono text-[12px] sm:text-[13px] text-white font-semibold uppercase tracking-normal sm:tracking-wider block leading-snug">
                     INCLUDE POST PRODUCTION
@@ -237,14 +241,16 @@ export default function RateCalculator() {
                     playHoverSound();
                     setVfxTier(!vfxTier);
                   }}
-                  className={`min-h-[38px] sm:min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg font-mono text-[11px] sm:text-[13px] font-bold tracking-wider uppercase transition-colors flex items-center gap-2 shrink-0 cursor-pointer ${
-                    vfxTier
-                      ? "bg-white/10 border border-white text-white"
-                      : "bg-white/5 border border-white/10 text-neutral-400"
+                  className={`relative h-8 w-14 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ${
+                    vfxTier ? "bg-[#E1000F]" : "bg-[#3E3934]"
                   }`}
                 >
-                  <span className={`w-1.5 h-1.5 rounded-full ${vfxTier ? "bg-[#E1000F]" : "bg-neutral-500"}`} />
-                  <span>{vfxTier ? "ON" : "OFF"}</span>
+                  <span
+                    aria-hidden
+                    className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-[#EDE6DA] shadow transition-transform duration-200 ${
+                      vfxTier ? "translate-x-6" : "translate-x-0"
+                    }`}
+                  />
                 </button>
               </div>
             </div>
@@ -256,40 +262,40 @@ export default function RateCalculator() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
-            className="lg:col-span-5 bg-gradient-to-br from-neutral-900 to-black p-4 sm:p-10 rounded-2xl border border-neutral-800 space-y-5 sm:space-y-8 min-w-0 flex flex-col justify-between"
+            className="lg:col-span-5 bg-gradient-to-br from-[#B5000C] via-[#7A0008] to-[#3A0004] lg:from-neutral-900 lg:via-neutral-900 lg:to-black p-5 sm:p-10 rounded-2xl border border-[#E1000F]/40 lg:border-neutral-800 space-y-5 sm:space-y-8 min-w-0 flex flex-col justify-between"
           >
             <div className="space-y-5 sm:space-y-8">
               <div className="space-y-1.5 sm:space-y-2">
-                <span className="font-mono text-[11px] sm:text-[13px] text-[#E1000F] uppercase tracking-[0.1em] sm:tracking-[0.15em] font-semibold block">
+                <span className="font-mono text-[11px] sm:text-[13px] text-[#EDE6DA]/75 lg:text-[#E1000F] uppercase tracking-[0.1em] sm:tracking-[0.15em] font-semibold block">
                   ESTIMATED PRODUCTION BUDGET
                 </span>
-                <div className="font-display text-[clamp(1.78rem,8.5vw,2.55rem)] sm:text-6xl lg:text-7xl leading-none text-white break-words">
+                <div className="font-display text-[clamp(2.4rem,11vw,3rem)] sm:text-6xl lg:text-7xl leading-none text-white break-words">
                   ₹{estimatedTotal.toLocaleString("en-IN")}
                 </div>
-                <span className="text-[11px] sm:text-[13px] font-mono text-neutral-400 uppercase tracking-normal sm:tracking-widest block pt-1 leading-relaxed">
+                <span className="text-[11px] sm:text-[13px] font-mono text-[#EDE6DA]/60 lg:text-neutral-400 uppercase tracking-normal sm:tracking-widest block pt-1 leading-relaxed">
                   ESTIMATED DIRECTING & PRODUCTION COST
                 </span>
               </div>
 
-              <div className="border-t border-neutral-800 pt-4 sm:pt-6 space-y-2.5 sm:space-y-3 font-mono text-[11px] sm:text-[13px]">
+              <div className="border-t border-[#EDE6DA]/20 lg:border-neutral-800 pt-4 sm:pt-6 space-y-2.5 sm:space-y-3 font-mono text-[11px] sm:text-[13px]">
                 <div className="flex flex-row items-center justify-between gap-3 text-neutral-300">
-                  <span className="text-neutral-500 uppercase tracking-wider">SHOOT DAYS</span>
+                  <span className="text-[#EDE6DA]/60 lg:text-neutral-500 uppercase tracking-wider">SHOOT DAYS</span>
                   <span className="font-bold text-white tracking-wide sm:tracking-wider text-right">{days} DAYS</span>
                 </div>
                 <div className="flex flex-row items-center justify-between gap-3 text-neutral-300">
-                  <span className="text-neutral-500 uppercase tracking-wider">CAMERA PACKAGE</span>
+                  <span className="text-[#EDE6DA]/60 lg:text-neutral-500 uppercase tracking-wider">CAMERA PACKAGE</span>
                   <span className="font-bold text-white tracking-wide sm:tracking-wider uppercase text-right">
                     {cameraTier === "fx9" ? "SONY FX9" : cameraTier === "red" ? "RED V-RAPTOR" : "ARRI ALEXA LF"}
                   </span>
                 </div>
                 <div className="flex flex-row items-center justify-between gap-3 text-neutral-300">
-                  <span className="text-neutral-500 uppercase tracking-wider">ON-SET CREW</span>
+                  <span className="text-[#EDE6DA]/60 lg:text-neutral-500 uppercase tracking-wider">ON-SET CREW</span>
                   <span className="font-bold text-white tracking-wide sm:tracking-wider uppercase text-right">
                     {crewTier === "minimal" ? "SOLO DP" : crewTier === "standard" ? "STANDARD CREW" : "FULL PRODUCTION"}
                   </span>
                 </div>
                 <div className="flex flex-row items-center justify-between gap-3 text-neutral-300">
-                  <span className="text-neutral-500 uppercase tracking-wider">VFX & COLOR</span>
+                  <span className="text-[#EDE6DA]/60 lg:text-neutral-500 uppercase tracking-wider">VFX & COLOR</span>
                   <span className="font-bold text-white tracking-wide sm:tracking-wider uppercase text-right">
                     {vfxTier ? "INCLUDED" : "NONE"}
                   </span>
