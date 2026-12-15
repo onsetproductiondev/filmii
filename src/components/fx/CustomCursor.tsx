@@ -110,7 +110,7 @@ export default function CustomCursor() {
       {/* Central Framer Motion Red Dot Pointer */}
       <motion.div
         data-fx="cursor"
-        className="fixed top-0 left-0 pointer-events-none z-[99999] w-2 h-2 rounded-full bg-[#E50914]"
+        className="fixed top-0 left-0 pointer-events-none z-[99999] w-2 h-2 rounded-full bg-[#E1000F]"
         style={{
           x: dotX,
           y: dotY,

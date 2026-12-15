@@ -1,19 +1,51 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: var(--font-bebas), sans-serif;
-  --font-sans: var(--font-inter), sans-serif;
+  /* ---- Typography ----
+     display = Cabinet Grotesk Medium (headings), sans = Cabinet Grotesk Regular (body),
+     logo = Cabinet Grotesk Black, serif = Instrument Serif (the one italic word in a heading),
+     mono = small labels */
+  --font-display: var(--font-cabinet), system-ui, sans-serif;
+  --font-sans: var(--font-cabinet), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
   --font-serif: var(--font-instrument), "Times New Roman", serif;
+
+  /* ---- Colours: warm black, bone white, blood red ----
+     Overriding Tailwind's own white / black / neutral / red means every
+     text-white, bg-black, text-neutral-400, bg-red-600 ... on the site
+     picks up the new palette without touching each component. */
+  --color-white: #EDE6DA; /* bone, not pure white */
+  --color-black: #0B0A0A; /* warm near-black */
+
+  --color-neutral-50: #F6F2EB;
+  --color-neutral-100: #EDE6DA;
+  --color-neutral-200: #DAD2C5;
+  --color-neutral-300: #BFB7AA;
+  --color-neutral-400: #9C9488;
+  --color-neutral-500: #7D766B;
+  --color-neutral-600: #5C564E;
+  --color-neutral-700: #3E3934;
+  --color-neutral-800: #282421;
+  --color-neutral-900: #181614;
+  --color-neutral-950: #100E0D;
+
+  --color-red-400: #FF3B45;
+  --color-red-500: #F0101C;
+  --color-red-600: #E1000F; /* brand blood red */
+  --color-red-700: #B5000C;
+  --color-red-800: #8E0009;
+  --color-red-900: #5E0006;
 }
 
 @layer base {
   :root {
-    --background: #050505;
-    --foreground: #F3F3F0;
-    --muted: #888884;
-    --border: #141414;
-    --accent-red: #E50914;
+    --background: #0B0A0A;
+    --surface: #151312;
+    --foreground: #EDE6DA;
+    --muted: #8C857B;
+    --border: #1E1B19;
+    --accent-red: #E1000F;
+    --accent-red-deep: #8E0009;
   }
 
   html {
@@ -31,7 +63,7 @@
     background-color: var(--background);
     color: var(--foreground);
     overflow-x: clip;
-    font-family: var(--font-inter), sans-serif;
+    font-family: var(--font-cabinet), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -54,8 +86,46 @@
 
   ::selection {
     background-color: var(--accent-red);
-    color: #ffffff;
+    color: #EDE6DA;
   }
+}
+
+/* ---------- Headings + logo ----------
+   Written outside Tailwind's layers on purpose, so it wins over old
+   tracking-wide / font-normal classes still sitting on headings. */
+.font-display {
+  font-weight: 500; /* Cabinet Grotesk Medium */
+  letter-spacing: -0.025em;
+}
+
+/* the logo / wordmark: Cabinet Grotesk Black */
+.font-logo {
+  font-family: var(--font-cabinet), system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+/* the one italic serif word inside a heading: <span className="serif-em">bleed</span> */
+.serif-em {
+  font-family: var(--font-instrument), "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--accent-red);
+  padding-right: 0.06em; /* italic overhang */
+}
+/* serif reads smaller than the sans, so nudge it up. In the base layer,
+   so any text-* size class on the same element still wins. */
+@layer base {
+  .serif-em {
+    font-size: 1.08em;
+    line-height: 0.9;
+  }
+}
+/* same, but keeps the heading colour (for headings sitting on red) */
+.serif-em.serif-em--ink {
+  color: inherit;
 }
 
 html[data-video-open="true"] [data-site-nav],
@@ -80,16 +150,16 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-  background: #050505;
+  background: #0B0A0A;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #222222;
+  background: #2A2623;
   border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #E50914;
+  background: #E1000F;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -258,15 +328,15 @@ html {
    Layout and type are Tailwind classes in Vortex.tsx; this block only holds
    the theme tokens, keyframes and a few state rules Tailwind can't express. */
 .vx {
-  --bg: #050505;
-  --fg: #f3f3f0;
+  --bg: #0B0A0A;
+  --fg: #EDE6DA;
   --soft: rgba(243, 243, 240, 0.74);
   --mute: rgba(243, 243, 240, 0.5);
   --line: rgba(255, 255, 255, 0.12);
   --glass: rgba(20, 20, 20, 0.55);
   --glass-h: rgba(32, 32, 32, 0.85);
   --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.8);
-  --accent: #e50914;
+  --accent: #E1000F;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
   --gut: clamp(16px, 3vw, 40px);
@@ -409,7 +479,7 @@ html {
 
 /* Film grain background: only for page/section backgrounds, never on cards */
 .bg-grain {
-  background-color: #09080A;
+  background-color: #0B0A0A;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.7 0 0 0 -0.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 160px 160px;

@@ -196,7 +196,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
         className="absolute inset-0 z-10 grid place-items-center bg-black/20 transition hover:bg-black/30"
         aria-label={`Play ${item.title}`}
       >
-        <span className="flex items-center gap-[0.5em] rounded-full bg-[#F8F3F3] px-[0.9em] py-[0.5em] text-[0.7em] font-semibold uppercase tracking-wider text-black">
+        <span className="flex items-center gap-[0.5em] rounded-full bg-[#EDE6DA] px-[0.9em] py-[0.5em] text-[0.7em] font-semibold uppercase tracking-wider text-black">
           <Play className="size-[1.1em]" fill="currentColor" /> Play film
         </span>
       </button>
@@ -211,19 +211,19 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
       className={`case-detail fixed inset-0 z-[5000] ${closing ? "is-closing" : ""}`}
     >
       {/* dark veil: the orbit stays faintly visible behind */}
-      <div ref={veilRef} className="case-veil absolute inset-0 bg-[#09080A]/[0.97] lg:bg-[#09080A]/[0.92]" onClick={close} aria-hidden="true" />
+      <div ref={veilRef} className="case-veil absolute inset-0 bg-[#0B0A0A]/[0.97] lg:bg-[#0B0A0A]/[0.92]" onClick={close} aria-hidden="true" />
 
       {/* top bar */}
       <div className="case-fade pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 pt-5 sm:px-10 sm:pt-7">
-        <p className="font-display text-xl uppercase tracking-widest sm:text-2xl">
-          Onset <span className="text-[#E50914]">Production</span>
+        <p className="font-display text-xl sm:text-2xl">
+          Onset <span className="text-[#E1000F]">Production</span>
         </p>
         <button
           ref={closeBtnRef}
           type="button"
           onClick={close}
           aria-label="Close project"
-          className="pointer-events-auto grid size-11 place-items-center rounded-full border border-white/15 bg-black/60 text-white transition hover:border-[#E50914] hover:text-[#E50914]"
+          className="pointer-events-auto grid size-11 place-items-center rounded-full border border-white/15 bg-black/60 text-white transition hover:border-[#E1000F] hover:text-[#E1000F]"
         >
           <X className="size-5" />
         </button>
@@ -247,7 +247,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute -inset-[12%] -z-10 rounded-full opacity-70"
-                  style={{ background: "radial-gradient(closest-side, rgba(229,9,20,0.126), transparent 70%)" }}
+                  style={{ background: "radial-gradient(closest-side, rgba(225,0,15,0.126), transparent 70%)" }}
                 />
                 <CaseCard item={item} index={index} media={media} overlay={overlay} sizes="(min-width:1024px) 760px, 90vw" />
                 {/* a slow light sweep crosses the card as it lands (and on every project switch) */}
@@ -261,12 +261,12 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
           {/* the info */}
           <div key={index} className="case-panel text-white">
             <p className="case-rise flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-400" style={{ animationDelay: "120ms" }}>
-              <span className="size-2 rounded-full bg-[#E50914]" />
+              <span className="size-2 rounded-full bg-[#E1000F]" />
               Case {pad(index + 1)} / {pad(total)}
               {item.year ? ` · ${item.year}` : ""}
             </p>
 
-            <h2 className="case-rise mt-3 font-display text-4xl uppercase leading-[0.9] tracking-wide sm:text-5xl lg:text-6xl" style={{ animationDelay: "180ms" }}>
+            <h2 className="case-rise mt-3 font-display text-4xl leading-[0.9] sm:text-[2.6rem] lg:text-5xl" style={{ animationDelay: "180ms" }}>
               {name}
             </h2>
 
@@ -286,7 +286,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
               <div className="case-rise mt-6 grid grid-cols-2 gap-6 border-t border-white/10 pt-5" style={{ animationDelay: "330ms" }}>
                 {item.stats.slice(0, 4).map((s) => (
                   <div key={s.label}>
-                    <p className="font-display text-4xl leading-none tracking-wide">{s.value}</p>
+                    <p className="font-display text-4xl leading-none">{s.value}</p>
                     <p className="mt-1 text-xs text-neutral-500">{s.label}</p>
                   </div>
                 ))}
@@ -310,7 +310,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
                   href={item.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#F8F3F3] px-5 py-3 text-sm font-semibold text-black transition hover:bg-white"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#EDE6DA] px-5 py-3 text-sm font-semibold text-black transition hover:bg-white"
                 >
                   Full case study <ArrowUpRight className="size-4" />
                 </a>
@@ -318,7 +318,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
                 <button
                   type="button"
                   onClick={() => setPlayingIndex(index)}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#F8F3F3] px-5 py-3 text-sm font-semibold text-black transition hover:bg-white"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#EDE6DA] px-5 py-3 text-sm font-semibold text-black transition hover:bg-white"
                 >
                   <Play className="size-4" fill="currentColor" /> Play film
                 </button>
@@ -332,7 +332,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
                     type="button"
                     onClick={() => go(-1)}
                     aria-label="Previous project"
-                    className="grid size-11 place-items-center rounded-full border border-white/15 text-white transition hover:border-[#E50914] hover:text-[#E50914]"
+                    className="grid size-11 place-items-center rounded-full border border-white/15 text-white transition hover:border-[#E1000F] hover:text-[#E1000F]"
                   >
                     <ChevronLeft className="size-5" />
                   </button>
@@ -340,7 +340,7 @@ export default function CaseDetail({ category, index, from, getPose, onIndexChan
                     type="button"
                     onClick={() => go(1)}
                     aria-label="Next project"
-                    className="grid size-11 place-items-center rounded-full border border-white/15 text-white transition hover:border-[#E50914] hover:text-[#E50914]"
+                    className="grid size-11 place-items-center rounded-full border border-white/15 text-white transition hover:border-[#E1000F] hover:text-[#E1000F]"
                   >
                     <ChevronRight className="size-5" />
                   </button>

@@ -31,11 +31,11 @@ import { CATEGORIES } from "@/data/work";
 
 /* ===== CONFIG: colours (site theme = red + dark) ===== */
 const THEME = {
-  page: "#09080A", // section background
-  red: "#E50914", // brand red
+  page: "#0B0A0A", // section background
+  red: "#E1000F", // brand red
   ink: "#131115", // dark card
   graphite: "#1B1B1D", // lighter dark card
-  text: "#FFFFFF",
+  text: "#EDE6DA",
   muted: "#BBBABB",
 };
 
@@ -63,12 +63,12 @@ const TONES: Record<
 > = {
   red: {
     bg: THEME.red,
-    fg: "#FFFFFF",
+    fg: "#EDE6DA",
     sub: "rgba(255,255,255,0.85)",
     meta: "rgba(255,255,255,0.72)",
     rule: "rgba(255,255,255,0.35)",
     chip: THEME.page,
-    chipFg: "#FFFFFF",
+    chipFg: "#EDE6DA",
     border: "rgba(255,255,255,0.0)",
   },
   ink: {
@@ -78,7 +78,7 @@ const TONES: Record<
     meta: "#8A8A8A",
     rule: "rgba(255,255,255,0.14)",
     chip: THEME.red,
-    chipFg: "#FFFFFF",
+    chipFg: "#EDE6DA",
     border: "rgba(255,255,255,0.10)",
   },
   graphite: {
@@ -87,7 +87,7 @@ const TONES: Record<
     sub: THEME.muted,
     meta: "#8A8A8A",
     rule: "rgba(255,255,255,0.16)",
-    chip: "#FFFFFF",
+    chip: "#EDE6DA",
     chipFg: THEME.page,
     border: "rgba(255,255,255,0.12)",
   },
@@ -506,7 +506,7 @@ export default function WorkTimeline() {
           <span
             key={c.slug}
             className={`h-1 rounded-full transition-all duration-300 ${
-              i === active ? "w-7 bg-[#E50914]" : "w-3 bg-white/20"
+              i === active ? "w-7 bg-[#E1000F]" : "w-3 bg-white/20"
             }`}
           />
         ))}
@@ -531,7 +531,7 @@ export default function WorkTimeline() {
           ref={glowRef}
           aria-hidden="true"
           className="pointer-events-none absolute rounded-full"
-          style={{ background: "radial-gradient(closest-side, rgba(229,9,20,0.099), rgba(229,9,20,0.0) 70%)" }}
+          style={{ background: "radial-gradient(closest-side, rgba(225,0,15,0.099), rgba(225,0,15,0.0) 70%)" }}
         />
         <div
           ref={ringRef}
@@ -583,7 +583,7 @@ export default function WorkTimeline() {
                   </span>
 
                   <span className="block">
-                    <span className="block font-display text-[1em] uppercase leading-[0.88] tracking-wide">
+                    <span className="block font-display text-[1em] leading-[0.95]">
                       {category.title}
                     </span>
                     <span
@@ -613,23 +613,23 @@ export default function WorkTimeline() {
         {/* soft fade behind the header on small screens, so the text stays readable */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-[150] h-[38%] bg-gradient-to-b from-[#09080A] via-[#09080A]/85 to-transparent lg:hidden"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[150] h-[38%] bg-gradient-to-b from-[#0B0A0A] via-[#0B0A0A]/85 to-transparent lg:hidden"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-[150] h-[18%] bg-gradient-to-t from-[#09080A] via-[#09080A]/80 to-transparent lg:hidden"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[150] h-[18%] bg-gradient-to-t from-[#0B0A0A] via-[#0B0A0A]/80 to-transparent lg:hidden"
         />
 
         {/* header: title + big step counter */}
         <div className="pointer-events-none absolute inset-x-5 top-20 z-[200] sm:inset-x-8 lg:inset-x-auto lg:left-10 lg:top-1/2 lg:w-[min(34vw,460px)] lg:-translate-y-1/2 xl:left-14">
-          <h2 className="font-display text-[1.6rem] uppercase leading-[0.95] tracking-wide text-white sm:text-4xl lg:text-5xl">
+          <h2 className="font-display text-[1.36rem] leading-[0.95] text-white sm:text-4xl lg:text-[2.6rem]">
             Our work,
             <br />
-            step by step
+            <span className="serif-em">frame</span> by frame
           </h2>
 
           <div className="mt-3 flex items-end gap-3 lg:mt-8 lg:block">
-            <div className="font-display text-[3.2rem] leading-none text-white lg:text-[9rem]" aria-live="polite">
+            <div className="font-serif italic font-normal tracking-[-0.01em] text-[3.2rem] leading-none text-white lg:text-[9rem]" aria-live="polite">
               {pad(active + 1)}
             </div>
             <div className="pb-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-400 lg:mt-1 lg:pb-0 lg:text-xs">

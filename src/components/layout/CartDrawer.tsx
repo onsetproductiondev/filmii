@@ -33,7 +33,7 @@ type Method = "call" | "whatsapp";
 const FORM_ID = "rental-cart-form";
 
 const fieldClass =
-  "w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-sm text-white placeholder-neutral-600 outline-none transition-colors focus:border-[#E50914] [&:user-invalid]:border-red-500/70";
+  "w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-3 text-sm text-white placeholder-neutral-600 outline-none transition-colors focus:border-[#E1000F] [&:user-invalid]:border-red-500/70";
 const labelClass = "mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400";
 
 /** "• Sony FX3 × 1 · 2 days" lines, used in the email and WhatsApp message */
@@ -138,12 +138,12 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
         {/* ---------- Header ---------- */}
         <header className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="rounded-lg border border-[#E50914]/30 bg-[#E50914]/10 p-2 text-[#E50914]">
+            <span className="rounded-lg border border-[#E1000F]/30 bg-[#E1000F]/10 p-2 text-[#E1000F]">
               <ShoppingBag className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="font-display text-xl uppercase tracking-wider sm:text-2xl">
-                Rental <span className="text-[#E50914]">cart</span>
+              <h3 className="font-display text-xl sm:text-2xl">
+                Rental <span className="text-[#E1000F]">cart</span>
               </h3>
               <p className="font-mono text-[11px] uppercase text-neutral-400">
                 {totalItems} item{totalItems === 1 ? "" : "s"} selected
@@ -158,7 +158,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
               onClose();
             }}
             aria-label="Close rental cart"
-            className="rounded-full border border-neutral-800 bg-neutral-900 p-2 text-neutral-400 transition-colors hover:border-[#E50914] hover:text-white"
+            className="rounded-full border border-neutral-800 bg-neutral-900 p-2 text-neutral-400 transition-colors hover:border-[#E1000F] hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -178,7 +178,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                 onClose();
                 document.getElementById("equipment")?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="mt-2 rounded-full border border-white/20 px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A]"
+              className="mt-2 rounded-full border border-white/20 px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-widest text-white transition-colors hover:border-[#EDE6DA] hover:bg-[#EDE6DA] hover:text-[#0B0A0A]"
             >
               Browse equipment
             </button>
@@ -199,14 +199,14 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                       transition={{ type: "spring", stiffness: 300, damping: 30 }}
                       className="flex gap-3 rounded-xl border border-neutral-800 bg-neutral-900/80 p-3"
                     >
-                      <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-800 bg-[radial-gradient(circle,rgba(229,9,20,0.113),#0A0A0A_70%)] sm:h-20 sm:w-20">
+                      <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-800 bg-[radial-gradient(circle,rgba(225,0,15,0.113),#0A0A0A_70%)] sm:h-20 sm:w-20">
                         <Image src={item.image} alt={item.name} fill sizes="80px" className="object-contain p-1.5" />
                       </span>
 
                       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="block font-mono text-[10px] font-semibold uppercase tracking-widest text-[#E50914]">
+                            <span className="block font-mono text-[10px] font-semibold uppercase tracking-widest text-[#E1000F]">
                               {item.family}
                             </span>
                             <h4 className="truncate text-sm font-semibold">{item.name}</h4>
@@ -219,7 +219,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                               removeFromCart(item.id);
                             }}
                             aria-label={`Remove ${item.name}`}
-                            className="p-1 text-neutral-500 transition-colors hover:text-[#E50914]"
+                            className="p-1 text-neutral-500 transition-colors hover:text-[#E1000F]"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -255,8 +255,8 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
               {/* ---------- Your details ---------- */}
               <form id={FORM_ID} onSubmit={handleSubmit} className="mt-6 space-y-4 border-t border-neutral-800 pt-5">
                 <div>
-                  <p className="font-display text-lg uppercase tracking-wider">
-                    Your <span className="text-[#E50914]">details</span>
+                  <p className="font-display text-lg">
+                    Your <span className="text-[#E1000F]">details</span>
                   </p>
                   <p className="text-xs text-neutral-500">Fill these in, then call or WhatsApp us to book.</p>
                 </div>
@@ -345,7 +345,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                   name="method"
                   value="call"
                   onMouseEnter={playHoverSound}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-[#E50914] px-3 py-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-red-700 sm:text-xs"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-[#E1000F] px-3 py-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-red-700 sm:text-xs"
                 >
                   <Phone className="h-4 w-4" />
                   Call to book
@@ -390,7 +390,7 @@ function Stepper({
     "flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent";
   return (
     <div className="flex items-center gap-1 rounded-lg border border-neutral-800 bg-neutral-950 py-0.5 pl-2 pr-0.5 font-mono text-[11px]">
-      {icon && <Calendar className="h-3 w-3 text-[#E50914]" />}
+      {icon && <Calendar className="h-3 w-3 text-[#E1000F]" />}
       <span className="mr-0.5 uppercase text-neutral-500">{label}</span>
       <button
         type="button"

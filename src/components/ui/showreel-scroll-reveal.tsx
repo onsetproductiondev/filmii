@@ -431,7 +431,7 @@ export default function ShowreelScrollReveal({
               <em className="italic">where</em> VISION
             </span>
             <span className="block">
-              <em className="italic">meets</em> <span className="text-[#E50914]">CRAFT</span>
+              <em className="italic">meets</em> <span className="text-[#E1000F]">CRAFT</span>
             </span>
           </h2>
         </div>
@@ -508,8 +508,8 @@ export default function ShowreelScrollReveal({
               transition={{ duration: 0.3 }}
               className="absolute left-1/2 top-1/2 z-40 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-full border border-white/20 bg-black/60 px-5 py-3 text-sm text-white backdrop-blur-md md:px-6 md:text-base"
             >
-              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#E50914]">
-                <span className="absolute inset-0 animate-ping rounded-full bg-[#E50914]/60" />
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#E1000F]">
+                <span className="absolute inset-0 animate-ping rounded-full bg-[#E1000F]/60" />
                 <Volume2 size={16} className="relative" />
               </span>
               <span className="font-mono text-[11px] uppercase tracking-[0.2em] md:text-xs">
@@ -563,7 +563,7 @@ export default function ShowreelScrollReveal({
           aria-label={muted ? "Turn showreel sound on" : "Mute showreel"}
         >
           {muted && controlsOn && (
-            <span className="absolute inset-0 -z-10 animate-ping rounded-full border border-[#E50914]/60" />
+            <span className="absolute inset-0 -z-10 animate-ping rounded-full border border-[#E1000F]/60" />
           )}
           {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
           {muted ? "Tap for sound" : "Sound on"}

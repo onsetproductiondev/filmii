@@ -88,19 +88,19 @@ function Sheet({ gear, onClose }: { gear: EnquireGear; onClose: () => void }) {
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A]"
+          className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-colors hover:border-[#EDE6DA] hover:bg-[#EDE6DA] hover:text-[#0B0A0A]"
         >
           <X size={16} />
         </button>
 
         {/* Gear */}
         <div className="flex items-center gap-4 pr-10">
-          <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(circle,rgba(229,9,20,0.135),#0A0A0A_70%)]">
+          <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(circle,rgba(225,0,15,0.135),#0A0A0A_70%)]">
             <Image src={gear.image} alt="" fill sizes="64px" className="object-contain p-1.5" />
           </span>
           <div className="min-w-0">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E50914]">Directly enquire</p>
-            <h3 className="truncate font-display text-3xl uppercase leading-none tracking-wide">{gear.name}</h3>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E1000F]">Directly enquire</p>
+            <h3 className="truncate font-display text-3xl leading-none">{gear.name}</h3>
             <p className="mt-1 truncate text-xs text-neutral-400">{gear.family}</p>
           </div>
         </div>
@@ -160,7 +160,7 @@ function CallRow({
         href={`tel:${line.tel}`}
         onClick={onCall}
         onMouseEnter={onHover}
-        className="group flex flex-1 items-center gap-3 rounded-2xl bg-[#E50914] px-4 py-3.5 transition-colors hover:bg-red-700"
+        className="group flex flex-1 items-center gap-3 rounded-2xl bg-[#E1000F] px-4 py-3.5 transition-colors hover:bg-red-700"
       >
         <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15">
           <span className="absolute inset-0 animate-ping rounded-full bg-white/20" />

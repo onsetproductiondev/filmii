@@ -18,8 +18,8 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
           {/* Brand Info */}
           <div className="md:col-span-6 space-y-4">
-            <span className="font-display text-xl sm:text-3xl tracking-wide sm:tracking-widest uppercase text-white block">
-              ONSET <span className="text-[#E50914]">PRODUCTION</span>
+            <span className="font-logo uppercase text-xl sm:text-3xl text-white block">
+              Onset <span className="text-[#E1000F]">Production</span>
             </span>
             <p className="text-neutral-400 font-sans text-sm sm:text-base max-w-md font-light leading-relaxed">
               Premium film production studio & cinema equipment rental platform for music videos, EP visualizers, and commercial crewing worldwide.
@@ -28,7 +28,7 @@ export default function Footer() {
 
           {/* Navigation Links */}
           <div className="md:col-span-3 font-mono text-[11px] sm:text-[13px] space-y-3">
-            <span className="text-[#E50914] font-bold block uppercase tracking-widest">
+            <span className="text-[#E1000F] font-bold block uppercase tracking-widest">
               NAVIGATION
             </span>
             <ul className="space-y-2 text-neutral-400">
@@ -62,7 +62,7 @@ export default function Footer() {
 
           {/* Socials & Dispatch Hubs */}
           <div className="md:col-span-3 font-mono text-[11px] sm:text-[13px] space-y-3">
-            <span className="text-[#E50914] font-bold block uppercase tracking-widest">
+            <span className="text-[#E1000F] font-bold block uppercase tracking-widest">
               STUDIO HUBS
             </span>
             <p className="text-neutral-400">LOS ANGELES • NEW YORK • LONDON</p>
@@ -84,7 +84,7 @@ export default function Footer() {
 
         {/* Oversized Subtle Studio Typography Watermark */}
         <div className="py-4 border-t border-b border-white/5 overflow-hidden select-none">
-          <h2 className="font-display text-[11vw] leading-none text-neutral-700 md:text-neutral-900 uppercase tracking-tighter text-center">
+          <h2 className="font-logo text-[9.35vw] leading-none text-neutral-700 md:text-neutral-900 text-center">
             ONSET PRODUCTION
           </h2>
         </div>

@@ -17,7 +17,7 @@ const hex = (h: string) => {
   const n = parseInt(h.slice(1), 16);
   return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 };
-const DARK = hex("#050505"); // site --background
+const DARK = hex("#0B0A0A"); // site --background
 const LIGHT = hex("#EFECE6"); // Onset off-white
 
 type U<T> = { value: T };

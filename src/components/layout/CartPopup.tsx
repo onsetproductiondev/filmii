@@ -80,7 +80,7 @@ export default function CartPopup({ hidden = false }: { hidden?: boolean }) {
             className="relative"
           >
             {/* Soft pulse ring */}
-            <span className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#E50914]/35 [animation-duration:2s]" />
+            <span className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#E1000F]/35 [animation-duration:2s]" />
 
             <motion.button
               type="button"
@@ -97,7 +97,7 @@ export default function CartPopup({ hidden = false }: { hidden?: boolean }) {
                 setIsCartOpen(true);
               }}
               aria-label={`Open rental cart, ${totalItems} item${totalItems === 1 ? "" : "s"}`}
-              className="relative flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-[#E50914] text-white md:h-16 md:w-16"
+              className="relative flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-[#E1000F] text-white md:h-16 md:w-16"
             >
               <ShoppingBag className="h-6 w-6 md:h-7 md:w-7" />
 

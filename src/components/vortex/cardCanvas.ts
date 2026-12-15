@@ -1,5 +1,5 @@
 // Paints one card (photo + headline + brand chip) onto a 1024x640 canvas used as the WebGL texture.
-// Typography follows the site: Bebas Neue for headlines, Inter for the chip, JetBrains Mono for small labels.
+// Typography follows the site: Cabinet Grotesk Medium for headlines and the chip, JetBrains Mono for small labels.
 import type { Campaign } from "./data";
 
 const W = 1024;
@@ -12,8 +12,8 @@ export function siteFonts() {
   const css = typeof document === "undefined" ? null : getComputedStyle(document.documentElement);
   const v = (name: string, fb: string) => css?.getPropertyValue(name).trim() || fb;
   return {
-    display: v("--font-bebas", '"Bebas Neue"') + ", Impact, sans-serif",
-    sans: v("--font-inter", "Inter") + ", system-ui, sans-serif",
+    display: v("--font-cabinet", '"Cabinet Grotesk"') + ", system-ui, sans-serif",
+    sans: v("--font-cabinet", '"Cabinet Grotesk"') + ", system-ui, sans-serif",
     mono: v("--font-jetbrains", '"JetBrains Mono"') + ", ui-monospace, monospace",
   };
 }
@@ -39,10 +39,10 @@ function cover(c: Ctx, im: HTMLImageElement | null, it: Campaign, x: number, y: 
   // placeholder: faint scan lines, giant ONSET, REC dot
   c.save();
   c.globalAlpha = 0.07;
-  c.fillStyle = "#fff";
+  c.fillStyle = "#EDE6DA";
   for (let yy = y; yy < y + h; yy += 6) c.fillRect(x, yy, w, 1);
   c.globalAlpha = 0.09;
-  c.font = `${h * 0.62}px ${F.display}`;
+  c.font = `900 ${h * 0.62}px ${F.display}`;
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.fillText("ONSET", x + w / 2, y + h / 2 + h * 0.04);
@@ -51,18 +51,18 @@ function cover(c: Ctx, im: HTMLImageElement | null, it: Campaign, x: number, y: 
   c.textAlign = "left";
   c.fillStyle = "rgba(243,243,240,0.6)";
   c.fillText(it.ghost ? "IN THE EDIT" : "REC", x + 52, y + 40);
-  c.fillStyle = "#E50914";
+  c.fillStyle = "#E1000F";
   c.beginPath();
   c.arc(x + 32, y + 40, 7, 0, Math.PI * 2);
   c.fill();
   c.restore();
 }
 
-/** Largest font size (Bebas) at which every line fits the width. */
+/** Largest font size (Cabinet Grotesk) at which every line fits the width. */
 function fit(c: Ctx, lines: string[], max: number, width: number) {
   let s = max;
   for (; s > 12; s -= 2) {
-    c.font = `${s}px ${F.display}`;
+    c.font = `500 ${s}px ${F.display}`;
     if (lines.every((l) => c.measureText(l).width <= width)) break;
   }
   return s;
@@ -70,8 +70,8 @@ function fit(c: Ctx, lines: string[], max: number, width: number) {
 
 /** Brand name with a coloured dot. */
 function chip(c: Ctx, it: Campaign, x: number, y: number, size: number, ink: string, align: "left" | "right" = "right") {
-  c.font = `${size}px ${F.display}`;
-  c.letterSpacing = `${size * 0.03}px`;
+  c.font = `500 ${size}px ${F.display}`;
+  c.letterSpacing = `${size * -0.01}px`;
   c.textAlign = align;
   c.textBaseline = "middle";
   c.fillStyle = ink;
@@ -112,7 +112,7 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
     c.fillStyle = it.ink;
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
-    c.letterSpacing = `${s * 0.01}px`;
+    c.letterSpacing = `${s * -0.02}px`;
     const lh = s * 0.9;
     const y0 = 168 / 2 - (lh * lines.length) / 2 + s * 0.78;
     lines.forEach((l, i) => c.fillText(l, m + 12, y0 + i * lh));
@@ -131,12 +131,12 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
     c.fillStyle = it.ink;
     c.textAlign = "left";
     c.textBaseline = "top";
-    c.letterSpacing = `${s * 0.01}px`;
+    c.letterSpacing = `${s * -0.02}px`;
     const lh = s * 0.86;
     lines.forEach((l, i) => c.fillText(l, 0, i * lh));
     c.restore();
     c.letterSpacing = "0px";
-    chip(c, it, W - m - 26, m + 44, 34, "#fff");
+    chip(c, it, W - m - 26, m + 44, 34, "#EDE6DA");
   } else {
     c.save();
     rrect(c, 18, 18, W - 36, H - 36, 22);
@@ -149,14 +149,14 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
     c.fillRect(0, 0, W, H);
     c.restore();
     const s = fit(c, lines, 84, 640);
-    c.fillStyle = "#fff";
+    c.fillStyle = "#EDE6DA";
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
-    c.letterSpacing = `${s * 0.01}px`;
+    c.letterSpacing = `${s * -0.02}px`;
     const lh = s * 0.9;
     lines.forEach((l, i) => c.fillText(l, 58, H - 62 - (lines.length - 1 - i) * lh));
     c.letterSpacing = "0px";
-    c.font = `32px ${F.display}`;
+    c.font = `500 32px ${F.display}`;
     c.letterSpacing = "1px";
     const pw = c.measureText(it.brand.toUpperCase()).width + 74;
     c.letterSpacing = "0px";

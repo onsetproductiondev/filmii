@@ -30,11 +30,8 @@ export default function AboutSection() {
                     className="flex flex-col md:flex-row md:items-end justify-between mb-7 sm:mb-14 md:mb-20 border-b border-white/10 pb-6 sm:pb-8"
         >
           <div>
-            <span className="text-[11px] sm:text-[13px] font-mono text-[#E50914] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-2">
-              06 / STUDIO MANIFESTO
-            </span>
-            <h2 className="font-display text-[2rem] sm:text-7xl lg:text-8xl tracking-wide sm:tracking-wider uppercase text-white">
-              BRAND <span className="text-neutral-500">STORY</span>
+            <h2 className="font-display text-[1.7rem] sm:text-6xl lg:text-7xl text-white">
+              Our <span className="serif-em">story</span>
             </h2>
           </div>
         </RevealDiv>
@@ -48,9 +45,9 @@ export default function AboutSection() {
             transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
                         className="lg:col-span-7 space-y-5 sm:space-y-8"
           >
-            <h3 className="font-display text-[1.9rem] sm:text-7xl lg:text-8xl tracking-wide sm:tracking-wider uppercase text-white leading-[0.92]">
-              WE DON&apos;T JUST FILM. <br />
-              <span className="text-[#E50914]">WE CREATE CULTURE.</span>
+            <h3 className="font-display text-[1.61rem] sm:text-6xl lg:text-7xl text-white leading-[0.92]">
+              We don&apos;t just film. <br />
+              We create <span className="serif-em">culture.</span>
             </h3>
 
             <p className="text-neutral-300 font-sans text-sm sm:text-xl font-light leading-relaxed max-w-2xl">
@@ -63,15 +60,15 @@ export default function AboutSection() {
 
             <div className="grid grid-cols-3 gap-3 sm:gap-8 pt-6 sm:pt-8 border-t border-white/10 font-mono">
               <div>
-                <span className="font-display text-2xl sm:text-5xl text-white block tracking-wider">150+</span>
+                <span className="font-display text-2xl sm:text-[2.6rem] text-white block">150+</span>
                 <span className="text-[10px] sm:text-xs text-neutral-400 uppercase mt-1 block leading-tight">MUSIC VIDEOS</span>
               </div>
               <div>
-                <span className="font-display text-2xl sm:text-5xl text-[#E50914] block tracking-wider">45+</span>
+                <span className="font-display text-2xl sm:text-[2.6rem] text-[#E1000F] block">45+</span>
                 <span className="text-[10px] sm:text-xs text-neutral-400 uppercase mt-1 block leading-tight">EP VISUALIZERS</span>
               </div>
               <div>
-                <span className="font-display text-2xl sm:text-5xl text-white block tracking-wider">99.8%</span>
+                <span className="font-display text-2xl sm:text-[2.6rem] text-white block">99.8%</span>
                 <span className="text-[10px] sm:text-xs text-neutral-400 uppercase mt-1 block leading-tight">ON-TIME DISPATCH</span>
               </div>
             </div>
@@ -96,10 +93,10 @@ export default function AboutSection() {
               <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80 pointer-events-none" />
 
               <div className="absolute bottom-5 left-5 right-5 sm:bottom-8 sm:left-8 sm:right-8 space-y-1">
-                <span className="text-[11px] font-mono text-[#E50914] uppercase tracking-widest block font-bold">
+                <span className="text-[11px] font-mono text-[#E1000F] uppercase tracking-widest block font-bold">
                   FOUNDER & EXECUTIVE DIRECTOR
                 </span>
-                <h4 className="font-display text-xl sm:text-3xl text-white uppercase tracking-wider">
+                <h4 className="font-display text-xl sm:text-3xl text-white">
                   NARENDRA @ONSET
                 </h4>
               </div>
@@ -125,9 +122,9 @@ export default function AboutSection() {
                 <span
                   key={idx}
                   onMouseEnter={playHoverSound}
-                  className="pr-8 sm:pr-12 font-display text-xl sm:text-3xl text-neutral-500 hover:text-white tracking-wider uppercase transition-colors whitespace-nowrap cursor-pointer"
+                  className="pr-8 sm:pr-12 font-display text-xl sm:text-3xl text-neutral-500 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  {label} <span className="text-[#E50914] ml-8 sm:ml-12">•</span>
+                  {label} <span className="text-[#E1000F] ml-8 sm:ml-12">•</span>
                 </span>
               ))}
             </div>

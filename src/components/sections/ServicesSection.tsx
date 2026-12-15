@@ -72,10 +72,7 @@ export default function ServicesSection() {
                     className="flex flex-col md:flex-row md:items-end justify-between mb-7 sm:mb-14 md:mb-20 border-b border-white/10 pb-6 sm:pb-8"
         >
           <div>
-            <span className="text-[11px] sm:text-[13px] font-mono text-[#E50914] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-2">
-              02 / PRODUCTION CAPABILITIES
-            </span>
-            <h2 className="font-display text-4xl sm:text-7xl lg:text-8xl tracking-wide sm:tracking-wider uppercase text-white">
+            <h2 className="font-display text-4xl sm:text-6xl lg:text-7xl text-white">
               STUDIO <span className="text-neutral-500">SERVICES</span>
             </h2>
           </div>
@@ -101,13 +98,13 @@ export default function ServicesSection() {
               >
                 {/* Service Number & Titles */}
                 <div className="lg:col-span-5 space-y-2 sm:space-y-4">
-                  <span className="font-display text-4xl sm:text-6xl lg:text-7xl text-neutral-600 block group-hover:text-[#E50914] transition-colors">
+                  <span className="font-display text-4xl sm:text-5xl lg:text-6xl text-neutral-600 block group-hover:text-[#E1000F] transition-colors">
                     {service.num}
                   </span>
-                  <span className="text-[11px] sm:text-[13px] font-mono text-[#E50914] tracking-widest uppercase block font-semibold">
+                  <span className="text-[11px] sm:text-[13px] font-mono text-[#E1000F] tracking-widest uppercase block font-semibold">
                     {service.category}
                   </span>
-                  <h3 className="font-display text-[1.65rem] sm:text-5xl lg:text-6xl tracking-wide sm:tracking-wider text-white uppercase group-hover:text-neutral-200 transition-colors">
+                  <h3 className="font-display text-[1.4rem] sm:text-[2.6rem] lg:text-5xl text-white group-hover:text-neutral-200 transition-colors">
                     {service.title}
                   </h3>
                 </div>
@@ -121,7 +118,7 @@ export default function ServicesSection() {
                   <ul className="space-y-2 font-mono text-[11px] sm:text-[13px] text-neutral-400">
                     {service.features.map((feat) => (
                       <li key={feat} className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#E50914]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E1000F]" />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -149,7 +146,7 @@ export default function ServicesSection() {
                   <a
                     href={service.href}
                     onClick={playShutterSound}
-                    className="inline-flex items-center gap-3 text-[11px] sm:text-[13px] font-mono font-bold text-white group-hover:text-[#E50914] uppercase tracking-wider transition-colors"
+                    className="inline-flex items-center gap-3 text-[11px] sm:text-[13px] font-mono font-bold text-white group-hover:text-[#E1000F] uppercase tracking-wider transition-colors"
                   >
                     <span>VIEW SERVICE</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-2 transition-transform" />

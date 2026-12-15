@@ -108,11 +108,8 @@ export default function MobileGearStack({ onOpen }: MobileGearStackProps) {
       <div className="sticky top-0 flex h-svh flex-col overflow-hidden pt-14">
         {/* Title */}
         <div className="relative z-20 px-4 text-center">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E50914]">
-            04 / Cinema gear / Rental
-          </p>
-          <h2 className="font-display text-[clamp(3rem,15vw,4.5rem)] uppercase leading-[0.9] tracking-wide text-white">
-            Equipment
+          <h2 className="font-display text-[clamp(2.55rem,12.75vw,3.82rem)] leading-[0.9] text-white">
+            The gear <span className="serif-em">room</span>
           </h2>
           <p className="mx-auto mt-1 max-w-xs text-[13px] font-light leading-relaxed text-neutral-400">
             Professional cinema equipment for productions that demand more.
@@ -122,7 +119,7 @@ export default function MobileGearStack({ onOpen }: MobileGearStackProps) {
         {/* The deck */}
         <div ref={areaRef} className="relative mt-4 flex-1">
           {/* Red glow behind the deck */}
-          <div className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto h-2/3 w-[90%] rounded-full bg-[radial-gradient(ellipse,rgba(229,9,20,0.099),transparent_65%)]" />
+          <div className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto h-2/3 w-[90%] rounded-full bg-[radial-gradient(ellipse,rgba(225,0,15,0.099),transparent_65%)]" />
           {CARDS.map((c, i) => (
             <DeckCard
               key={c.category}
@@ -144,7 +141,7 @@ export default function MobileGearStack({ onOpen }: MobileGearStackProps) {
               <span
                 key={c.category}
                 className={`h-1.5 rounded-full transition-all duration-300 ${
-                  i === active ? "w-6 bg-[#E50914]" : "w-1.5 bg-white/25"
+                  i === active ? "w-6 bg-[#E1000F]" : "w-1.5 bg-white/25"
                 }`}
               />
             ))}
@@ -222,7 +219,7 @@ function DeckCard({
         className="group relative block h-full w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#131115] text-left shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95)] active:scale-[0.98] transition-transform"
       >
         {/* Full-bleed photo (dark tile with a red glow if it can't load) */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,rgba(229,9,20,0.22),transparent_62%),linear-gradient(180deg,#171012,#090909)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,rgba(225,0,15,0.22),transparent_62%),linear-gradient(180deg,#171012,#090909)]" />
         {!missing && (
           <Image
             src={card.img!}
@@ -237,11 +234,11 @@ function DeckCard({
 
         {/* Text */}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent p-5 pt-24">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E50914]">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E1000F]">
             {String(i + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
             <span className="text-white/40"> · {count > 0 ? `${count} available` : "On request"}</span>
           </p>
-          <h3 className="mt-1 font-display text-[clamp(2.6rem,13vw,3.6rem)] uppercase leading-[0.9] tracking-wide text-white">
+          <h3 className="mt-1 font-display text-[clamp(2.21rem,11.05vw,3.06rem)] leading-[0.9] text-white">
             {card.name}
           </h3>
           <p className="mt-2 text-[13px] font-light text-neutral-300">{card.tagline}</p>

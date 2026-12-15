@@ -13,7 +13,7 @@ interface EquipmentRequestModalProps {
 }
 
 const fieldClass =
-  "w-full py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E50914] px-0 transition-colors";
+  "w-full py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E1000F] px-0 transition-colors";
 const labelClass = "block text-neutral-300 text-xs uppercase tracking-wider font-semibold";
 
 export default function EquipmentRequestModal({ open, kit, onClose }: EquipmentRequestModalProps) {
@@ -79,17 +79,17 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
             onClose();
           }}
           aria-label="Close"
-          className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full bg-black/60 border border-white/15 text-white hover:text-[#E50914] hover:border-[#E50914]/50 transition-colors"
+          className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full bg-black/60 border border-white/15 text-white hover:text-[#E1000F] hover:border-[#E1000F]/50 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
         {isSubmitted ? (
           <div className="py-10 text-center space-y-5">
-            <div className="w-16 h-16 rounded-full bg-[#E50914] text-white mx-auto flex items-center justify-center">
+            <div className="w-16 h-16 rounded-full bg-[#E1000F] text-white mx-auto flex items-center justify-center">
               <Check className="w-8 h-8 stroke-[3]" />
             </div>
-            <h3 className="font-display text-3xl text-white uppercase tracking-wide">REQUEST SENT</h3>
+            <h3 className="font-display text-3xl text-white">REQUEST SENT</h3>
             <p className="text-neutral-300 font-sans text-sm max-w-sm mx-auto font-light leading-relaxed">
               Thanks! Our team will get back to you shortly with availability and rental rates.
             </p>
@@ -104,10 +104,10 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5 font-sans text-sm">
             <div className="pr-10">
-              <span className="text-[11px] font-mono text-[#E50914] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-1">
+              <span className="text-[11px] font-mono text-[#E1000F] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-1">
                 EQUIPMENT / REQUEST
               </span>
-              <h3 className="font-display text-2xl sm:text-4xl tracking-wide sm:tracking-wider text-white uppercase leading-none">
+              <h3 className="font-display text-2xl sm:text-4xl text-white leading-none">
                 REQUEST EQUIPMENT
               </h3>
             </div>
@@ -155,7 +155,7 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
               type="submit"
               disabled={isSubmitting}
               onMouseEnter={playHoverSound}
-              className="w-full py-3.5 sm:py-4 px-5 sm:px-8 rounded-full bg-[#F8F3F3] hover:bg-white disabled:opacity-60 text-[#09080A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-3.5 sm:py-4 px-5 sm:px-8 rounded-full bg-[#EDE6DA] hover:bg-[#F6F2EB] disabled:opacity-60 text-[#0B0A0A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-colors"
             >
               {isSubmitting ? <span>SENDING...</span> : (<><span>SEND REQUEST</span><Send className="w-4 h-4" /></>)}
             </button>

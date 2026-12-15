@@ -75,7 +75,7 @@ export default function ShowreelModal({
               <div className="flex items-center gap-3">
                 <Film className="w-5 h-5 text-red-600 animate-pulse" />
                 <div>
-                  <h3 className="font-display text-xl text-white tracking-wider uppercase">
+                  <h3 className="font-display text-xl text-white">
                     {title}
                   </h3>
                   <p className="text-[11px] sm:text-[13px] font-mono text-neutral-400">{artist}</p>
@@ -121,7 +121,7 @@ export default function ShowreelModal({
                     <button
                       onClick={togglePlay}
                       aria-label={isPlaying ? "Pause video showreel" : "Play video showreel"}
-                      className="p-3 rounded-full bg-[#F8F3F3] text-[#09080A] hover:bg-white transition-all cursor-pointer"
+                      className="p-3 rounded-full bg-[#EDE6DA] text-[#0B0A0A] hover:bg-white transition-all cursor-pointer"
                     >
                       {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
                     </button>
@@ -160,7 +160,7 @@ export default function ShowreelModal({
               <a
                 href="#contact"
                 onClick={onClose}
-                className="px-5 py-2 rounded-xl bg-[#F8F3F3] hover:bg-white text-[#09080A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider transition-all"
+                className="px-5 py-2 rounded-xl bg-[#EDE6DA] hover:bg-[#F6F2EB] text-[#0B0A0A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider transition-all"
               >
                 REQUEST PRODUCTION
               </a>

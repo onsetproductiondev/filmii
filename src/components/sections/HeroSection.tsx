@@ -59,7 +59,7 @@ const HERO_IMAGES = {
   },
 };
 
-const HEADLINE = { line1: "We make stories", line2: "look expensive." };
+const HEADLINE = { line1: "We make stories", line2Lead: "look", line2Em: "expensive." };
 
 const SUBTEXT =
   "Onset is a team of directors, cinematographers and editors who partner with artists and brands to shoot music videos, EPs and commercials — and rent out the cinema gear to make them.";
@@ -467,24 +467,24 @@ export default function HeroSection({
       ref={sectionRef}
       id="home"
       aria-labelledby="hero-title"
-      className="relative h-[460vh] bg-[#09080A] md:h-[520vh]"
+      className="relative h-[460vh] bg-[#0B0A0A] md:h-[520vh]"
     >
       <div ref={stickyRef} className="sticky top-0 h-svh w-full select-none overflow-hidden">
         {/* ---------- NOISE BACKGROUND (drifts with scroll) ---------- */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#09080A]" aria-hidden>
+        <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#0B0A0A]" aria-hidden>
           {/* Soft red light, like the coloured haze on thinkcompany.com */}
           <motion.div style={{ y: glowY }} className="absolute inset-x-0 top-0 h-[180%] will-change-transform">
-            <div className="absolute -left-[15%] top-[30%] h-[70vh] w-[70vw] rounded-full bg-[#E50914]/[0.14] blur-[120px]" />
-            <div className="absolute -right-[10%] top-[5%] h-[55vh] w-[55vw] rounded-full bg-[#7a0710]/[0.22] blur-[120px]" />
-            <div className="absolute left-[25%] top-[85%] h-[60vh] w-[60vw] rounded-full bg-[#E50914]/[0.10] blur-[140px]" />
+            <div className="absolute -left-[15%] top-[30%] h-[70vh] w-[70vw] rounded-full bg-[#E1000F]/[0.07] blur-[120px]" />
+            <div className="absolute -right-[10%] top-[5%] h-[55vh] w-[55vw] rounded-full bg-[#5E0006]/[0.18] blur-[120px]" />
+            <div className="absolute left-[25%] top-[85%] h-[60vh] w-[60vw] rounded-full bg-[#E1000F]/[0.05] blur-[140px]" />
           </motion.div>
           {/* Noise grain on top of the haze (same texture as the rest of the site) */}
           <motion.div
             style={{ y: noiseY, backgroundColor: "transparent" }}
             className="bg-grain absolute inset-x-0 top-0 h-[calc(100%+160px)] opacity-90 will-change-transform"
           />
-          {/* Vignette */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.55)_100%)]" />
+          {/* Vignette: darker edges, like a cinema screen */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(5,4,4,0.72)_100%)]" />
         </div>
 
         {/* ---------- HEADLINE BLOCK ----------
@@ -498,16 +498,16 @@ export default function HeroSection({
           <div ref={contentRef} className="flex w-full flex-col items-center">
             <h1
               id="hero-title"
-              className="font-sans text-[clamp(2.5rem,11.5vw,3.5rem)] font-extrabold leading-[0.92] tracking-[-0.055em] md:text-[min(5.6vw,11.5svh)]"
+              className="font-display text-[clamp(2.5rem,11.5vw,3.5rem)] leading-[0.95] md:text-[min(5.6vw,11.5svh)]"
             >
               <span className="block overflow-hidden pb-[0.06em]">
-                <motion.span className="block text-[#F8F3F3]" {...enter(0.15, { y: "105%" })}>
+                <motion.span className="block text-[#EDE6DA]" {...enter(0.15, { y: "105%" })}>
                   {HEADLINE.line1}
                 </motion.span>
               </span>
               <span className="block overflow-hidden pb-[0.1em]">
-                <motion.span className="block text-[#E50914]" {...enter(0.28, { y: "105%" })}>
-                  {HEADLINE.line2}
+                <motion.span className="block text-[#EDE6DA]" {...enter(0.28, { y: "105%" })}>
+                  {HEADLINE.line2Lead} <span className="serif-em">{HEADLINE.line2Em}</span>
                 </motion.span>
               </span>
             </h1>
@@ -525,7 +525,7 @@ export default function HeroSection({
                 href="#contact"
                 onMouseEnter={playHoverSound}
                 onClick={playShutterSound}
-                className="group relative inline-flex items-center rounded-full bg-white/[0.04] px-10 py-4 font-sans text-sm text-white/90 shadow-[0_0_40px_-12px_rgba(229,9,20,0.55)] backdrop-blur-sm transition-colors hover:bg-white/[0.08] hover:text-white md:px-14 md:py-5 md:text-lg"
+                className="group relative inline-flex items-center rounded-full bg-white/[0.04] px-10 py-4 font-sans text-sm text-white/90 shadow-[0_0_40px_-12px_rgba(225,0,15,0.55)] backdrop-blur-sm transition-colors hover:bg-white/[0.08] hover:text-white md:px-14 md:py-5 md:text-lg"
               >
                 {/* Border ring: faint base line + the running red line, masked to the border only */}
                 <span
@@ -542,7 +542,7 @@ export default function HeroSection({
                     className="absolute left-1/2 top-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2"
                     style={{
                       background:
-                        "conic-gradient(from 0deg, transparent 0deg, transparent 230deg, rgba(229,9,20,0.15) 270deg, #E50914 335deg, #ff5a5f 352deg, transparent 360deg)",
+                        "conic-gradient(from 0deg, transparent 0deg, transparent 230deg, rgba(225,0,15,0.15) 270deg, #E1000F 335deg, #ff5a5f 352deg, transparent 360deg)",
                     }}
                     animate={{ rotate: 360 }}
                     transition={{ duration: 3.2, repeat: Infinity, ease: "linear" }}
@@ -620,7 +620,7 @@ export default function HeroSection({
             <HighlightCaption progress={highlight} />
             {/* Progress line: the page only moves on once this is full */}
             <div className="mt-4 h-[2px] w-[min(70vw,520px)] overflow-hidden rounded-full bg-white/15 md:mt-5">
-              <motion.div style={{ width: highlightWidth }} className="h-full bg-[#E50914]" />
+              <motion.div style={{ width: highlightWidth }} className="h-full bg-[#E1000F]" />
             </div>
           </motion.div>
         </div>
@@ -646,8 +646,8 @@ export default function HeroSection({
               transition={{ duration: 0.3 }}
               className="absolute left-1/2 top-1/2 z-40 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-full border border-white/20 bg-black/60 px-5 py-3 text-sm text-white backdrop-blur-md md:px-6 md:text-base"
             >
-              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#E50914]">
-                <span className="absolute inset-0 animate-ping rounded-full bg-[#E50914]/60" />
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#E1000F]">
+                <span className="absolute inset-0 animate-ping rounded-full bg-[#E1000F]/60" />
                 <Volume2 size={16} className="relative" />
               </span>
               <span className="font-mono text-[11px] uppercase tracking-[0.2em] md:text-xs">
@@ -701,7 +701,7 @@ export default function HeroSection({
           aria-label={muted ? "Turn showreel sound on" : "Mute showreel"}
         >
           {muted && controlsOn && (
-            <span className="absolute inset-0 -z-10 animate-ping rounded-full border border-[#E50914]/60" />
+            <span className="absolute inset-0 -z-10 animate-ping rounded-full border border-[#E1000F]/60" />
           )}
           {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
           {muted ? "Tap for sound" : "Sound on"}
@@ -801,7 +801,7 @@ function CaptionChar({
 }) {
   const opacity = useTransform(progress, (v) => lerp(0.22, 1, clamp01(v * total - index)));
   return (
-    <motion.span style={{ opacity }} className={`${red ? "text-[#E50914]" : ""} ${italic ? "italic" : ""}`}>
+    <motion.span style={{ opacity }} className={`${red ? "text-[#E1000F]" : ""} ${italic ? "italic" : ""}`}>
       {ch}
     </motion.span>
   );

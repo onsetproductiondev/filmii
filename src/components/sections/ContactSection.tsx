@@ -39,7 +39,7 @@ export default function ContactSection() {
           particleCount: 80,
           spread: 70,
           origin: { y: 0.6 },
-          colors: ["#E50914", "#FFFFFF", "#8B0000"],
+          colors: ["#E1000F", "#FFFFFF", "#8B0000"],
         });
       } catch {
         // Fallback if dynamic import blocked
@@ -58,14 +58,11 @@ export default function ContactSection() {
           transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
                     className="max-w-4xl mx-auto text-center mb-8 md:mb-20 space-y-3 md:space-y-6"
         >
-          <span className="text-[11px] sm:text-[13px] font-mono text-[#E50914] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block">
-            07 / START A SESSION
-          </span>
 
-          <h2 className="font-display text-[2rem] min-[400px]:text-[2.4rem] sm:text-8xl lg:text-9xl tracking-wide sm:tracking-wider uppercase text-white leading-[0.9]">
-            LET&apos;S MAKE <br />
-            <span className="text-white">SOMETHING</span> <br />
-            <span className="text-[#E50914]">WORTH WATCHING.</span>
+          <h2 className="font-display text-[1.7rem] min-[400px]:text-[2.04rem] sm:text-7xl lg:text-8xl text-white leading-[0.9]">
+            Let&apos;s make <br />
+            something worth <br />
+            <span className="serif-em">watching.</span>
           </h2>
 
           <p className="text-neutral-300 font-sans text-[13px] sm:text-lg max-w-xl mx-auto font-light leading-relaxed">
@@ -83,13 +80,13 @@ export default function ContactSection() {
                         className="lg:col-span-5 space-y-4 sm:space-y-8"
           >
             <div className="bg-gradient-to-br from-neutral-900 to-black p-4 sm:p-8 lg:p-10 rounded-2xl border border-neutral-800 shadow-[0_0_50px_rgba(220,38,38,0.1)] space-y-4 sm:space-y-8">
-              <h3 className="font-display text-xl sm:text-3xl tracking-wider text-white uppercase">
-                STUDIO <span className="text-[#E50914]">HOTLINE</span>
+              <h3 className="font-display text-xl sm:text-3xl text-white">
+                Studio <span className="serif-em">hotline</span>
               </h3>
 
               <div className="space-y-4 sm:space-y-6 font-sans">
                 <div className="flex items-start gap-3 sm:gap-4">
-                  <div className="p-2 sm:p-3 bg-white/5 rounded-full text-[#E50914] shrink-0">
+                  <div className="p-2 sm:p-3 bg-white/5 rounded-full text-[#E1000F] shrink-0">
                     <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
@@ -98,7 +95,7 @@ export default function ContactSection() {
                       href="https://wa.me/18005556673"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-white hover:text-[#E50914] font-semibold transition-colors text-[13px] sm:text-base break-words"
+                      className="text-white hover:text-[#E1000F] font-semibold transition-colors text-[13px] sm:text-base break-words"
                     >
                       +1 (800) 555-ONSET / +1 (800) 555-6673
                     </a>
@@ -106,14 +103,14 @@ export default function ContactSection() {
                 </div>
 
                 <div className="flex items-start gap-3 sm:gap-4">
-                  <div className="p-2 sm:p-3 bg-white/5 rounded-full text-[#E50914] shrink-0">
+                  <div className="p-2 sm:p-3 bg-white/5 rounded-full text-[#E1000F] shrink-0">
                     <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
                     <span className="text-neutral-400 text-[10px] sm:text-xs uppercase tracking-wider font-semibold block mb-0.5 sm:mb-1">EMAIL INQUIRIES</span>
                     <a
                       href="mailto:create@onsetproduction.com"
-                      className="text-white hover:text-[#E50914] font-semibold transition-colors text-[13px] sm:text-base break-words"
+                      className="text-white hover:text-[#E1000F] font-semibold transition-colors text-[13px] sm:text-base break-words"
                     >
                       create@onsetproduction.com
                     </a>
@@ -121,7 +118,7 @@ export default function ContactSection() {
                 </div>
 
                 <div className="flex items-start gap-3 sm:gap-4">
-                  <div className="p-2 sm:p-3 bg-white/5 rounded-full text-[#E50914] shrink-0">
+                  <div className="p-2 sm:p-3 bg-white/5 rounded-full text-[#E1000F] shrink-0">
                     <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
@@ -147,7 +144,7 @@ export default function ContactSection() {
 
             {cart.length > 0 && (
               <div className="bg-gradient-to-br from-neutral-900 to-black p-4 sm:p-6 rounded-2xl border border-neutral-800 font-sans text-xs space-y-3">
-                <div className="flex justify-between items-center text-[#E50914] font-bold text-xs uppercase tracking-wider border-b border-white/10 pb-2">
+                <div className="flex justify-between items-center text-[#E1000F] font-bold text-xs uppercase tracking-wider border-b border-white/10 pb-2">
                   <span>YOUR RENTAL CART</span>
                   <span>{totalItems} ITEM{totalItems === 1 ? "" : "S"}</span>
                 </div>
@@ -176,10 +173,10 @@ export default function ContactSection() {
                 transition={{ type: "spring", stiffness: 90, damping: 25, mass: 0.8, restDelta: 0.001 }}
                                 className="py-8 sm:py-12 text-center space-y-5 sm:space-y-6"
               >
-                <div className="w-16 h-16 rounded-full bg-[#E50914] text-white mx-auto flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full bg-[#E1000F] text-white mx-auto flex items-center justify-center">
                   <Check className="w-8 h-8 stroke-[3]" />
                 </div>
-                <h3 className="font-display text-3xl sm:text-4xl text-white uppercase tracking-wider">
+                <h3 className="font-display text-3xl sm:text-4xl text-white">
                   SESSION SUBMITTED
                 </h3>
                 <p className="text-neutral-300 font-sans text-sm max-w-md mx-auto font-light leading-relaxed">
@@ -206,7 +203,7 @@ export default function ContactSection() {
                       placeholder="e.g. Travis Scott / Management"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E50914] px-0 transition-colors"
+                      className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E1000F] px-0 transition-colors"
                     />
                   </div>
 
@@ -221,7 +218,7 @@ export default function ContactSection() {
                       placeholder="artist@recordlabel.com"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E50914] px-0 transition-colors"
+                      className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E1000F] px-0 transition-colors"
                     />
                   </div>
                 </div>
@@ -237,7 +234,7 @@ export default function ContactSection() {
                       placeholder="+1 (555) 000-0000"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E50914] px-0 transition-colors"
+                      className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E1000F] px-0 transition-colors"
                     />
                   </div>
 
@@ -250,7 +247,7 @@ export default function ContactSection() {
                       aria-label="Select production project type"
                       value={formData.projectType}
                       onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
-                      className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm focus:outline-none focus:border-[#E50914] px-0 transition-colors cursor-pointer"
+                      className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm focus:outline-none focus:border-[#E1000F] px-0 transition-colors cursor-pointer"
                     >
                       <option value="Music Video" className="bg-neutral-900 text-white">Music Video Production</option>
                       <option value="EP Visualizer" className="bg-neutral-900 text-white">EP Visualizer Series</option>
@@ -271,7 +268,7 @@ export default function ContactSection() {
                     placeholder="Tell us about your song concept, target dates, location, or gear needs..."
                     value={formData.details}
                     onChange={(e) => setFormData({ ...formData, details: e.target.value })}
-                    className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E50914] px-0 transition-colors resize-none"
+                    className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E1000F] px-0 transition-colors resize-none"
                   />
                 </div>
 
@@ -279,7 +276,7 @@ export default function ContactSection() {
                   type="submit"
                   disabled={isSubmitting}
                   onMouseEnter={playHoverSound}
-                  className="w-full py-3 sm:py-4 px-6 sm:px-8 rounded-full bg-[#F8F3F3] hover:bg-white text-[#09080A] font-sans font-bold text-xs uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-all"
+                  className="w-full py-3 sm:py-4 px-6 sm:px-8 rounded-full bg-[#EDE6DA] hover:bg-[#F6F2EB] text-[#0B0A0A] font-sans font-bold text-xs uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-all"
                 >
                   {isSubmitting ? (
                     <span>TRANSMITTING INQUIRY...</span>

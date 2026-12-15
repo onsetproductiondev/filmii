@@ -228,11 +228,8 @@ export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
     <div ref={ref} className="relative">
       {/* Title */}
       <motion.div style={{ y: titleY, opacity: progress }} className="relative z-20 text-center">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E50914] sm:text-[13px] sm:tracking-[0.3em]">
-          04 / Cinema gear / Rental
-        </p>
-        <h2 className="font-display text-[clamp(3.5rem,14vw,9rem)] uppercase leading-[0.9] tracking-wide text-white">
-          Equipment
+        <h2 className="font-display text-[clamp(2.6rem,9vw,6.2rem)] leading-[0.95] text-white">
+          The gear <span className="serif-em">room</span>
         </h2>
         <p className="mx-auto mt-2 max-w-md px-4 text-[13px] font-light leading-relaxed text-neutral-400 sm:text-base">
           Professional cinema equipment for productions that demand more.
@@ -326,8 +323,8 @@ function Hub({ r, drop, scale }: { r: number; drop: number; scale: MotionValue<n
       {/* Inner ring + label at the top of the visible half */}
       <div className="absolute inset-[14%] rounded-full border border-white/[0.06]" />
       <div className="absolute inset-x-0 flex flex-col items-center" style={{ top: Math.min(r * 0.2, 90) }}>
-        <span className="mb-1 h-0 w-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-[#E50914]" />
-        <span className="font-display tracking-[0.18em] text-white" style={{ fontSize: Math.max(18, Math.min(40, r * 0.1)) }}>
+        <span className="mb-1 h-0 w-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-[#E1000F]" />
+        <span className="font-display text-white" style={{ fontSize: Math.max(18, Math.min(40, r * 0.1)) }}>
           {ARC.hubLabel}
         </span>
       </div>
@@ -431,10 +428,10 @@ function ArcCard({
           }
           whileTap={{ scale: 0.97 }}
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
-          className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#131115] text-left shadow-[0_12px_24px_-12px_rgba(0,0,0,0.9)] outline-none focus-visible:border-[#E50914] md:rounded-3xl"
+          className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#131115] text-left shadow-[0_12px_24px_-12px_rgba(0,0,0,0.9)] outline-none focus-visible:border-[#E1000F] md:rounded-3xl"
         >
           {/* Dark tile with a red glow (shows if the photo can't load) */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(229,9,20,0.2),transparent_62%),linear-gradient(180deg,#151011,#090909)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(225,0,15,0.2),transparent_62%),linear-gradient(180deg,#151011,#090909)]" />
           {missing ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pb-10">
               <span className="flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-white/25 font-display text-2xl text-white/60 sm:h-16 sm:w-16 sm:text-3xl">
@@ -458,10 +455,10 @@ function ArcCard({
           {/* Dark fade at the bottom so the name reads over any photo */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-5">
-            <p className="font-mono text-[8px] uppercase tracking-widest text-[#E50914] sm:text-[11px]">
+            <p className="font-mono text-[8px] uppercase tracking-widest text-[#E1000F] sm:text-[11px]">
               {String(i + 1).padStart(2, "0")}
             </p>
-            <h3 className="font-display text-lg uppercase leading-none tracking-wide text-white sm:text-4xl">
+            <h3 className="font-display text-lg leading-none text-white sm:text-4xl">
               {item.name}
             </h3>
           </div>

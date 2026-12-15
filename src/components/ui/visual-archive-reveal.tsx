@@ -394,19 +394,19 @@
 //       ref={sectionRef}
 //       id="archive"
 //       aria-labelledby="archive-title"
-//       className="relative overflow-x-clip bg-[#09080A] pt-16 md:pt-24"
+//       className="relative overflow-x-clip bg-[#0B0A0A] pt-16 md:pt-24"
 //     >
 //       {/* HEADER */}
 
 //       <div className="mx-auto flex w-[min(1280px,calc(100%-36px))] flex-col items-start justify-between gap-6 border-b border-white/10 pb-8 md:w-[min(1280px,calc(100%-64px))] md:flex-row md:items-end md:gap-16">
 //         <div>
-//           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#E50914]">
+//           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#E1000F]">
 //             03 / Selected work
 //           </p>
 
 //           <h2
 //             id="archive-title"
-//             className="font-display text-[clamp(3.5rem,18vw,6rem)] font-normal uppercase leading-[0.95] tracking-[0.05em] text-white md:text-[clamp(4.25rem,7vw,6rem)]"
+//             className="font-display text-[clamp(2.98rem,15.3vw,5.1rem)] font-normal leading-[0.95] text-white md:text-[clamp(3.61rem,5.95vw,5.1rem)]"
 //           >
 //             VISUAL <span className="text-neutral-500">ARCHIVE</span>
 //           </h2>
@@ -480,9 +480,9 @@
 //                     originY: 1, // squash from the ground, not the center
 //                     willChange: "transform, opacity",
 //                     background:
-//                       "radial-gradient(circle at 31% 24%, rgba(255,255,255,0.95) 0 2%, rgba(255,255,255,0.28) 5%, transparent 19%), radial-gradient(circle at 35% 30%, #ff5b63 0, #e50914 24%, #6d0208 62%, #130002 83%)",
+//                       "radial-gradient(circle at 31% 24%, rgba(255,255,255,0.95) 0 2%, rgba(255,255,255,0.28) 5%, transparent 19%), radial-gradient(circle at 35% 30%, #ff5b63 0, #E1000F 24%, #6d0208 62%, #130002 83%)",
 //                     boxShadow:
-//                       "inset -28px -32px 48px rgba(0,0,0,0.72), inset 14px 12px 30px rgba(255,255,255,0.13), 0 0 55px rgba(229,9,20,0.38)",
+//                       "inset -28px -32px 48px rgba(0,0,0,0.72), inset 14px 12px 30px rgba(255,255,255,0.13), 0 0 55px rgba(225,0,15,0.38)",
 //                   }}
 //                 >
 //                   <span className="absolute left-[18%] top-[13%] h-[21%] w-[42%] -rotate-[28deg] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.3),transparent_70%)]" />
@@ -509,7 +509,7 @@
 //                     style={{
 //                       willChange: "transform, opacity",
 //                       background:
-//                         "radial-gradient(ellipse at center, rgba(229,9,20,0.5) 0%, rgba(229,9,20,0.081) 45%, transparent 70%)",
+//                         "radial-gradient(ellipse at center, rgba(225,0,15,0.5) 0%, rgba(225,0,15,0.081) 45%, transparent 70%)",
 //                     }}
 //                     className="absolute top-[calc(50%+clamp(80px,8vw,130px))] h-[34px] w-[clamp(140px,14vw,220px)] rounded-full"
 //                   />
@@ -540,7 +540,7 @@
 //                   <motion.span
 //                     key={i}
 //                     style={{ willChange: "transform, opacity" }}
-//                     className="absolute inset-0 rounded-full border border-[#E50914]/70"
+//                     className="absolute inset-0 rounded-full border border-[#E1000F]/70"
 //                     initial={{ scale: 1, opacity: 0 }}
 //                     animate={{ scale: [1, 1.55], opacity: [0.55, 0] }}
 //                     transition={{
@@ -558,7 +558,7 @@
 //                   style={{
 //                     willChange: "transform",
 //                     background:
-//                       "conic-gradient(from 0deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.95) 70deg, rgba(229,9,20,0.9) 120deg, rgba(255,255,255,0) 190deg, rgba(255,255,255,0) 360deg)",
+//                       "conic-gradient(from 0deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.95) 70deg, rgba(225,0,15,0.9) 120deg, rgba(255,255,255,0) 190deg, rgba(255,255,255,0) 360deg)",
 //                     WebkitMask:
 //                       "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px))",
 //                     mask: "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px))",
@@ -577,7 +577,7 @@
 
 //                 {/* Label pill */}
 //                 <span className="absolute -bottom-9 flex items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-black/65 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.24em] text-white/80">
-//                   <Volume2 size={12} className="text-[#E50914]" />
+//                   <Volume2 size={12} className="text-[#E1000F]" />
 //                   Play showreel
 //                 </span>
 //               </motion.button>
@@ -676,7 +676,7 @@
 //                     <Play size={28} fill="white" className="ml-1 text-white drop-shadow" />
 //                   </span>
 //                   <span className="flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.24em] text-white/80">
-//                     <Volume2 size={12} className="text-[#E50914]" />
+//                     <Volume2 size={12} className="text-[#E1000F]" />
 //                     Tap to play
 //                   </span>
 //                 </motion.button>

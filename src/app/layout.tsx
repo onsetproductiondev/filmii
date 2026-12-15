@@ -1,43 +1,45 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
+import { Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import ResetScroll from "@/components/ui/reset-scroll";
 
-const bebasNeue = Bebas_Neue({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-bebas",
+// Cabinet Grotesk (Fontshare, self-hosted in ./fonts)
+// Regular = descriptions/body, Medium = headings, Bold = buttons/strong text, Black = logo
+const cabinetGrotesk = localFont({
+  src: [
+    { path: "./fonts/CabinetGrotesk-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/CabinetGrotesk-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/CabinetGrotesk-Bold.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/CabinetGrotesk-Black.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-cabinet",
   display: "swap",
   preload: true,
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-  preload: true,
-});
-
+// Small labels, counters, "ONSET / 01" style metadata
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
   display: "swap",
 });
 
-// Editorial serif (regular + italic) for the showreel reveal headline
+// The signature: one italic serif word inside each big heading
 const instrumentSerif = Instrument_Serif({
   weight: "400",
   style: ["normal", "italic"],
   subsets: ["latin"],
   variable: "--font-instrument",
   display: "swap",
+  preload: true,
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#050505",
+  themeColor: "#0B0A0A",
 };
 
 export const metadata: Metadata = {
@@ -89,8 +91,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${bebasNeue.variable} ${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} dark`}>
-      <body className="bg-black text-neutral-100 font-sans antialiased selection:bg-red-600 selection:text-black">
+    <html lang="en" data-scroll-behavior="smooth" className={`${cabinetGrotesk.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} dark`}>
+      <body className="bg-black text-white font-sans antialiased">
         <ResetScroll />
         {children}
       </body>

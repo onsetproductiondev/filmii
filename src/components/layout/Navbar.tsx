@@ -36,9 +36,9 @@ const EASE: [number, number, number, number] = [0.76, 0, 0.24, 1];
 /* ---------- Big stacked logo (like "Think / Company") ---------- */
 function Logo() {
   return (
-    <span className="block font-display font-normal uppercase leading-[0.82] tracking-wide text-white">
-      <span className="block text-[2.1rem] sm:text-[2.6rem] lg:text-[3.1rem]">Onset</span>
-      <span className="block text-[2.1rem] text-[#E50914] sm:text-[2.6rem] lg:text-[3.1rem]">Production</span>
+    <span className="font-logo block uppercase leading-[0.88] text-white">
+      <span className="block text-[1.75rem] sm:text-[2.1rem] lg:text-[2.45rem]">Onset</span>
+      <span className="block text-[1.75rem] text-[#E1000F] sm:text-[2.1rem] lg:text-[2.45rem]">Production</span>
     </span>
   );
 }
@@ -121,7 +121,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
               title={soundEnabled ? "Mute On-Set Audio" : "Enable Audio"}
               aria-label={soundEnabled ? "Mute sound effects" : "Enable sound effects"}
             >
-              {soundEnabled ? <Volume2 className="h-5 w-5 text-[#E50914]" /> : <VolumeX className="h-5 w-5" />}
+              {soundEnabled ? <Volume2 className="h-5 w-5 text-[#E1000F]" /> : <VolumeX className="h-5 w-5" />}
             </button>
 
             {/* Rental cart (removed on phones while scrolled, so no gap is left) */}
@@ -136,7 +136,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
             >
               <ShoppingBag className="h-5 w-5" />
               {totalItems > 0 && (
-                <span className="absolute -right-1 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#E50914] font-mono text-[11px] font-bold text-white">
+                <span className="absolute -right-1 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#E1000F] font-mono text-[11px] font-bold text-white">
                   {totalItems}
                 </span>
               )}
@@ -149,7 +149,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
                 setMenuOpen(true);
               }}
               onMouseEnter={playHoverSound}
-              className="group ml-1 flex h-12 w-12 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-full bg-[linear-gradient(140deg,#ff4d57_0%,#ff1f2d_45%,#E50914_100%)] shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_10px_34px_rgba(255,31,45,0.55)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_0_1px_rgba(255,255,255,0.2)_inset,0_12px_44px_rgba(255,31,45,0.75)] sm:ml-3 sm:h-[66px] sm:w-[66px] sm:gap-[6px]"
+              className="group ml-1 flex h-12 w-12 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-full bg-[linear-gradient(140deg,#ff4d57_0%,#ff1f2d_45%,#E1000F_100%)] shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_10px_34px_rgba(255,31,45,0.55)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_0_1px_rgba(255,255,255,0.2)_inset,0_12px_44px_rgba(255,31,45,0.75)] sm:ml-3 sm:h-[66px] sm:w-[66px] sm:gap-[6px]"
               aria-label="Open menu"
               aria-expanded={isOpen}
             >
@@ -173,7 +173,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ duration: 0.8, ease: EASE }}
-            className="fixed inset-0 z-[90] flex h-[100dvh] flex-col overflow-hidden bg-[#09080A]"
+            className="fixed inset-0 z-[90] flex h-[100dvh] flex-col overflow-hidden bg-[#0B0A0A]"
           >
             {/* Background: the site's noise texture only */}
             <div aria-hidden className="bg-grain pointer-events-none absolute inset-0" />
@@ -189,7 +189,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
                 transition={{ delay: 0.45, duration: 0.5 }}
                 onClick={() => setMenuOpen(false)}
                 onMouseEnter={playHoverSound}
-                className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#F8F3F3] text-[#09080A] transition-transform hover:scale-105 sm:h-[66px] sm:w-[66px]"
+                className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#EDE6DA] text-[#0B0A0A] transition-transform hover:scale-105 sm:h-[66px] sm:w-[66px]"
                 aria-label="Close menu"
                 autoFocus
               >
@@ -203,7 +203,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.5 }}
-                className="mb-5 font-mono text-[11px] uppercase tracking-[0.3em] text-[#E50914] sm:mb-7 sm:text-[13px]"
+                className="mb-5 font-mono text-[11px] uppercase tracking-[0.3em] text-[#E1000F] sm:mb-7 sm:text-[13px]"
               >
                 Explore
               </motion.p>
@@ -217,10 +217,10 @@ export default function Navbar({ hidden = false }: NavbarProps) {
                       initial={{ y: "110%" }}
                       animate={{ y: 0 }}
                       transition={{ delay: 0.35 + i * 0.07, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                      className="group inline-flex items-center font-sans text-[clamp(2.6rem,min(6vw,8.5svh),5.25rem)] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#F8F3F3] transition-colors duration-300 hover:text-[#ff2a36]"
+                      className="group inline-flex items-center font-display text-[clamp(2.6rem,min(6vw,8.5svh),5.25rem)] leading-[1.08] text-[#EDE6DA] transition-colors duration-300 hover:text-[#FF3B45]"
                     >
                       {/* Red dash slides in on hover */}
-                      <span className="mr-0 block h-[3px] w-0 rounded-full bg-[#ff2a36] transition-all duration-300 group-hover:mr-4 group-hover:w-8 sm:group-hover:mr-5 sm:group-hover:w-12" />
+                      <span className="mr-0 block h-[3px] w-0 rounded-full bg-[#FF3B45] transition-all duration-300 group-hover:mr-4 group-hover:w-8 sm:group-hover:mr-5 sm:group-hover:w-12" />
                       {link.label}
                     </motion.a>
                   </li>

@@ -53,7 +53,7 @@ function inkFor(hex: string) {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.35 ? "#0A0A0A" : "#F3F3F0";
+  return lum > 0.35 ? "#0A0A0A" : "#EDE6DA";
 }
 
 /** "Into the White" -> "Into the\nWhite": two balanced lines for the card. */
@@ -107,7 +107,7 @@ function ghost(i: number): Campaign {
     text: "",
     stats: [],
     color: i % 2 ? "#141414" : "#1C1C1C",
-    ink: "#F3F3F0",
+    ink: "#EDE6DA",
     layout: "band",
     img: "",
     ghost: true,

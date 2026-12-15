@@ -393,10 +393,12 @@ export default function Vortex({ category }: { category: WorkCategory }) {
           <Link
             href="/"
             aria-label={`${STUDIO}, home`}
-            className="pointer-events-auto justify-self-start font-display text-[30px] leading-none tracking-[0.02em] animate-[vx-in_0.9s_var(--ease)_backwards] max-[760px]:text-[24px]"
+            className="pointer-events-auto justify-self-start font-logo uppercase text-[30px] leading-none animate-[vx-in_0.9s_var(--ease)_backwards] max-[760px]:text-[24px]"
           >
-            <span className="max-[520px]:hidden">{STUDIO.toUpperCase()}</span>
-            <span className="min-[521px]:hidden">{STUDIO.split(" ")[0]!.toUpperCase()}</span>
+            <span className="max-[520px]:hidden">
+              Onset <span className="text-[var(--accent)]">Production</span>
+            </span>
+            <span className="min-[521px]:hidden">Onset</span>
             <sup className="ml-0.5 align-[1.25em] font-sans text-[0.36em] font-semibold">®</sup>
           </Link>
           <nav
@@ -456,7 +458,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                   i === cur ? "translate-y-0 opacity-100 delay-[60ms]" : i < cur ? "-translate-y-[42%] opacity-0" : "translate-y-[42%] opacity-0"
                 }`}
               >
-                <h2 className="m-0 flex items-center gap-[0.14em] whitespace-nowrap font-display text-[length:var(--brand)] leading-[0.92] tracking-[0.01em] [text-shadow:0_2px_30px_color-mix(in_srgb,var(--bg)_70%,transparent)]">
+                <h2 className="m-0 flex items-center gap-[0.14em] whitespace-nowrap font-display text-[length:var(--brand)] leading-[0.92] [text-shadow:0_2px_30px_color-mix(in_srgb,var(--bg)_70%,transparent)]">
                   <i
                     className="mb-[0.08em] size-[0.17em] flex-none rounded-full shadow-[0_0_0_0.05em_color-mix(in_srgb,var(--fg)_14%,transparent)]"
                     style={{ background: c.color }}
@@ -589,7 +591,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
               >
                 {sc.stats.map(([v, label]) => (
                   <li key={label}>
-                    <strong className="block font-display text-[44px] leading-none font-normal tabular-nums tracking-[0.01em] max-[760px]:text-[36px]">
+                    <strong className="block font-display text-[44px] leading-none font-normal tabular-nums max-[760px]:text-[36px]">
                       <CountUp value={v} run={isCase} reduced={reduced} />
                     </strong>
                     <span className="mt-1.5 block text-[13px] text-[var(--mute)]">{label}</span>
@@ -695,7 +697,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                       className={`size-[9px] rounded-full shadow-[0_0_0_1px_var(--line)] transition-transform duration-300 ease-[var(--spring)] group-hover/row:scale-[1.35] ${i === cur ? "scale-[1.35]" : ""}`}
                       style={{ background: c.color }}
                     />
-                    <span className="font-display text-[22px] leading-none tracking-[0.02em] transition-transform duration-300 ease-[var(--ease)] group-hover/row:translate-x-1">
+                    <span className="font-display text-[22px] leading-none transition-transform duration-300 ease-[var(--ease)] group-hover/row:translate-x-1">
                       {c.brand}
                     </span>
                     <span className="truncate text-sm opacity-80 max-[760px]:hidden">{c.title}</span>

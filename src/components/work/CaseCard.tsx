@@ -47,7 +47,7 @@ export default function CaseCard({ item, index, media, overlay, sizes = "400px" 
   const [broken, setBroken] = useState(false);
   const bg = accentFor(item, index);
   const light = isLight(bg);
-  const fg = light ? "#0B0B0B" : "#FFFFFF";
+  const fg = light ? "#0B0B0B" : "#EDE6DA";
   const headline = item.headline ?? item.title;
   const client = item.client ?? item.subtitle.split("·")[0]?.trim();
 
@@ -61,7 +61,7 @@ export default function CaseCard({ item, index, media, overlay, sizes = "400px" 
       }}
     >
       <div className="flex items-start justify-between gap-[0.6em]">
-        <span className="line-clamp-2 font-display text-[2.15em] uppercase leading-[0.88] tracking-wide">
+        <span className="line-clamp-2 font-display text-[2.15em] leading-[0.95]">
           {headline}
         </span>
         <span className="mt-[0.35em] flex max-w-[45%] shrink-0 items-center gap-[0.35em] text-[0.68em] font-semibold uppercase tracking-wider">
@@ -104,7 +104,7 @@ export default function CaseCard({ item, index, media, overlay, sizes = "400px" 
 export function GhostCard({ index }: { index: number }) {
   return (
     <div className="flex h-full w-full flex-col justify-between rounded-[0.9em] border border-dashed border-white/15 bg-[#0F0D10] p-[0.65em] text-white/35">
-      <span className="font-display text-[1.6em] uppercase leading-none tracking-wide">Coming soon</span>
+      <span className="font-display text-[1.6em] leading-none">Coming soon</span>
       <span className="font-mono text-[0.6em] uppercase tracking-[0.25em]">Onset / {pad(index + 1)}</span>
     </div>
   );
@@ -114,12 +114,12 @@ export function GhostCard({ index }: { index: number }) {
 function KineticPlaceholder({ index }: { index: number }) {
   return (
     <div className="absolute inset-0 overflow-hidden bg-[linear-gradient(160deg,#1c1c1f,#070708)]">
-      <div className="card-kinetic absolute -inset-1/2 bg-[radial-gradient(circle_at_center,rgba(229,9,20,0.5),transparent_45%)]" />
+      <div className="card-kinetic absolute -inset-1/2 bg-[radial-gradient(circle_at_center,rgba(225,0,15,0.5),transparent_45%)]" />
       <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.035)_0_1px,transparent_1px_4px)]" />
       <span className="absolute left-[0.7em] top-[0.6em] flex items-center gap-[0.35em] font-mono text-[0.55em] font-semibold tracking-[0.2em] text-white/85">
-        <span className="card-rec size-[0.7em] rounded-full bg-[#E50914]" /> REC
+        <span className="card-rec size-[0.7em] rounded-full bg-[#E1000F]" /> REC
       </span>
-      <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-display text-[2.2em] uppercase leading-none tracking-wide text-white/90">
+      <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-display text-[2.2em] leading-none text-white/90">
         Onset
       </span>
       <span className="absolute inset-x-0 bottom-[0.6em] text-center font-mono text-[0.55em] tracking-[0.25em] text-white/55">

@@ -327,7 +327,7 @@ export default function EquipmentSection() {
                   closeModal();
                 }}
                 aria-label="Close"
-                className="absolute top-3 right-3 md:top-4 md:right-4 z-20 w-9 h-9 flex items-center justify-center rounded-full bg-black/60 border border-white/15 text-white hover:text-[#E50914] hover:border-[#E50914]/50 transition-colors"
+                className="absolute top-3 right-3 md:top-4 md:right-4 z-20 w-9 h-9 flex items-center justify-center rounded-full bg-black/60 border border-white/15 text-white hover:text-[#E1000F] hover:border-[#E1000F]/50 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -343,10 +343,10 @@ export default function EquipmentSection() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#131115] via-black/30 to-transparent md:bg-gradient-to-r md:from-transparent md:via-black/20 md:to-[#131115]" />
                 <div className="absolute bottom-3 left-5 right-5 md:bottom-8 md:left-8 md:right-8">
-                  <span className="text-[11px] font-mono text-[#E50914] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-1">
+                  <span className="text-[11px] font-mono text-[#E1000F] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-semibold block mb-1">
                     {active.brands}
                   </span>
-                  <h3 className="font-display text-3xl md:text-5xl tracking-wider text-white uppercase leading-none">
+                  <h3 className="font-display text-3xl md:text-[2.6rem] text-white leading-none">
                     {active.title}
                   </h3>
                 </div>
@@ -365,7 +365,7 @@ export default function EquipmentSection() {
                       key={st.label}
                       className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3 text-center md:text-left"
                     >
-                      <div className="font-display text-2xl md:text-3xl tracking-wider text-white">
+                      <div className="font-display text-2xl md:text-3xl text-white">
                         {st.value}
                       </div>
                       <div className="font-mono text-[11px] md:text-[11px] text-neutral-500 uppercase tracking-widest mt-0.5">
@@ -393,7 +393,7 @@ export default function EquipmentSection() {
                           {item.specs}
                         </p>
                       </div>
-                      <span className="shrink-0 font-mono text-[11px] sm:text-[13px] text-[#E50914] border border-[#E50914]/30 rounded-full px-2.5 py-1">
+                      <span className="shrink-0 font-mono text-[11px] sm:text-[13px] text-[#E1000F] border border-[#E1000F]/30 rounded-full px-2.5 py-1">
                         ×{item.qty}
                       </span>
                     </li>
@@ -407,7 +407,7 @@ export default function EquipmentSection() {
                     playShutterSound();
                     openRequest(active.title);
                   }}
-                  className="flex w-full md:inline-flex md:w-auto items-center justify-center gap-3 px-6 md:px-8 py-3.5 md:py-4 rounded-full bg-[#F8F3F3] hover:bg-white text-[#09080A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-widest transition-colors cursor-pointer"
+                  className="flex w-full md:inline-flex md:w-auto items-center justify-center gap-3 px-6 md:px-8 py-3.5 md:py-4 rounded-full bg-[#EDE6DA] hover:bg-[#F6F2EB] text-[#0B0A0A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-widest transition-colors cursor-pointer"
                 >
                   <span>REQUEST THIS KIT</span>
                   <ArrowRight className="w-4 h-4" />

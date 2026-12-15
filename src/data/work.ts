@@ -27,7 +27,7 @@ export interface WorkItem {
   role?: string;
   /** "Channels" row in the detail view, e.g. "YouTube · Instagram". */
   channels?: string;
-  /** Card colour, e.g. "#E50914". Leave empty to use the site colours in turn. */
+  /** Card colour, e.g. "#E1000F". Leave empty to use the site colours in turn. */
   accent?: string;
   /** Link for the "Full case study" / "Watch" button (YouTube, Vimeo, Instagram...). */
   link?: string;
@@ -59,7 +59,7 @@ export interface WorkCategory {
  *   ],
  *   role: "Direction, DOP, Edit, Grade",
  *   channels: "YouTube · Instagram",
- *   accent: "#E50914",
+ *   accent: "#E1000F",
  *   link: "https://youtube.com/...",
  * },
  */

@@ -175,7 +175,7 @@ function ViewerPage({
       role="dialog"
       aria-modal="true"
       aria-label={`${gear.name} rental details`}
-      className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden overscroll-contain bg-[#09080A] text-white"
+      className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden overscroll-contain bg-[#0B0A0A] text-white"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -187,7 +187,7 @@ function ViewerPage({
         type="button"
         onClick={onClose}
         aria-label="Close gear viewer"
-        className="fixed right-4 top-4 z-[205] flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/60 transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A] md:right-9 md:top-9"
+        className="fixed right-4 top-4 z-[205] flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/60 transition-colors hover:border-[#EDE6DA] hover:bg-[#EDE6DA] hover:text-[#0B0A0A] md:right-9 md:top-9"
       >
         <X size={18} />
       </button>
@@ -197,7 +197,7 @@ function ViewerPage({
         className="relative flex min-h-svh flex-col md:m-5 md:min-h-[calc(100svh-2.5rem)] md:overflow-hidden md:rounded-[28px] md:border md:border-white/10"
         style={{
           background:
-            "radial-gradient(ellipse 60% 55% at 50% 52%, rgba(229,9,20,0.072), transparent 70%), linear-gradient(180deg, #120a0b 0%, #131115 55%, #070707 100%)",
+            "radial-gradient(ellipse 60% 55% at 50% 52%, rgba(225,0,15,0.072), transparent 70%), linear-gradient(180deg, #120a0b 0%, #131115 55%, #070707 100%)",
         }}
         initial={{ opacity: 0, scale: 0.96, y: 24 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -238,13 +238,13 @@ function ViewerPage({
               >
                 <motion.p
                   variants={fadeUp}
-                  className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E50914] md:text-xs"
+                  className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E1000F] md:text-xs"
                 >
                   {pad(index + 1)} / {pad(total)} <span className="text-white/40">·</span> {gear.family}
                 </motion.p>
 
                 {/* Gear name — each word rises from behind a mask */}
-                <h2 className="mt-3 font-display text-[clamp(3.2rem,6.4vw,7rem)] uppercase leading-[0.88] tracking-wide">
+                <h2 className="mt-3 font-display text-[clamp(2.72rem,5.44vw,5.95rem)] leading-[0.95]">
                   {gear.name.split(" ").map((word) => (
                     <span key={word} className="mr-[0.22em] inline-block overflow-hidden pb-[0.04em] align-bottom">
                       <motion.span variants={wordRise} className="inline-block">
@@ -283,7 +283,7 @@ function ViewerPage({
           {/* RIGHT: rate + kit picker */}
           <aside className="order-3 md:border-l md:border-white/10 md:pl-8" aria-label={`${gear.name} rental details`}>
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Rental rate</p>
-            <p className="mt-1 font-display text-4xl tracking-wide md:text-5xl">On request</p>
+            <p className="mt-1 font-display text-4xl md:text-[2.6rem]">On request</p>
             <p className="mt-1 text-sm text-neutral-400">Ask us for current dates and rates.</p>
 
             <div className="my-6 h-px bg-white/10" />
@@ -309,7 +309,7 @@ function ViewerPage({
                 setEnquireGear(gear);
               }}
               onMouseEnter={playHoverSound}
-              className="mt-6 flex w-full items-center justify-between rounded-full bg-[#F8F3F3] px-6 py-3.5 text-sm font-semibold text-black transition-colors hover:bg-white"
+              className="mt-6 flex w-full items-center justify-between rounded-full bg-[#EDE6DA] px-6 py-3.5 text-sm font-semibold text-black transition-colors hover:bg-white"
             >
               <span className="flex items-center gap-2.5">
                 <Phone size={16} /> Directly enquire
@@ -319,7 +319,7 @@ function ViewerPage({
             {/* "Rent to cart" sits under "Directly enquire" (phones and desktop) */}
             <RentButton
               gear={gear}
-              className="mt-3 flex w-full items-center justify-between rounded-full bg-[#E50914] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors hover:bg-red-700"
+              className="mt-3 flex w-full items-center justify-between rounded-full bg-[#E1000F] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors hover:bg-red-700"
             />
             <Availability />
           </aside>
@@ -336,14 +336,14 @@ function ViewerPage({
             onClick={() => step(1)}
             onMouseEnter={playHoverSound}
             aria-label={`View next item: ${next.name}`}
-            className="group flex items-center gap-4 self-stretch rounded-2xl border border-white/10 bg-white/[0.03] p-2 pr-4 text-left transition-colors hover:border-[#E50914]/60 md:self-auto"
+            className="group flex items-center gap-4 self-stretch rounded-2xl border border-white/10 bg-white/[0.03] p-2 pr-4 text-left transition-colors hover:border-[#E1000F]/60 md:self-auto"
           >
-            <span className="relative h-12 w-16 overflow-hidden rounded-xl bg-[radial-gradient(circle,rgba(229,9,20,0.113),transparent_70%)]">
+            <span className="relative h-12 w-16 overflow-hidden rounded-xl bg-[radial-gradient(circle,rgba(225,0,15,0.113),transparent_70%)]">
               <Image src={next.image} alt="" fill sizes="64px" className="object-contain p-1" />
             </span>
             <span className="flex-1">
               <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-white/50">Next in the rack</span>
-              <span className="block font-display text-xl tracking-wide">{next.name}</span>
+              <span className="block font-display text-xl">{next.name}</span>
             </span>
             <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
           </button>
@@ -354,10 +354,7 @@ function ViewerPage({
       <section ref={kitRef} className="scroll-mt-4 px-5 pb-16 pt-14 md:px-14 md:pb-24 md:pt-20">
         <div className="mb-8 flex flex-col gap-5 md:mb-10 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E50914] md:text-xs">
-              04 / Cinema gear / {label}
-            </p>
-            <h2 className="mt-2 font-display text-[clamp(3rem,7vw,6rem)] uppercase leading-[0.9] tracking-wide">
+            <h2 className="font-display text-[clamp(2.55rem,5.95vw,5.1rem)] leading-[0.9]">
               Choose your kit.
             </h2>
             <p className="mt-2 max-w-xl text-sm font-light text-neutral-400 md:text-base">
@@ -368,7 +365,7 @@ function ViewerPage({
             type="button"
             onClick={() => ask(null)}
             onMouseEnter={playHoverSound}
-            className="flex items-center gap-2 self-start font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80 transition-colors hover:text-[#E50914] md:self-auto"
+            className="flex items-center gap-2 self-start font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80 transition-colors hover:text-[#E1000F] md:self-auto"
           >
             Need a complete package? <ArrowUpRight size={14} />
           </button>
@@ -396,8 +393,8 @@ function ViewerPage({
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">
             Onset Production studio
           </p>
-          <h2 className="mt-2 font-display text-[clamp(2.4rem,4.5vw,4rem)] uppercase leading-[0.95] tracking-wide">
-            From the first setup to the <span className="text-[#E50914]">final frame.</span>
+          <h2 className="mt-2 font-display text-[clamp(2.04rem,3.82vw,3.4rem)] leading-[0.95]">
+            From the first setup to the <span className="text-[#E1000F]">final frame.</span>
           </h2>
         </div>
         <p className="text-sm font-light leading-relaxed text-neutral-400 md:text-base">
@@ -407,7 +404,7 @@ function ViewerPage({
           type="button"
           onClick={() => jumpTo("contact")}
           onMouseEnter={playHoverSound}
-          className="flex items-center justify-center gap-2 self-start rounded-full border border-white/25 px-6 py-3.5 text-sm font-semibold transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A] md:self-auto"
+          className="flex items-center justify-center gap-2 self-start rounded-full border border-white/25 px-6 py-3.5 text-sm font-semibold transition-colors hover:border-[#EDE6DA] hover:bg-[#EDE6DA] hover:text-[#0B0A0A] md:self-auto"
         >
           Talk to the studio <ArrowUpRight size={16} />
         </button>
@@ -468,9 +465,9 @@ function KitCard({
       viewport={{ root, once: true, amount: 0.25 }}
       transition={{ duration: 0.6, delay: i * 0.08, ease: EASE }}
       whileHover={{ y: -6 }}
-      className="group flex flex-col rounded-[22px] border border-white/10 bg-[#0C0C0C] p-2.5 text-left transition-colors hover:border-[#E50914]/50"
+      className="group flex flex-col rounded-[22px] border border-white/10 bg-[#0C0C0C] p-2.5 text-left transition-colors hover:border-[#E1000F]/50"
     >
-      <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_50%_55%,rgba(229,9,20,0.09),transparent_65%),linear-gradient(180deg,#141011,#131115)]">
+      <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_50%_55%,rgba(225,0,15,0.09),transparent_65%),linear-gradient(180deg,#141011,#131115)]">
         <Image
           src={gear.image}
           alt=""
@@ -481,12 +478,12 @@ function KitCard({
       </span>
       <span className="flex items-center justify-between px-2 pt-4 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">
         {pad(i + 1)} / {gear.shortSpec}
-        <ArrowUpRight size={14} className="text-[#E50914] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+        <ArrowUpRight size={14} className="text-[#E1000F] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
       </span>
-      <span className="px-2 pt-1 font-display text-3xl uppercase tracking-wide">{gear.name}</span>
+      <span className="px-2 pt-1 font-display text-3xl">{gear.name}</span>
       <span className="mx-2 mb-1 mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-neutral-500">
         {gear.family}
-        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E50914]">Enquire</span>
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E1000F]">Enquire</span>
       </span>
     </motion.button>
   );
@@ -536,14 +533,14 @@ function DetailBox({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A]"
+          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 transition-colors hover:border-[#EDE6DA] hover:bg-[#EDE6DA] hover:text-[#0B0A0A]"
         >
           <X size={16} />
         </button>
 
         <div className="grid gap-5 md:grid-cols-[1.05fr_1fr] md:gap-8">
           {/* Art */}
-          <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-[radial-gradient(ellipse_at_50%_55%,rgba(229,9,20,0.113),transparent_65%),linear-gradient(180deg,#161012,#131115)]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-[radial-gradient(ellipse_at_50%_55%,rgba(225,0,15,0.113),transparent_65%),linear-gradient(180deg,#161012,#131115)]">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={gear.id}
@@ -571,17 +568,17 @@ function DetailBox({
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.3 }}
               >
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E50914]">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E1000F]">
                   {pad(index + 1)} / Onset rentals
                 </p>
-                <h3 className="mt-2 font-display text-5xl uppercase leading-[0.9] tracking-wide md:text-6xl">{gear.name}</h3>
+                <h3 className="mt-2 font-display text-[2.6rem] leading-[0.9] md:text-5xl">{gear.name}</h3>
                 <p className="mt-3 text-sm font-light leading-relaxed text-neutral-400">{gear.description}</p>
               </motion.div>
             </AnimatePresence>
 
             <div className="mt-6 flex items-center justify-between border-y border-white/10 py-4">
               <span className="text-sm text-neutral-400">Rental rate</span>
-              <span className="font-display text-3xl tracking-wide">On request</span>
+              <span className="font-display text-3xl">On request</span>
             </div>
             <p className="mt-3 text-xs text-neutral-500">Dates and rates confirmed by enquiry.</p>
 
@@ -595,7 +592,7 @@ function DetailBox({
                 aria-label="Previous equipment"
                 onClick={() => onIndexChange(index - 1)}
                 onMouseEnter={playHoverSound}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E50914] transition-colors hover:bg-red-700"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E1000F] transition-colors hover:bg-red-700"
               >
                 <ArrowLeft size={17} />
               </button>
@@ -604,13 +601,13 @@ function DetailBox({
                 aria-label="Next equipment"
                 onClick={() => onIndexChange(index + 1)}
                 onMouseEnter={playHoverSound}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E50914] transition-colors hover:bg-red-700"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E1000F] transition-colors hover:bg-red-700"
               >
                 <ArrowRight size={17} />
               </button>
               <RentButton
                 gear={gear}
-                className="flex flex-1 items-center justify-between rounded-full bg-[#F8F3F3] px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-white"
+                className="flex flex-1 items-center justify-between rounded-full bg-[#EDE6DA] px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-white"
               />
             </div>
 
@@ -618,7 +615,7 @@ function DetailBox({
               type="button"
               onClick={() => onEnquire(gear)}
               onMouseEnter={playHoverSound}
-              className="mt-3 flex items-center justify-center gap-2 self-start py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70 transition-colors hover:text-[#E50914]"
+              className="mt-3 flex items-center justify-center gap-2 self-start py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70 transition-colors hover:text-[#E1000F]"
             >
               <Phone size={14} /> Directly enquire
             </button>
@@ -679,7 +676,7 @@ function GearStage({
         <motion.span
           key={gear.id}
           aria-hidden
-          className="pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[clamp(10rem,26vw,24rem)] leading-none text-transparent"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center font-display text-[clamp(8.5rem,22.1vw,20.4rem)] leading-none text-transparent"
           style={{ WebkitTextStroke: "1px rgba(255,255,255,0.07)" }}
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -691,7 +688,7 @@ function GearStage({
       </AnimatePresence>
 
       {/* Soft red rim light + floor shadow */}
-      <div className="pointer-events-none absolute inset-[12%] rounded-full bg-[radial-gradient(circle,rgba(229,9,20,0.099),transparent_65%)]" />
+      <div className="pointer-events-none absolute inset-[12%] rounded-full bg-[radial-gradient(circle,rgba(225,0,15,0.099),transparent_65%)]" />
       <div className="pointer-events-none absolute bottom-[7%] left-1/2 h-[9%] w-[58%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(ellipse,rgba(0,0,0,0.85),transparent_70%)]" />
 
       {/* Tilt layer (mouse) */}
@@ -766,7 +763,7 @@ function NumberPicker({
           className={`h-11 w-11 rounded-full border font-mono text-xs font-semibold transition-all duration-300 ${
             i === active
               ? "border-white bg-white text-black shadow-[0_0_24px_rgba(255,255,255,0.25)]"
-              : "border-white/20 text-white/70 hover:border-[#E50914] hover:text-white"
+              : "border-white/20 text-white/70 hover:border-[#E1000F] hover:text-white"
           }`}
         >
           {pad(i + 1)}
@@ -780,8 +777,8 @@ function Availability() {
   return (
     <p className="mt-3 flex items-center gap-2 text-xs text-neutral-500">
       <span className="relative flex h-2 w-2">
-        <span className="absolute inset-0 animate-ping rounded-full bg-[#E50914]/60" />
-        <span className="relative h-2 w-2 rounded-full bg-[#E50914]" />
+        <span className="absolute inset-0 animate-ping rounded-full bg-[#E1000F]/60" />
+        <span className="relative h-2 w-2 rounded-full bg-[#E1000F]" />
       </span>
       Availability confirmed by enquiry
     </p>
@@ -807,7 +804,7 @@ function ArrowButton({
       aria-label={label}
       onClick={onClick}
       onMouseEnter={playHoverSound}
-      className={`flex items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-[#F8F3F3] hover:bg-[#F8F3F3] hover:text-[#09080A] ${
+      className={`flex items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-[#EDE6DA] hover:bg-[#EDE6DA] hover:text-[#0B0A0A] ${
         small ? "h-11 w-11" : "h-12 w-12"
       }`}
     >

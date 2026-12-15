@@ -579,7 +579,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div ref={glowRef} className="absolute inset-0">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_54%_50%,rgba(255,255,255,0.14)_0%,rgba(11,11,12,0)_45%)]" />
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_54%_50%,rgba(229,9,20,0.072)_0%,rgba(229,9,20,0.018)_30%,transparent_60%)]" />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_54%_50%,rgba(225,0,15,0.072)_0%,rgba(225,0,15,0.018)_30%,transparent_60%)]" />
               <div className="absolute left-[54%] top-1/2">
                 <div className="orbit-rays absolute size-[170vmax] -translate-x-1/2 -translate-y-1/2 rounded-full" />
                 {[30, 58, 92, 136, 190].map((s) => (
@@ -628,13 +628,13 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
                         tabIndex={k >= count ? -1 : undefined}
                         aria-label={`Open ${item.client ?? item.title}`}
                         draggable={false}
-                        className="group block h-full w-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]"
+                        className="group block h-full w-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#E1000F]"
                       >
                         <CaseCard item={item} index={k % count} sizes="(min-width:768px) 460px, 300px" />
 
                         {/* hover: "● Title  View" */}
                         <span className="pointer-events-none absolute left-1/2 top-[60%] flex -translate-x-1/2 items-center gap-[0.45em] whitespace-nowrap rounded-full bg-white/90 py-[0.35em] pl-[0.55em] pr-[0.75em] text-[0.62em] font-semibold text-black opacity-0 shadow-lg transition-opacity duration-200 [@media(hover:hover)]:group-hover:opacity-100">
-                          <span className="size-[0.7em] rounded-full bg-[#E50914]" />
+                          <span className="size-[0.7em] rounded-full bg-[#E1000F]" />
                           {item.client ?? item.title}
                           <span className="font-normal text-black/50">View</span>
                         </span>
@@ -665,7 +665,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
           {/* HUD: top-left brand */}
           <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 px-4 pt-5 sm:gap-4 sm:px-8 sm:pt-6">
             <Link href="/" className="pointer-events-auto block min-w-0 leading-none">
-              <span className="block truncate font-display text-lg uppercase tracking-wide text-white sm:text-[1.7rem]">
+              <span className="block truncate font-display text-lg text-white sm:text-[1.44rem]">
                 Onset Production<sup className="ml-0.5 align-super text-[0.45em]">®</sup>
               </span>
               <span className="mt-1 block truncate text-[11px] text-neutral-400 sm:text-xs">Film production &amp; cinema gear rental</span>
@@ -691,7 +691,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
               </button>
               <Link
                 href="/#contact"
-                className="shrink-0 rounded-full bg-[#F8F3F3] px-2.5 py-1.5 text-[13px] font-medium text-black transition hover:bg-white sm:px-4 sm:text-sm"
+                className="shrink-0 rounded-full bg-[#EDE6DA] px-2.5 py-1.5 text-[13px] font-medium text-black transition hover:bg-white sm:px-4 sm:text-sm"
               >
                 Contact
               </Link>
@@ -710,8 +710,8 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
               <span className="uppercase tracking-[0.15em]">{category.title}</span>
             </p>
             <div key={active} className="orbit-title-in">
-              <h1 className="mt-1.5 flex items-center gap-3 font-display text-5xl uppercase leading-none tracking-tight text-white md:text-7xl">
-                <span className="size-[0.22em] shrink-0 rounded-full bg-[#E50914]" />
+              <h1 className="mt-1.5 flex items-center gap-3 font-display text-[2.6rem] leading-none text-white md:text-6xl">
+                <span className="size-[0.22em] shrink-0 rounded-full bg-[#E1000F]" />
                 <span className="line-clamp-2 break-words">{bigTitle}</span>
               </h1>
               <p className="mt-2 truncate text-sm">
@@ -728,7 +728,7 @@ export default function OrbitGallery({ category }: { category: WorkCategory }) {
                 {Array.from({ length: TICKS }, (_, i) => (
                   <span key={i} className={`w-px bg-white/25 ${i % 5 === 0 ? "h-3" : "h-2"}`} />
                 ))}
-                <span ref={markerRef} className="absolute bottom-0 h-5 w-[2px] -translate-x-1/2 rounded-full bg-[#E50914]" />
+                <span ref={markerRef} className="absolute bottom-0 h-5 w-[2px] -translate-x-1/2 rounded-full bg-[#E1000F]" />
               </div>
               <div className="mt-1.5 h-px w-full bg-white/10" />
             </div>
@@ -827,7 +827,7 @@ function IndexOverlay({
                 <button type="button" onClick={() => onPick(i)} className="group block w-full text-left">
                   <span
                     className={`relative block aspect-[4/3] overflow-hidden rounded-2xl border bg-[#151517] ${
-                      i === active ? "border-[#E50914]" : "border-white/15"
+                      i === active ? "border-[#E1000F]" : "border-white/15"
                     }`}
                   >
                     {it.posterSrc ? (
@@ -838,7 +838,7 @@ function IndexOverlay({
                   </span>
                   <span className="mt-2 flex items-baseline gap-2">
                     <span className="font-mono text-[11px] text-neutral-500">{pad(i + 1)}</span>
-                    <span className="truncate font-display text-xl uppercase tracking-wide">{it.client ?? it.title}</span>
+                    <span className="truncate font-display text-xl">{it.client ?? it.title}</span>
                   </span>
                   <span className="block truncate text-xs text-neutral-400">{it.headline ?? it.subtitle}</span>
                 </button>
