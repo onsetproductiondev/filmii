@@ -379,10 +379,9 @@ function DeckCard({
 
         {/* Text */}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent p-5 pt-24">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E1000F]">
-            {String(i + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-            <span className="text-white/40"> · {count > 0 ? `${count} available` : "On request"}</span>
-          </p>
+          <span className="inline-block rounded-full bg-black px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-white">
+            {count > 0 ? `${count} available` : "On request"}
+          </span>
           <h3 className="mt-1 font-display text-[clamp(2.21rem,11.05vw,3.06rem)] leading-[0.9] text-white">
             {card.name}
           </h3>

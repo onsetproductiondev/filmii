@@ -232,7 +232,7 @@ export default function WorkTimeline() {
       const swell = 0.2 * ramp * Math.exp(-Math.pow((along - 0.45) / 0.45, 2));
       const scale = base + swell;
       // desktop: far cards fade softly.
-      // small screens: neighbours are dimmed so they don't fight the header/controls, the rest vanish
+      // small screens: neighbours are dimmed so they don't fight the header, the rest vanish
       const fade = g.wide
         ? 1 - 0.7 * smooth((cards - 1.6) / 2)
         : cards <= 1
@@ -499,21 +499,6 @@ export default function WorkTimeline() {
 
   const activeCategory = CATEGORIES[active];
 
-  const controls = (
-    <div className="flex items-center gap-3">
-      <div className="flex items-center gap-1.5" aria-hidden="true">
-        {CATEGORIES.map((c, i) => (
-          <span
-            key={c.slug}
-            className={`h-1 rounded-full transition-all duration-300 ${
-              i === active ? "w-7 bg-[#E1000F]" : "w-3 bg-white/20"
-            }`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-
   return (
     <section
       ref={sectionRef}
@@ -620,7 +605,7 @@ export default function WorkTimeline() {
           className="pointer-events-none absolute inset-x-0 bottom-0 z-[150] h-[18%] bg-gradient-to-t from-[#0B0A0A] via-[#0B0A0A]/80 to-transparent lg:hidden"
         />
 
-        {/* header: title + big step counter */}
+        {/* header: title */}
         <div className="pointer-events-none absolute inset-x-5 top-20 z-[200] sm:inset-x-8 lg:inset-x-auto lg:left-10 lg:top-1/2 lg:w-[min(34vw,460px)] lg:-translate-y-1/2 xl:left-14">
           <h2 className="font-display text-[1.36rem] leading-[0.95] text-white sm:text-4xl lg:text-[2.6rem]">
             Our work,
@@ -628,22 +613,10 @@ export default function WorkTimeline() {
             <span className="serif-em">frame</span> by frame
           </h2>
 
-          <div className="mt-3 flex items-end gap-3 lg:mt-8 lg:block">
-            <div className="font-serif italic font-normal tracking-[-0.01em] text-[3.2rem] leading-none text-white lg:text-[9rem]" aria-live="polite">
-              {pad(active + 1)}
-            </div>
-            <div className="pb-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-neutral-400 lg:mt-1 lg:pb-0 lg:text-xs">
-              / {pad(N)} · {activeCategory.title}
-            </div>
-          </div>
-
-          <div className="mt-6 hidden lg:block">{controls}</div>
-        </div>
-
-        {/* controls on small screens */}
-        <div className="absolute inset-x-5 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-[200] flex items-center justify-between sm:inset-x-8 lg:hidden">
-          {controls}
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-500">Scroll ↓</span>
+          {/* screen readers still hear which category is in the centre */}
+          <p className="sr-only" aria-live="polite">
+            {activeCategory.title}
+          </p>
         </div>
 
         {/* keyboard / screen-reader access: the wheel itself is decorative */}
