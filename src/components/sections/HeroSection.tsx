@@ -8,17 +8,22 @@
  *     caption). They follow the mouse a little and swing.
  *     Noise background that drifts with scroll.
  *  2. ONE scroll (even a tiny one) plays the whole reveal on its
- *     own: the cards fly off, the headline fades and the video
- *     opens from the centre to FULL SCREEN (time-based, not
- *     tied to how far you scrolled). Scroll back to the very
- *     top and it plays in reverse.
+ *     own (time-based, not tied to how far you scrolled):
+ *       - the strap of the "breaking" card SNAPS, the card jolts,
+ *         tumbles round to HORIZONTAL and falls with gravity to the
+ *         bottom of the hero, lands with a bounce + red impact glow
+ *         (the other cards fly off, the headline fades)
+ *       - the showreel then grows out of the landed card to FULL SCREEN.
+ *     Scroll back to the very top and it plays in reverse: the
+ *     video shrinks back into the card on the floor, the card is
+ *     lifted back up, swings onto its hook and the strap re-joins.
  *  3. Full screen: the caption rises, then highlights letter by
  *     letter as you keep scrolling: "From SHOOT, to GRADE, to SCREEN."
  *  4. Only after the line is fully highlighted does the page
  *     carry on scrolling (the section unpins).
  *
  * SOUND / PLAYBACK (same rules as before)
- *  - Card (preview): plays muted.
+ *  - Hero at rest: paused. During the reveal: plays muted.
  *  - Near full screen: sound turns on (if the browser allows it;
  *    otherwise the first click / tap / key press turns it on).
  *  - Scroll past the section: video + sound stop.
@@ -26,7 +31,14 @@
  *  - Tap / click the video: sound on if muted, else pause / play.
  *
  * CARDS: edit HERO_CARDS below (photo, title, label, position).
- *        The two small blurred cards are hidden on phones.
+ *        The two small faded cards are hidden on phones.
+ *        `breaks: true` marks the card that snaps into the video.
+ *
+ * PERFORMANCE: every reveal movement is a CSS transition / keyframe
+ * animation (transform + opacity, plus one clip-path on the video
+ * window), so the browser runs it smoothly: no blur filters and
+ * no per-frame JavaScript.
+ * The video stays paused (poster only) until the reveal starts.
  * ============================================================= */
 
 import {
@@ -44,7 +56,7 @@ import {
 import Image from "next/image";
 import { ArrowDown, ArrowUpRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { forwardRef, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 /* ---------- Content (edit freely) ---------- */
 
@@ -68,15 +80,17 @@ type HeroCard = {
   tilt: number; // resting rotation (deg)
   depth: number; // how far it follows the mouse (px)
   opacity?: number;
-  blur?: number; // px, for the small "far away" cards
   z: number;
-  /* where it flies on the first scroll */
+  /* where it flies on the first scroll (ignored for the breaking card) */
   scatter: { x: string; y: string; rotate: number };
+  /* true = this is the card that snaps and turns into the video.
+     Its photo is replaced by the showreel poster so the hand-off is seamless. */
+  breaks?: boolean;
 };
 
 const HERO_CARDS: HeroCard[] = [
   {
-    title: "On the set", label: "DIRECTION / 01", src: PHOTOS.slate,
+    title: "On the set", label: "SHOWREEL / 01", src: PHOTOS.slate, breaks: true,
     left: "9%", top: "37%", width: "clamp(140px, 9.9vw, 230px)",
     mobile: { left: "13%", top: "21%", width: "92px" },
     tilt: -12, depth: 22, z: 5, scatter: { x: "-125vw", y: "-35vh", rotate: -65 },
@@ -97,13 +111,13 @@ const HERO_CARDS: HeroCard[] = [
     title: "Behind the vision", label: "ONSET / PRODUCTION", src: PHOTOS.slate,
     left: "31%", top: "15%", width: "clamp(70px, 5.2vw, 125px)",
     mobile: null,
-    tilt: -8, depth: 8, opacity: 0.5, blur: 1.5, z: 2, scatter: { x: "-60vw", y: "-100vh", rotate: -50 },
+    tilt: -8, depth: 8, opacity: 0.45, z: 2, scatter: { x: "-60vw", y: "-100vh", rotate: -50 },
   },
   {
     title: "A different perspective", label: "ARTISTS & BRANDS", src: PHOTOS.location,
     left: "69%", top: "14%", width: "clamp(70px, 5.1vw, 125px)",
     mobile: null,
-    tilt: 9, depth: -9, opacity: 0.38, blur: 2, z: 2, scatter: { x: "60vw", y: "-100vh", rotate: 60 },
+    tilt: 9, depth: -9, opacity: 0.35, z: 2, scatter: { x: "60vw", y: "-100vh", rotate: 60 },
   },
   {
     title: "The tools. The craft.", label: "CINEMA GEAR / 04", src: PHOTOS.edit,
@@ -130,23 +144,57 @@ const STEPS = [
 
 /* ---------- Scroll timeline (0 → 1 across the pinned section) ---------- */
 
-// The reveal itself is time-based (one scroll = full screen), see REVEAL_IN / REVEAL_OUT.
+// The reveal itself is time-based (one scroll = full screen), see the choreography below.
 const HIGHLIGHT: [number, number] = [0.06, 0.84]; // caption lights up letter by letter
 // 0.84 → 1: short hold on the complete line, then the page scrolls on
 const STOP_AT = 0.999; // video + sound stop once the section has scrolled away
 
-// How long the reveal takes (seconds)
-const REVEAL_IN = 1.5;
-const REVEAL_OUT = 1.0;
+// ---- Reveal choreography (seconds) ----
+// Forward:  0.00  strap snaps, card jolts up
+//           0.10  card tumbles to horizontal and falls (gravity)       } FALL
+//           0.76  lands on the floor, bounces, settles + impact glow   }
+//           0.92  video grows out of the landed card to full screen (GROW_IN)
+// Reverse:  video shrinks back into the card on the floor (GROW_OUT),
+//           then the card is lifted, swings back onto its hook (REHANG)
+const FALL = 1.05;
+const LAND_AT = FALL * 0.72; // when it hits the floor (matches the keyframes)
+const GROW_DELAY = 0.92;
+const GROW_IN = 1.25;
+const GROW_OUT = 0.9;
+const REHANG = 1.15;
+const REVEAL_IN = GROW_DELAY + GROW_IN; // total forward time
 const REVEAL_EASE: [number, number, number, number] = [0.76, 0, 0.18, 1];
+const REVEAL_CSS_EASE = "cubic-bezier(0.76, 0, 0.18, 1)";
+// Overshoot (used when the strap re-joins)
+const REHANG_EASE = "cubic-bezier(0.34, 1.56, 0.64, 1)";
+// Where the card lands: this far above the bottom edge (fraction of screen height),
+// and pulled this much of the way towards the centre horizontally
+const LANDING = { bottom: 0.07, toCentre: 0.35 };
 
-// The video opens from a small window in the centre of the screen
-const REVEAL = {
-  widthDesktop: 0.16, // 16% of screen width
-  widthMobile: 0.42,
-  height: 0.14, // 14% of screen height
-  radius: 14, // px, at the start
-};
+// Keyframes for the fall / re-hang / impact (each step has its own easing).
+// --fx / --fy / --fr = landing offset and angle, set per screen size.
+const HERO_KEYFRAMES = `
+@keyframes onset-swing{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+@keyframes onset-fall{
+  0%{transform:translate3d(0,0,0) rotate(0deg);animation-timing-function:cubic-bezier(.2,.8,.4,1)}
+  10%{transform:translate3d(0,-1.6vh,0) rotate(-7deg);animation-timing-function:cubic-bezier(.55,0,1,.45)}
+  72%{transform:translate3d(var(--fx),var(--fy),0) rotate(var(--fr));animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+  84%{transform:translate3d(var(--fx),calc(var(--fy) - 2.4vh),0) rotate(calc(var(--fr) - 5deg));animation-timing-function:cubic-bezier(.6,0,.8,.5)}
+  93%{transform:translate3d(var(--fx),calc(var(--fy) - 0.5vh),0) rotate(calc(var(--fr) + 1.5deg));animation-timing-function:ease-in}
+  100%{transform:translate3d(var(--fx),var(--fy),0) rotate(var(--fr))}
+}
+@keyframes onset-rehang{
+  0%{transform:translate3d(var(--fx),var(--fy),0) rotate(var(--fr));animation-timing-function:cubic-bezier(.5,0,.2,1)}
+  55%{transform:translate3d(0,-2.5vh,0) rotate(-9deg);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  75%{transform:translate3d(0,.6vh,0) rotate(5deg);animation-timing-function:ease-in-out}
+  90%{transform:translate3d(0,0,0) rotate(-2deg);animation-timing-function:ease-in-out}
+  100%{transform:translate3d(0,0,0) rotate(0deg)}
+}
+@keyframes onset-impact{
+  0%{transform:translate(-50%,-50%) scale(.25,.25);opacity:0}
+  20%{opacity:1}
+  100%{transform:translate(-50%,-50%) scale(1.9,1);opacity:0}
+}`;
 
 // The reveal starts after this much scroll progress (a single wheel tick / swipe),
 // and plays back in reverse only when you return below BACK_AT (the very top)
@@ -163,12 +211,42 @@ const GLOW_SPEED = 0.22;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const progressIn = (p: number, [a, b]: [number, number]) => clamp01((p - a) / (b - a));
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const FULL_CLIP = "inset(0px 0px 0px 0px round 0px)";
+
+/* The full-screen video layer, cropped to the landed card's shape (flat = landscape)
+   and scaled / moved onto it. Works for any screen shape (phones use the 9:16 video). */
+function videoInCard(W: number, H: number, cx: number, cy: number, cardW: number, cardH: number) {
+  const A = cardW / cardH; // landed card aspect (wider than tall)
+  let s: number;
+  let insetX = 0;
+  let insetY = 0;
+  if (W / H > A) {
+    s = cardH / H; // crop the sides
+    insetX = (W - H * A) / 2;
+  } else {
+    s = cardW / W; // crop top + bottom
+    insetY = (H - W / A) / 2;
+  }
+  const radius = (Math.min(cardW, cardH) * 0.058) / s; // the pass's rounded corners
+  return {
+    video: `translate3d(${cx - W / 2}px,${cy - H / 2}px,0) rotate(0deg) scale(${s})`,
+    clip: `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px round ${radius}px)`,
+  };
+}
+
+interface CardBox {
+  x: number; // centre of the card, px from the hero's left
+  y: number; // px from the hero's top
+  w: number; // card width (upright)
+  h: number; // card height (upright)
+}
 
 interface Layout {
   W: number;
   H: number;
+  card: CardBox | null; // the breaking card (measured at rest)
   mobile: boolean; // narrow screen (< 768px)
   portrait: boolean; // taller than wide → use the 9:16 video
   ctaBottom: number; // bottom edge of the "Start a project" button (px from top)
@@ -215,7 +293,8 @@ export default function HeroSection({
   const userMutedRef = useRef(false);
   const flashIdRef = useRef(0);
 
-  const layout = useMotionValue<Layout>({ W: 1, H: 1, mobile: false, portrait: false, ctaBottom: 0 });
+  const breakCardRef = useRef<HTMLDivElement>(null);
+  const layout = useMotionValue<Layout>({ W: 1, H: 1, card: null, mobile: false, portrait: false, ctaBottom: 0 });
 
   // Progress through the pinned section
   const { scrollYProgress: p } = useScroll({
@@ -236,10 +315,28 @@ export default function HeroSection({
       // offsetTop ignores transforms, so the entrance animation doesn't affect this
       const content = contentRef.current;
       const ctaBottom = content ? content.offsetTop + content.offsetHeight : 0;
-      const next = { W, H, mobile: W < 768, portrait: W / H < 1, ctaBottom };
+      // Breaking card: its position box is never transformed by the animations,
+      // so this is always its resting place
+      let card: CardBox | null = null;
+      const cardEl = breakCardRef.current;
+      if (cardEl && cardEl.offsetWidth > 0) {
+        const s = sticky.getBoundingClientRect();
+        const r = cardEl.getBoundingClientRect();
+        card = { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, w: r.width, h: r.height };
+      }
+      const next = { W, H, card, mobile: W < 768, portrait: W / H < 1, ctaBottom };
       layout.set(next);
       setLayoutState((prev) =>
-        prev && prev.mobile === next.mobile && prev.portrait === next.portrait ? prev : next,
+        prev &&
+        prev.mobile === next.mobile &&
+        prev.portrait === next.portrait &&
+        prev.W === W &&
+        prev.H === H &&
+        prev.card?.x === card?.x &&
+        prev.card?.y === card?.y &&
+        prev.card?.w === card?.w
+          ? prev
+          : next,
       );
     };
 
@@ -264,13 +361,8 @@ export default function HeroSection({
    * Animated over time once `revealed` flips (see the effect below),
    * so one scroll is enough, however slow or small.
    * --------------------------------------------------------- */
+  // A plain number (no styles read it): only used to know when we're "full screen"
   const revealT = useMotionValue(0);
-  const exitT = revealT;
-
-  const headlineY = useTransform(() => -exitT.get() * layout.get().H * 0.12);
-  const headlineOpacity = useTransform(() => 1 - clamp01(exitT.get() * 2.4));
-  const headlineScale = useTransform(() => lerp(1, 0.96, exitT.get()));
-  const headlineBlur = useTransform(() => `blur(${clamp01(exitT.get() * 2.4) * 10}px)`);
 
   /* ---------------------------------------------------------
    * CARDS: mouse parallax (desktop) + scatter on the first scroll
@@ -281,6 +373,8 @@ export default function HeroSection({
   const smoothX = useSpring(mouseX, { stiffness: 50, damping: 18, mass: 0.8 });
   const smoothY = useSpring(mouseY, { stiffness: 50, damping: 18, mass: 0.8 });
   const [scattered, setScattered] = useState(false); // true = revealed (cards gone, video open)
+  const scatteredRef = useRef(false);
+  const [everRevealed, setEverRevealed] = useState(false); // has the card fallen at least once?
 
   const moveCards = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse" || reduceMotion || scattered) return;
@@ -302,38 +396,6 @@ export default function HeroSection({
     window.scrollTo({ top: top + travel * (REVEAL_AT + 0.01), behavior: "smooth" });
   };
 
-  /* ---------------------------------------------------------
-   * THE VIDEO CARD → FULL SCREEN (clip-path, GPU friendly)
-   * --------------------------------------------------------- */
-  const growT = revealT;
-
-  const clipPath = useTransform(() => {
-    const L = layout.get();
-    const t = growT.get();
-
-    const w0 = L.W * (L.mobile ? REVEAL.widthMobile : REVEAL.widthDesktop);
-    const h0 = L.H * REVEAL.height;
-
-    const w = lerp(w0, L.W, t);
-    const h = lerp(h0, L.H, t);
-
-    const side = (L.W - w) / 2;
-    const vert = (L.H - h) / 2;
-    const radius = lerp(REVEAL.radius, 0, t);
-
-    return `inset(${vert}px ${side}px ${vert}px ${side}px round ${radius}px)`;
-  });
-
-  // Invisible at rest, fades in as soon as it starts to open
-  const videoOpacity = useTransform(() => clamp01(growT.get() * 8));
-
-  // Slight zoom-out inside the card while it grows
-  const videoScale = useTransform(() => lerp(1.2, 1, growT.get()));
-
-  // Caption + controls come in during the last 30% of the reveal
-  const captionT = useTransform(() => easeInOut(clamp01((revealT.get() - 0.7) / 0.3)));
-  const captionY_pct = useTransform(captionT, (v) => `${(1 - v) * 100}%`);
-  const overlayOpacity = captionT;
   const highlight = useTransform(() => progressIn(p.get(), HIGHLIGHT)); // 0 → 1
   const highlightWidth = useTransform(highlight, (v) => `${v * 100}%`);
 
@@ -387,7 +449,13 @@ export default function HeroSection({
     }
 
     setSoundBlocked(false);
-    playVideo(false); // card plays silently
+    // Hero at rest: keep the video paused (poster only) so it doesn't eat the GPU.
+    // It starts (muted) the moment the reveal begins.
+    if (!scatteredRef.current) {
+      videoRef.current?.pause();
+      return;
+    }
+    playVideo(false);
   };
 
   /* Which state are we in? Reads both the scroll and the reveal. */
@@ -416,15 +484,26 @@ export default function HeroSection({
 
   useMotionValueEvent(p, "change", (prog) => {
     // One scroll opens everything; it only closes again at the very top
-    setScattered((prev) => (prev ? prog > BACK_AT : prog >= REVEAL_AT));
+    const was = scatteredRef.current;
+    const next = was ? prog > BACK_AT : prog >= REVEAL_AT;
+    if (next !== was) {
+      scatteredRef.current = next;
+      setScattered(next);
+      if (next) {
+        setEverRevealed(true);
+        resetCards(); // card falls from a clean, centred pose
+      }
+      syncPlayback();
+    }
     updateZones();
   });
   useMotionValueEvent(revealT, "change", updateZones);
 
   // Play the reveal forwards / backwards when the state flips
   useEffect(() => {
+    // revealT only tracks *progress* (for sound / navbar / controls); styles use CSS transitions
     const controls = animate(revealT, scattered ? 1 : 0, {
-      duration: reduceMotion ? 0 : scattered ? REVEAL_IN : REVEAL_OUT,
+      duration: reduceMotion ? 0 : scattered ? REVEAL_IN : GROW_OUT,
       ease: REVEAL_EASE,
     });
     return () => controls.stop();
@@ -563,6 +642,51 @@ export default function HeroSection({
     transition: { duration: 1.1, ease: EASE_OUT, delay },
   });
 
+  /* ---- Where the breaking card lands (lying flat), and the matching video pose ----
+     The video layer is full-screen, scaled / moved to sit exactly on the landed card. */
+  const breakCard = HERO_CARDS.find((c) => c.breaks);
+  const L = layoutState;
+  const landing = (() => {
+    if (!L || !L.card || !breakCard) return null;
+    const { W, H, card } = L;
+    // lying horizontal: on screen it is card.h wide and card.w tall
+    const x = card.x + (W / 2 - card.x) * LANDING.toCentre;
+    const y = H - H * LANDING.bottom - card.w / 2;
+    return {
+      fx: x - card.x, // offset from where it hangs
+      fy: y - card.y,
+      fr: 90 - breakCard.tilt, // ends exactly horizontal (tilt is added by the inner layer)
+      x,
+      y,
+      floorY: y + card.w / 2, // the "floor" line, for the impact glow
+      width: card.h, // its on-screen width when flat
+      ...videoInCard(W, H, x, y, card.h, card.w),
+    };
+  })();
+  const cardPose = landing?.video ?? "translate3d(0,0,0) rotate(0deg) scale(0.2)";
+  const cardClip = landing?.clip ?? FULL_CLIP;
+  const fullPose = "translate3d(0px,0px,0) rotate(0deg) scale(1)";
+
+  const videoWrapStyle: CSSProperties = scattered
+    ? {
+        transform: fullPose,
+        clipPath: FULL_CLIP,
+        opacity: 1,
+        transition: `transform ${GROW_IN}s ${REVEAL_CSS_EASE} ${GROW_DELAY}s, clip-path ${GROW_IN}s ${REVEAL_CSS_EASE} ${GROW_DELAY}s, opacity 0.22s ease ${GROW_DELAY}s`,
+      }
+    : {
+        transform: cardPose,
+        clipPath: cardClip,
+        opacity: 0,
+        transition: `transform ${GROW_OUT}s ${REVEAL_CSS_EASE}, clip-path ${GROW_OUT}s ${REVEAL_CSS_EASE}, opacity 0.2s ease ${GROW_OUT - 0.08}s`,
+      };
+
+  // Caption shade, hints and sound button fade in near the end of the reveal
+  const overlayStyle: CSSProperties = {
+    opacity: scattered ? 1 : 0,
+    transition: scattered ? `opacity 0.6s ease ${GROW_DELAY + GROW_IN * 0.75}s` : "opacity 0.3s ease",
+  };
+
   /* ---------------------------------------------------------
    * RENDER
    * --------------------------------------------------------- */
@@ -582,11 +706,15 @@ export default function HeroSection({
         {/* ---------- NOISE BACKGROUND (drifts with scroll) ---------- */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#0B0A0A]" aria-hidden>
           {/* Soft red light, like the coloured haze on thinkcompany.com */}
-          <motion.div style={{ y: glowY }} className="absolute inset-x-0 top-0 h-[180%] will-change-transform">
-            <div className="absolute -left-[15%] top-[30%] h-[70vh] w-[70vw] rounded-full bg-[#E1000F]/[0.07] blur-[120px]" />
-            <div className="absolute -right-[10%] top-[5%] h-[55vh] w-[55vw] rounded-full bg-[#5E0006]/[0.18] blur-[120px]" />
-            <div className="absolute left-[25%] top-[85%] h-[60vh] w-[60vw] rounded-full bg-[#E1000F]/[0.05] blur-[140px]" />
-          </motion.div>
+          {/* (soft radial gradients: same look as big blurred blobs, but free to draw) */}
+          <motion.div
+            style={{
+              y: glowY,
+              background:
+                "radial-gradient(40vw 40vh at 20% 30%, rgba(225,0,15,0.10), transparent 70%), radial-gradient(34vw 32vh at 88% 12%, rgba(94,0,6,0.30), transparent 70%), radial-gradient(36vw 34vh at 55% 62%, rgba(225,0,15,0.07), transparent 70%)",
+            }}
+            className="absolute inset-x-0 top-0 h-[180%] will-change-transform"
+          />
           {/* Noise grain on top of the haze (same texture as the rest of the site) */}
           <motion.div
             style={{ y: noiseY, backgroundColor: "transparent" }}
@@ -597,11 +725,33 @@ export default function HeroSection({
         </div>
 
         {/* ---------- HANGING CARDS (behind the headline) ---------- */}
+        <style>{HERO_KEYFRAMES}</style>
+
+        {/* Impact glow where the card hits the floor */}
+        {landing && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute z-[3] block rounded-[50%]"
+            style={{
+              left: landing.x,
+              top: landing.floorY,
+              width: landing.width * 1.6,
+              height: landing.width * 0.32,
+              background: "radial-gradient(closest-side, rgba(225,0,15,0.55), rgba(225,0,15,0.18) 55%, transparent)",
+              opacity: 0,
+              animation: scattered ? `onset-impact 0.9s cubic-bezier(0.2,0.7,0.3,1) ${LAND_AT}s both` : "none",
+            }}
+          />
+        )}
         <div className="pointer-events-none absolute inset-0 z-[4]" aria-hidden>
           {HERO_CARDS.map((card, i) => (
             <LanyardCard
               key={card.title}
+              ref={card.breaks ? breakCardRef : undefined}
               card={card}
+              fall={card.breaks ? landing : null}
+              everRevealed={everRevealed}
+              photo={card.breaks ? (layoutState?.portrait && mobilePosterSrc ? mobilePosterSrc : posterSrc) : card.src}
               index={i}
               ready={ready}
               scattered={scattered}
@@ -613,8 +763,14 @@ export default function HeroSection({
         </div>
 
         {/* ---------- HEADLINE BLOCK (centred) ---------- */}
-        <motion.div
-          style={{ y: headlineY, opacity: headlineOpacity, scale: headlineScale, filter: headlineBlur }}
+        <div
+          style={{
+            opacity: scattered ? 0 : 1,
+            transform: scattered ? "translate3d(0,-8vh,0) scale(0.96)" : "none",
+            transition: scattered
+              ? "opacity 0.5s ease, transform 0.9s cubic-bezier(0.65,0,0.35,1)"
+              : `opacity 0.7s ease ${GROW_OUT * 0.75}s, transform 0.9s cubic-bezier(0.22,1,0.36,1) ${GROW_OUT * 0.65}s`,
+          }}
           className={`absolute inset-0 z-[5] flex flex-col items-center justify-center px-6 pb-[4svh] pt-20 text-center will-change-transform md:pb-[8svh] md:pt-0 ${
             scattered ? "pointer-events-none" : ""
           }`}
@@ -699,11 +855,11 @@ export default function HeroSection({
               ))} */}
             </motion.p>
           </div>
-        </motion.div>
+        </div>
 
         {/* ---------- BOTTOM BAR ---------- */}
-        <motion.div
-          style={{ opacity: headlineOpacity }}
+        <div
+          style={{ opacity: scattered ? 0 : 1, transition: `opacity 0.4s ease ${scattered ? "0s" : `${GROW_OUT + 0.3}s`}` }}
           className={`absolute inset-x-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-[6] flex items-center justify-center font-mono text-[8px] uppercase tracking-[0.16em] text-white/55 md:inset-x-[60px] md:bottom-9 md:text-[10px] md:tracking-[0.2em] ${
             scattered ? "pointer-events-none" : ""
           }`}
@@ -724,17 +880,20 @@ export default function HeroSection({
           {/* <motion.span {...enter(1.1, { y: 12 })} className="hidden md:inline">
             Scroll to enter the showcase.
           </motion.span> */}
-        </motion.div>
+        </div>
 
         {/* ---------- GROWING VIDEO CARD ---------- */}
         <div className="pointer-events-none absolute inset-0 z-10">
-          <motion.div
-            style={{ clipPath, opacity: videoOpacity }}
-            className={`absolute inset-0 overflow-hidden bg-black will-change-[clip-path] ${scattered ? "pointer-events-auto" : ""}`}
+          <div
+            style={videoWrapStyle}
+            className={`absolute inset-0 overflow-hidden bg-black will-change-transform ${scattered ? "pointer-events-auto" : ""}`}
           >
-            <motion.video
+            <video
               ref={videoRef}
-              style={{ scale: videoScale }}
+              style={{
+                transform: scattered ? "scale(1)" : "scale(1.18)",
+                transition: `transform ${scattered ? GROW_IN + 0.5 : GROW_OUT}s cubic-bezier(0.22,1,0.36,1) ${scattered ? GROW_DELAY : 0}s`,
+              }}
               src={src}
               poster={poster}
               muted={muted}
@@ -747,18 +906,26 @@ export default function HeroSection({
               className={`block h-full w-full object-cover will-change-transform ${controlsOn ? "cursor-pointer" : ""}`}
               aria-label="Onset Production showreel"
             />
-          </motion.div>
+          </div>
         </div>
 
         {/* ---------- Shade so the caption reads over the video ---------- */}
-        <motion.div
-          style={{ opacity: overlayOpacity }}
+        <div
+          style={overlayStyle}
           className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/75 via-black/0 to-black/25"
         />
 
         {/* ---------- CAPTION (rises, then highlights with scroll) ---------- */}
         <div className="pointer-events-none absolute inset-x-0 bottom-[calc(2.25rem+env(safe-area-inset-bottom))] z-30 overflow-hidden px-6 md:bottom-12">
-          <motion.div style={{ y: captionY_pct }} className="flex flex-col items-center will-change-transform">
+          <div
+            style={{
+              transform: scattered ? "translate3d(0,0,0)" : "translate3d(0,100%,0)",
+              transition: scattered
+                ? `transform 0.9s cubic-bezier(0.22,1,0.36,1) ${GROW_DELAY + GROW_IN * 0.7}s`
+                : "transform 0.4s ease",
+            }}
+            className="flex flex-col items-center will-change-transform"
+          >
             <p className="mb-3 font-serif text-xs tracking-[0.08em] text-neutral-300 md:mb-4 md:text-base">
               <em className="italic">the</em> ESSENCE <em className="italic">of</em> ONSET
             </p>
@@ -767,17 +934,17 @@ export default function HeroSection({
             <div className="mt-4 h-[2px] w-[min(70vw,520px)] overflow-hidden rounded-full bg-white/15 md:mt-5">
               <motion.div style={{ width: highlightWidth }} className="h-full bg-[#E1000F]" />
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* ---------- TAP HINT (phones / tablets) ---------- */}
-        <motion.p
-          style={{ opacity: overlayOpacity }}
+        <p
+          style={overlayStyle}
           className="pointer-events-none absolute inset-x-0 bottom-[calc(0.6rem+env(safe-area-inset-bottom))] z-30 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-white/50 md:hidden"
           aria-hidden
         >
           {muted ? "Tap video for sound" : playing ? "Tap video to pause" : "Tap video to play"}
-        </motion.p>
+        </p>
 
         {/* ---------- "CLICK FOR SOUND" PROMPT ---------- */}
         <AnimatePresence>
@@ -824,20 +991,20 @@ export default function HeroSection({
         </AnimatePresence>
 
         {/* ---------- SPACE HINT (desktop) ---------- */}
-        <motion.p
-          style={{ opacity: overlayOpacity }}
+        <p
+          style={overlayStyle}
           className="pointer-events-none absolute left-1/2 top-6 z-30 hidden -translate-x-1/2 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/60 md:top-9 md:flex"
           aria-hidden
         >
           <kbd className="rounded border border-white/25 px-1.5 py-0.5 font-mono text-[10px] text-white/80">Space</kbd>
           {playing ? "to pause" : "to play"}
-        </motion.p>
+        </p>
 
         {/* ---------- SOUND BUTTON ---------- */}
-        <motion.button
+        <button
           type="button"
           onClick={toggleSound}
-          style={{ opacity: overlayOpacity }}
+          style={overlayStyle}
           tabIndex={controlsOn ? 0 : -1}
           aria-hidden={!controlsOn}
           className={`absolute right-4 top-[calc(1rem+env(safe-area-inset-top))] z-30 flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-4 py-2 text-xs text-white backdrop-blur-sm transition-colors hover:bg-black/85 md:right-8 md:top-8 md:text-sm ${
@@ -850,7 +1017,7 @@ export default function HeroSection({
           )}
           {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
           {muted ? "Tap for sound" : "Sound on"}
-        </motion.button>
+        </button>
       </div>
     </section>
   );
@@ -867,41 +1034,123 @@ export default function HeroSection({
  * --------------------------------------------------------- */
 const SCATTER_EASE: [number, number, number, number] = [0.65, 0, 0.2, 1];
 
-function LanyardCard({
-  card,
-  index,
-  ready,
-  scattered,
-  mouseX,
-  mouseY,
-  still,
-}: {
+type LanyardCardProps = {
   card: HeroCard;
+  /** landing offset + angle (breaking card only) */
+  fall: { fx: number; fy: number; fr: number } | null;
+  /** has the reveal happened at least once (so a re-hang can play) */
+  everRevealed: boolean;
+  photo: string;
   index: number;
   ready: boolean;
   scattered: boolean;
   mouseX: MotionValue<number>;
   mouseY: MotionValue<number>;
   still: boolean;
-}) {
+};
+
+// Strap colours (top piece fades in from nothing, lower stub stays on the card)
+const STRAP_TOP = "linear-gradient(to bottom, transparent, #E87E7F 53%, #E3252F)";
+const STRAP_STUB = "linear-gradient(to bottom, #E3252F, #E1000F 47%, #97050F)";
+// Torn edges (a static clip-path, never animated)
+const TEAR_BOTTOM = "polygon(0 0,100% 0,100% 92%,82% 100%,64% 93%,46% 100%,28% 92%,12% 100%,0 94%)";
+const TEAR_TOP = "polygon(0 8%,14% 0,30% 9%,48% 0,66% 8%,84% 0,100% 7%,100% 100%,0 100%)";
+
+const LanyardCard = forwardRef<HTMLDivElement, LanyardCardProps>(function LanyardCard(
+  { card, fall, everRevealed, photo, index, ready, scattered, mouseX, mouseY, still },
+  ref,
+) {
+  // Wait one frame after mounting so the drop-in transition has a start point
+  const [mounted, setMounted] = useState(false);
   const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const x = useTransform(mouseX, (v) => v * card.depth);
   const y = useTransform(mouseY, (v) => v * card.depth * 0.7);
   const rotate = useTransform(mouseX, (v) => card.tilt + v * 2);
   const rotateY = useTransform(mouseX, (v) => v * -8);
 
+  const show = mounted && ready;
   const rest = card.opacity ?? 1;
-  const hidden = { x: "0vw", y: "-70vh", rotate: 0, opacity: 0 };
-  const target = !ready
-    ? hidden
-    : scattered
-      ? { ...card.scatter, opacity: 0 }
-      : { x: "0vw", y: "0vh", rotate: 0, opacity: rest };
+  const enterDelay = entered ? 0 : 0.2 + index * 0.08;
 
-  const transition = scattered
-    ? { duration: 1.25, ease: SCATTER_EASE, opacity: { duration: 0.85, ease: "easeOut" as const } }
-    : { duration: entered ? 1.1 : 1.4, ease: EASE_OUT, delay: entered ? 0 : 0.2 + index * 0.08 };
+  /* ---- Outer motion: drop-in, scatter / break, re-hang (CSS = GPU) ---- */
+  let transform: string;
+  let opacity: number;
+  let transition: string;
+
+  if (!show) {
+    transform = "translate3d(0,-70vh,0) rotate(0deg)";
+    opacity = 0;
+    transition = "none";
+  } else if (card.breaks) {
+    // The fall itself is a keyframe animation on the inner "drop" layer (below);
+    // this layer only handles the first drop-in and hiding under the video.
+    transform = "translate3d(0,0,0) rotate(0deg)";
+    if (scattered) {
+      opacity = 0;
+      transition = `opacity 0.2s ease ${GROW_DELAY + 0.12}s`;
+    } else {
+      opacity = rest;
+      transition = entered
+        ? `opacity 0.12s ease ${GROW_OUT - 0.12}s`
+        : `transform 1.4s cubic-bezier(${EASE_OUT.join(",")}) ${enterDelay}s, opacity 0.8s ease ${enterDelay}s`;
+    }
+  } else if (scattered) {
+    transform = `translate3d(${card.scatter.x},${card.scatter.y},0) rotate(${card.scatter.rotate}deg)`;
+    opacity = 0;
+    transition = `transform 1.25s cubic-bezier(${SCATTER_EASE.join(",")}) 0.06s, opacity 0.85s ease-out 0.06s`;
+  } else {
+    transform = "translate3d(0,0,0) rotate(0deg)";
+    opacity = rest;
+    transition = `transform ${entered ? 1.1 : 1.4}s cubic-bezier(${EASE_OUT.join(",")}) ${entered ? 0.35 : enterDelay}s, opacity 0.8s ease ${entered ? 0.35 : enterDelay}s`;
+  }
+
+  /* ---- Strap: the top piece snaps up and away, comes back on re-hang ---- */
+  const snapped = card.breaks && scattered;
+  const strapTopStyle: CSSProperties = {
+    top: "-30cqw",
+    width: "13.5cqw",
+    height: "31cqw",
+    background: STRAP_TOP,
+    clipPath: card.breaks ? TEAR_BOTTOM : undefined,
+    transformOrigin: "50% 0",
+    transform: snapped ? "translate3d(0,-38%,0) rotate(-22deg) scaleY(0.7)" : "translate3d(0,0,0) rotate(0deg) scaleY(1)",
+    opacity: snapped ? 0 : 1,
+    transition: snapped
+      ? "transform 0.42s cubic-bezier(0.2,0.9,0.3,1), opacity 0.35s ease 0.05s"
+      : `transform 0.55s ${REHANG_EASE} ${GROW_OUT + REHANG * 0.5}s, opacity 0.2s ease ${GROW_OUT + REHANG * 0.5}s`,
+  };
+  const strapStubStyle: CSSProperties = {
+    top: "0.5cqw",
+    width: "13.5cqw",
+    height: "11.5cqw",
+    background: STRAP_STUB,
+    clipPath: card.breaks ? TEAR_TOP : undefined,
+    transformOrigin: "50% 100%",
+    // the loose end flicks when it snaps
+    transform: snapped ? "rotate(18deg)" : "rotate(0deg)",
+    transition: snapped ? "transform 0.3s cubic-bezier(0.3,1.6,0.5,1)" : `transform 0.5s ease ${GROW_OUT + REHANG * 0.5}s`,
+  };
+
+  /* ---- Drop layer (breaking card only): fall → land → bounce, or lift → re-hang ---- */
+  const dropStyle: CSSProperties | undefined =
+    card.breaks && fall
+      ? ({
+          "--fx": `${fall.fx}px`,
+          "--fy": `${fall.fy}px`,
+          "--fr": `${fall.fr}deg`,
+          transformOrigin: "50% 50%",
+          animation: scattered
+            ? `onset-fall ${FALL}s linear both`
+            : everRevealed
+              ? `onset-rehang ${REHANG}s linear ${GROW_OUT}s both`
+              : "none",
+        } as CSSProperties)
+      : undefined;
 
   const vars = {
     "--l": card.left,
@@ -910,94 +1159,100 @@ function LanyardCard({
     "--ml": card.mobile?.left ?? card.left,
     "--mt": card.mobile?.top ?? card.top,
     "--mw": card.mobile?.width ?? card.width,
-    zIndex: card.z,
-    filter: card.blur ? `blur(${card.blur}px)` : undefined,
+    zIndex: card.breaks ? 6 : card.z,
     perspective: 1000,
   } as CSSProperties;
 
   return (
     <div
+      ref={ref}
       style={vars}
       className={`absolute left-[var(--ml)] top-[var(--mt)] w-[var(--mw)] -translate-x-1/2 -translate-y-1/2 md:left-[var(--l)] md:top-[var(--t)] md:w-[var(--w)] ${
         card.mobile ? "" : "hidden md:block"
       }`}
     >
-      <motion.div
-        initial={hidden}
-        animate={target}
-        transition={transition}
-        onAnimationComplete={() => {
-          if (ready && !scattered && !entered) setEntered(true);
+      <div
+        style={{ transform, opacity, transition }}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && e.propertyName === "transform" && show && !scattered && !entered) {
+            setEntered(true);
+          }
         }}
         className="will-change-transform"
       >
-        <motion.div style={still ? { rotate: card.tilt } : { x, y, rotate, rotateY }} className="will-change-transform">
-          <motion.div
-            animate={still ? undefined : { rotate: [-1.2, 1.2, -1.2] }}
-            transition={{ duration: 5 + index * 0.7, repeat: Infinity, ease: "easeInOut" }}
-            style={{ originY: 0 }}
-            className="relative [container-type:inline-size]"
-          >
-            {/* Lanyard strap */}
-            <span
-              className="absolute left-1/2 z-[3] -translate-x-1/2"
+        <div style={dropStyle} className="will-change-transform">
+          <motion.div style={still ? { rotate: card.tilt } : { x, y, rotate, rotateY }} className="will-change-transform">
+            <div
               style={{
-                top: "-30cqw",
-                width: "13.5cqw",
-                height: "42cqw",
-                background: "linear-gradient(to bottom, transparent, #E87E7F 38%, #E1000F 85%, #97050F)",
-                boxShadow: "3px 5px 10px rgba(0,0,0,0.4)",
+                transformOrigin: "50% 0",
+                animation: still ? undefined : `onset-swing ${5 + index * 0.7}s ease-in-out infinite`,
               }}
-            />
-
-            {/* The pass */}
-            <div className="relative aspect-[320/490] overflow-hidden rounded-[5.8cqw] border border-white/[0.12] bg-[#1E1918] shadow-[0_28px_55px_-20px_#000]">
+              className="relative will-change-transform [container-type:inline-size]"
+            >
+              {/* Lanyard strap: top piece (snaps off) + stub (stays on the card) */}
+              <span className="absolute left-1/2 z-[3] -translate-x-1/2" style={{ top: 0, width: 0, height: 0 }}>
+                <span className="absolute left-1/2 -translate-x-1/2 will-change-transform" style={strapTopStyle} />
+              </span>
               <span
-                className="absolute left-[42%] z-[4] w-[16%] rounded-full bg-[#EDE6DA]"
-                style={{ top: "9cqw", height: "2.1cqw" }}
+                className="absolute left-1/2 z-[3] -ml-[6.75cqw] shadow-[3px_5px_10px_rgba(0,0,0,0.4)]"
+                style={strapStubStyle}
               />
-              <div className="absolute inset-x-0 top-0 h-[73%]">
-                <Image
-                  src={card.src}
-                  alt=""
-                  fill
-                  sizes="(max-width: 768px) 100px, 12vw"
-                  priority={index < 3}
-                  draggable={false}
-                  className="object-cover [filter:saturate(.65)_contrast(1.1)]"
-                />
-              </div>
-              <div
-                className="absolute inset-x-0 bottom-0 bg-[linear-gradient(125deg,#2A1B1A,#1E1918)]"
-                style={{ padding: "7.4cqw 6.8cqw 5.8cqw" }}
-              >
+
+              {/* The pass */}
+              <div className="relative aspect-[320/490] overflow-hidden rounded-[5.8cqw] border border-white/[0.12] bg-[#1E1918] shadow-[0_28px_55px_-20px_#000]">
                 <span
-                  className="block font-mono uppercase text-white/55"
-                  style={{ fontSize: "3.7cqw", letterSpacing: "0.55cqw" }}
-                >
-                  {card.label}
-                </span>
-                <p
-                  className="font-display text-[#EDE6DA]"
-                  style={{ fontSize: "9cqw", lineHeight: 1.12, margin: "3.7cqw 0 6.3cqw" }}
-                >
-                  {card.title}
-                </p>
+                  className="absolute left-[42%] z-[4] w-[16%] rounded-full bg-[#EDE6DA]"
+                  style={{ top: "9cqw", height: "2.1cqw" }}
+                />
+                <div className="absolute inset-x-0 top-0 h-[73%]">
+                  <Image
+                    src={photo}
+                    alt=""
+                    fill
+                    sizes="(max-width: 768px) 100px, 12vw"
+                    priority={index < 3}
+                    draggable={false}
+                    className="object-cover [filter:saturate(.65)_contrast(1.1)]"
+                  />
+                  {card.breaks && (
+                    // little "play" hint: this card is the film
+                    <span className="absolute bottom-[5cqw] right-[5cqw] flex h-[12cqw] w-[12cqw] items-center justify-center rounded-full bg-[#E1000F] text-white shadow-[0_0_14px_rgba(225,0,15,0.6)]">
+                      <Play style={{ width: "5.5cqw", height: "5.5cqw", marginLeft: "0.6cqw" }} fill="currentColor" />
+                    </span>
+                  )}
+                </div>
                 <div
-                  className="flex items-center justify-between border-t border-white/[0.12] font-mono uppercase text-white/50"
-                  style={{ paddingTop: "4.2cqw", fontSize: "3.2cqw", letterSpacing: "0.55cqw" }}
+                  className="absolute inset-x-0 bottom-0 bg-[linear-gradient(125deg,#2A1B1A,#1E1918)]"
+                  style={{ padding: "7.4cqw 6.8cqw 5.8cqw" }}
                 >
-                  <span>Onset Production</span>
-                  <ArrowUpRight style={{ width: "6.3cqw", height: "6.3cqw" }} />
+                  <span
+                    className="block font-mono uppercase text-white/55"
+                    style={{ fontSize: "3.7cqw", letterSpacing: "0.55cqw" }}
+                  >
+                    {card.label}
+                  </span>
+                  <p
+                    className="font-display text-[#EDE6DA]"
+                    style={{ fontSize: "9cqw", lineHeight: 1.12, margin: "3.7cqw 0 6.3cqw" }}
+                  >
+                    {card.title}
+                  </p>
+                  <div
+                    className="flex items-center justify-between border-t border-white/[0.12] font-mono uppercase text-white/50"
+                    style={{ paddingTop: "4.2cqw", fontSize: "3.2cqw", letterSpacing: "0.55cqw" }}
+                  >
+                    <span>Onset Production</span>
+                    <ArrowUpRight style={{ width: "6.3cqw", height: "6.3cqw" }} />
+                  </div>
                 </div>
               </div>
             </div>
           </motion.div>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
     </div>
   );
-}
+});
 
 /* ---------------------------------------------------------
  * Caption that lights up letter by letter as `progress`
