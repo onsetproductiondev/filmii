@@ -30,8 +30,9 @@
  *  - Space bar (full screen): pause / play.
  *  - Tap / click the video: sound on if muted, else pause / play.
  *
- * CARDS: edit HERO_CARDS below (photo, title, label, position).
- *        The two small faded cards are hidden on phones.
+ * CARDS: edit HERO_CARDS below (photo, title, position).
+ *        Phones show only two cards: the breaking (video) card and
+ *        "Every frame matters". The rest have `mobile: null`.
  *        `breaks: true` marks the card that snaps into the video.
  *
  * PERFORMANCE: every reveal movement is a CSS transition / keyframe
@@ -54,22 +55,25 @@ import {
   type MotionValue,
 } from "framer-motion";
 import Image from "next/image";
-import { ArrowDown, ArrowUpRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { forwardRef, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 /* ---------- Content (edit freely) ---------- */
 
-// Photos used on the cards: swap for your own (local "/images/..." or Unsplash)
+// Photos used on the cards: swap for your own (local "/images/..." or Unsplash).
+// Each card has its own photo now (no repeats).
 const PHOTOS = {
-  slate: "https://images.unsplash.com/photo-1485846234645-a62644f84728?q=80&w=700&auto=format&fit=crop",
-  edit: "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?q=80&w=700&auto=format&fit=crop",
-  location: "https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?q=80&w=700&auto=format&fit=crop",
+  showreel: "https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?q=80&w=700&auto=format&fit=crop", // breaking (video) card
+  onSet: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?q=80&w=700&auto=format&fit=crop",
+  lens: "https://images.unsplash.com/photo-1617788138017-80ad40651399?q=80&w=700&auto=format&fit=crop",
+  camera: "https://images.unsplash.com/photo-1524712245354-2c4e5e7121c0?q=80&w=700&auto=format&fit=crop",
+  gear: "https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?q=80&w=700&auto=format&fit=crop",
+  lighting: "https://images.unsplash.com/photo-1563245372-f21724e3856d?q=80&w=700&auto=format&fit=crop",
 };
 
 type HeroCard = {
   title: string;
-  label: string;
   src: string;
   /* desktop / tablet position (centre of the card) and width */
   left: string;
@@ -84,45 +88,45 @@ type HeroCard = {
   /* where it flies on the first scroll (ignored for the breaking card) */
   scatter: { x: string; y: string; rotate: number };
   /* true = this is the card that snaps and turns into the video.
-     Its photo is replaced by the showreel poster so the hand-off is seamless. */
+     It fades out under the video as the showreel grows out of it. */
   breaks?: boolean;
 };
 
 const HERO_CARDS: HeroCard[] = [
   {
-    title: "On the set", label: "SHOWREEL / 01", src: PHOTOS.slate, breaks: true,
+    title: "On the set", src: PHOTOS.showreel, breaks: true,
     left: "9%", top: "37%", width: "clamp(140px, 9.9vw, 230px)",
     mobile: { left: "13%", top: "21%", width: "92px" },
     tilt: -12, depth: 22, z: 5, scatter: { x: "-125vw", y: "-35vh", rotate: -65 },
   },
   {
-    title: "Every frame matters", label: "CINEMATOGRAPHY / 02", src: PHOTOS.edit,
+    title: "Every frame matters", src: PHOTOS.onSet,
     left: "91%", top: "34%", width: "clamp(140px, 9.9vw, 230px)",
     mobile: { left: "88%", top: "22%", width: "92px" },
     tilt: 11, depth: -18, z: 5, scatter: { x: "90vw", y: "-35vh", rotate: 70 },
   },
   {
-    title: "Made to be seen", label: "MUSIC VIDEOS / 03", src: PHOTOS.location,
+    title: "Made to be seen", src: PHOTOS.lens,
     left: "22%", top: "73%", width: "clamp(118px, 8.2vw, 195px)",
-    mobile: { left: "17%", top: "86%", width: "88px" },
+    mobile: null,
     tilt: 8, depth: 14, z: 4, scatter: { x: "-70vw", y: "85vh", rotate: -85 },
   },
   {
-    title: "Behind the vision", label: "ONSET / PRODUCTION", src: PHOTOS.slate,
+    title: "Behind the vision", src: PHOTOS.camera,
     left: "31%", top: "15%", width: "clamp(70px, 5.2vw, 125px)",
     mobile: null,
     tilt: -8, depth: 8, opacity: 0.45, z: 2, scatter: { x: "-60vw", y: "-100vh", rotate: -50 },
   },
   {
-    title: "A different perspective", label: "ARTISTS & BRANDS", src: PHOTOS.location,
+    title: "A different perspective", src: PHOTOS.gear,
     left: "69%", top: "14%", width: "clamp(70px, 5.1vw, 125px)",
     mobile: null,
     tilt: 9, depth: -9, opacity: 0.35, z: 2, scatter: { x: "60vw", y: "-100vh", rotate: 60 },
   },
   {
-    title: "The tools. The craft.", label: "CINEMA GEAR / 04", src: PHOTOS.edit,
+    title: "The tools. The craft.", src: PHOTOS.lighting,
     left: "80%", top: "75%", width: "clamp(122px, 8.5vw, 200px)",
-    mobile: { left: "83%", top: "87%", width: "88px" },
+    mobile: null,
     tilt: -7, depth: -16, z: 4, scatter: { x: "80vw", y: "85vh", rotate: 95 },
   },
 ];
@@ -751,7 +755,7 @@ export default function HeroSection({
               card={card}
               fall={card.breaks ? landing : null}
               everRevealed={everRevealed}
-              photo={card.breaks ? (layoutState?.portrait && mobilePosterSrc ? mobilePosterSrc : posterSrc) : card.src}
+              photo={card.src}
               index={i}
               ready={ready}
               scattered={scattered}
@@ -785,10 +789,12 @@ export default function HeroSection({
               {/* {EYEBROW} */}
             </motion.p>
 
+            {/* Simple, clean Cabinet Grotesk: medium weight, tight tracking,
+                only "expensive." keeps the red serif italic accent */}
             <h1
               id="hero-title"
-              style={{ fontWeight: 700 }}
-              className="font-display text-[clamp(2.5rem,11.5vw,3.5rem)] leading-[0.95] tracking-[-0.03em] md:text-[min(5.6vw,11.5svh)]"
+              style={{ fontFamily: "var(--font-cabinet), system-ui, sans-serif", fontWeight: 500, letterSpacing: "-0.045em" }}
+              className="text-[clamp(2.5rem,11.5vw,3.5rem)] leading-[0.92] md:text-[min(5.6vw,11.5svh)]"
             >
               <span className="block overflow-hidden pb-[0.06em]">
                 <motion.span className="block text-[#EDE6DA]" {...enter(0.15, { y: "105%" })}>
@@ -797,14 +803,15 @@ export default function HeroSection({
               </span>
               <span className="block overflow-hidden pb-[0.1em]">
                 <motion.span className="block text-[#EDE6DA]" {...enter(0.28, { y: "105%" })}>
-                  {HEADLINE.line2Lead} <span className="serif-em">{HEADLINE.line2Em}</span>
+                  <span className="font-normal text-[#EDE6DA]/70">{HEADLINE.line2Lead}</span>{" "}
+                  <span className="serif-em tracking-[-0.02em]">{HEADLINE.line2Em}</span>
                 </motion.span>
               </span>
             </h1>
 
             <motion.p
               {...enter(0.5, { y: 24 })}
-              className="mt-5 max-w-[22rem] font-sans text-[14px] leading-relaxed text-neutral-300 sm:max-w-[38rem] sm:text-[16px] md:mt-7 md:text-[clamp(1rem,1.05vw,1.2rem)]"
+              className="mt-5 max-w-[22rem] font-sans text-[14px] leading-relaxed text-[#F5F2ED] sm:max-w-[38rem] sm:text-[16px] md:mt-7 md:text-[clamp(1rem,1.05vw,1.2rem)]"
             >
               {SUBTEXT}
             </motion.p>
@@ -1221,29 +1228,17 @@ const LanyardCard = forwardRef<HTMLDivElement, LanyardCardProps>(function Lanyar
                     </span>
                   )}
                 </div>
+                {/* Caption: just the title, filling the space under the photo */}
                 <div
-                  className="absolute inset-x-0 bottom-0 bg-[linear-gradient(125deg,#2A1B1A,#1E1918)]"
-                  style={{ padding: "7.4cqw 6.8cqw 5.8cqw" }}
+                  className="absolute inset-x-0 bottom-0 top-[73%] flex items-center bg-[linear-gradient(125deg,#2A1B1A,#1E1918)]"
+                  style={{ padding: "0 6.8cqw" }}
                 >
-                  <span
-                    className="block font-mono uppercase text-white/55"
-                    style={{ fontSize: "3.7cqw", letterSpacing: "0.55cqw" }}
-                  >
-                    {card.label}
-                  </span>
                   <p
                     className="font-display text-[#EDE6DA]"
-                    style={{ fontSize: "9cqw", lineHeight: 1.12, margin: "3.7cqw 0 6.3cqw" }}
+                    style={{ fontSize: "9cqw", lineHeight: 1.12, margin: 0 }}
                   >
                     {card.title}
                   </p>
-                  <div
-                    className="flex items-center justify-between border-t border-white/[0.12] font-mono uppercase text-white/50"
-                    style={{ paddingTop: "4.2cqw", fontSize: "3.2cqw", letterSpacing: "0.55cqw" }}
-                  >
-                    <span>Onset Production</span>
-                    <ArrowUpRight style={{ width: "6.3cqw", height: "6.3cqw" }} />
-                  </div>
                 </div>
               </div>
             </div>
