@@ -299,9 +299,9 @@ export default function AboutSection() {
                 <span
                   key={idx}
                   onMouseEnter={playHoverSound}
-                  className="pr-8 sm:pr-12 font-display text-xl sm:text-3xl text-neutral-500 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+                  className="pr-12 sm:pr-20 font-logo uppercase text-xl sm:text-3xl tracking-tight text-[#EDE6DA]/80 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  {label} <span className="text-[#E1000F] ml-8 sm:ml-12">•</span>
+                  {label}
                 </span>
               ))}
             </div>

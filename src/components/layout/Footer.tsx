@@ -12,100 +12,152 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-grain border-t border-white/10 text-white pt-10 pb-6 md:pt-20 md:pb-10 px-4 sm:px-8 lg:px-12 overflow-hidden">
-      <div className="max-w-7xl mx-auto space-y-8 sm:space-y-16">
-        {/* Top Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
-          {/* Brand Info */}
-          <div className="md:col-span-6 space-y-4">
-            <span className="font-logo uppercase text-xl sm:text-3xl text-white block">
-              Onset <span className="text-[#E1000F]">Production</span>
-            </span>
-            <p className="text-neutral-400 font-sans text-sm sm:text-base max-w-md font-light leading-relaxed">
-              Premium film production studio & cinema equipment rental platform for music videos, EP visualizers, and commercial crewing worldwide.
-            </p>
-          </div>
+    <>
+      <style>{WORDMARK_CSS}</style>
+      <footer className="relative bg-grain border-t border-white/10 text-white pt-10 pb-6 md:pt-20 md:pb-10 px-4 sm:px-8 lg:px-12 overflow-hidden">
+        <div className="max-w-7xl mx-auto space-y-8 sm:space-y-16">
+          {/* Top Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
+            {/* Brand Info */}
+            <div className="md:col-span-6 space-y-4">
+              <span className="font-logo uppercase text-xl sm:text-3xl text-white block whitespace-nowrap">
+                Onset <span className="text-[#E1000F]">Production</span>
+              </span>
+              <p className="text-neutral-400 font-sans text-sm sm:text-base max-w-md font-light leading-relaxed">
+                Premium film production studio & cinema equipment rental platform for music videos, EP visualizers, and commercial crewing worldwide.
+              </p>
+            </div>
 
-          {/* Navigation Links */}
-          <div className="md:col-span-3 font-mono text-[11px] sm:text-[13px] space-y-3">
-            <span className="text-[#E1000F] font-bold block uppercase tracking-widest">
-              NAVIGATION
-            </span>
-            <ul className="space-y-2 text-neutral-400">
-              <li>
-                <a href="#work" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                  SELECTED WORK
-                </a>
-              </li>
-              {/* <li>
-                <a href="#services" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                  STUDIO SERVICES
-                </a>
-              </li> */}
-              <li>
-                <a href="#equipment" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                  EQUIPMENT RENTALS
-                </a>
-              </li>
-              <li>
-                <a href="#calculator" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                  RATE CALCULATOR
-                </a>
-              </li>
-              <li>
-                <a href="#about" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                  STUDIO MANIFESTO
-                </a>
-              </li>
-            </ul>
-          </div>
+            {/* Navigation Links */}
+            <div className="md:col-span-3 font-mono text-[11px] sm:text-[13px] space-y-3">
+              <span className="text-[#E1000F] font-bold block uppercase tracking-widest">
+                NAVIGATION
+              </span>
+              <ul className="space-y-2 text-neutral-400">
+                <li>
+                  <a href="#work" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
+                    SELECTED WORK
+                  </a>
+                </li>
+                {/* <li>
+                  <a href="#services" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
+                    STUDIO SERVICES
+                  </a>
+                </li> */}
+                <li>
+                  <a href="#equipment" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
+                    EQUIPMENT RENTALS
+                  </a>
+                </li>
+                <li>
+                  <a href="#calculator" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
+                    RATE CALCULATOR
+                  </a>
+                </li>
+                <li>
+                  <a href="#about" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
+                    STUDIO MANIFESTO
+                  </a>
+                </li>
+              </ul>
+            </div>
 
-          {/* Socials & Dispatch Hubs */}
-          <div className="md:col-span-3 font-mono text-[11px] sm:text-[13px] space-y-3">
-            <span className="text-[#E1000F] font-bold block uppercase tracking-widest">
-              STUDIO HUBS
-            </span>
-            <p className="text-neutral-400">LOS ANGELES • NEW YORK • LONDON</p>
-            <p className="text-neutral-400">create@onsetproduction.com</p>
+            {/* Socials & Dispatch Hubs */}
+            <div className="md:col-span-3 font-mono text-[11px] sm:text-[13px] space-y-3">
+              <span className="text-[#E1000F] font-bold block uppercase tracking-widest">
+                STUDIO HUBS
+              </span>
+              <p className="text-neutral-400">LOS ANGELES • NEW YORK • LONDON</p>
+              <p className="text-neutral-400">create@onsetproduction.com</p>
 
-            <div className="pt-2 flex flex-wrap gap-x-4 gap-y-2 text-neutral-400">
-              <a href="#" aria-label="Onset Production on Instagram" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                INSTAGRAM
-              </a>
-              <a href="#" aria-label="Onset Production on YouTube" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                YOUTUBE
-              </a>
-              <a href="#" aria-label="Onset Production on Vimeo" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                VIMEO
-              </a>
+              <div className="pt-2 flex flex-wrap gap-x-4 gap-y-2 text-neutral-400">
+                <a href="#" aria-label="Onset Production on Instagram" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
+                  INSTAGRAM
+                </a>
+                <a href="#" aria-label="Onset Production on YouTube" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
+                  YOUTUBE
+                </a>
+                <a href="#" aria-label="Onset Production on Vimeo" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
+                  VIMEO
+                </a>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Oversized Subtle Studio Typography Watermark */}
-        <div className="py-4 border-t border-b border-white/5 overflow-hidden select-none">
-          <h2 className="font-logo text-[9.35vw] leading-none text-neutral-700 md:text-neutral-900 text-center">
-            ONSET PRODUCTION
-          </h2>
-        </div>
-
-        {/* Bottom Bar & Scroll Back to Top */}
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4 text-center sm:text-left font-mono text-[11px] sm:text-[13px] text-neutral-400">
-          <div>
-            © {new Date().getFullYear()} ONSETPRODUCTION. ALL RIGHTS RESERVED.
+          {/* Oversized studio wordmark: one line, light sweep left → right, colour on hover */}
+          <div className="py-6 sm:py-8 border-t border-b border-white/5 overflow-hidden select-none">
+            <h2
+              aria-label="Onset Production"
+              className="footer-wordmark group relative mx-auto w-fit cursor-default whitespace-nowrap text-center font-logo leading-none text-[7.4vw] lg:text-[6.6rem]"
+            >
+              {/* Base (dim) text */}
+              <span className="block text-white/[0.07]">ONSET PRODUCTION</span>
+              {/* Light sweep */}
+              <span aria-hidden className="footer-wordmark-flash absolute inset-0 block">
+                ONSET PRODUCTION
+              </span>
+              {/* Colour on hover */}
+              <span
+                aria-hidden
+                className="footer-wordmark-color absolute inset-0 block opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+              >
+                ONSET PRODUCTION
+              </span>
+            </h2>
           </div>
 
-          <button
-            onClick={scrollToTop}
-            onMouseEnter={playHoverSound}
-            aria-label="Scroll back to top of page"
-            className="flex items-center gap-2 text-neutral-400 hover:text-white transition-colors py-2 px-4 rounded-full bg-white/5 border border-white/10 cursor-pointer"
-          >
-            <span>BACK TO TOP</span>
-            <ArrowUp className="w-3.5 h-3.5" />
-          </button>
+          {/* Bottom Bar & Scroll Back to Top */}
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4 text-center sm:text-left font-mono text-[11px] sm:text-[13px] text-neutral-400">
+            <div>
+              © {new Date().getFullYear()} ONSETPRODUCTION. ALL RIGHTS RESERVED.
+            </div>
+
+            <button
+              onClick={scrollToTop}
+              onMouseEnter={playHoverSound}
+              aria-label="Scroll back to top of page"
+              className="flex items-center gap-2 text-neutral-400 hover:text-white transition-colors py-2 px-4 rounded-full bg-white/5 border border-white/10 cursor-pointer"
+            >
+              <span>BACK TO TOP</span>
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
-      </div>
-    </footer>
+      </footer>
+    </>
   );
 }
+
+/* Keyframes for the footer wordmark (flash sweep + moving colour) */
+const WORDMARK_CSS = `
+.footer-wordmark-flash,
+.footer-wordmark-color {
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-repeat: no-repeat;
+}
+.footer-wordmark-flash {
+  background-image: linear-gradient(100deg, transparent 42%, rgba(237, 230, 218, 0.55) 50%, transparent 58%);
+  background-size: 300% 100%;
+  animation: footer-flash 4.5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.footer-wordmark-color {
+  background-image: linear-gradient(90deg, #ff3b3b, #ff9f1c, #ffe03b, #3bff9d, #3bc8ff, #8a5cff, #ff4fd8, #ff3b3b);
+  background-size: 200% 100%;
+  background-repeat: repeat;
+  animation: footer-hue 6s linear infinite;
+}
+.footer-wordmark:hover .footer-wordmark-flash { opacity: 0; }
+@keyframes footer-flash {
+  0% { background-position: 100% 0; }
+  60%, 100% { background-position: 0% 0; }
+}
+@keyframes footer-hue {
+  to { background-position: 200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-wordmark-flash { animation: none; opacity: 0; }
+  .footer-wordmark-color { animation: none; }
+}
+`;

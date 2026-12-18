@@ -7,6 +7,7 @@ import { CartProvider } from "@/context/CartContext";
 import FilmGrain from "@/components/fx/FilmGrain";
 import RedSpotlight from "@/components/fx/RedSpotlight";
 import CustomCursor from "@/components/fx/CustomCursor";
+import SmoothScroll from "@/components/fx/SmoothScroll";
 import LoadingScreen from "@/components/fx/LoadingScreen";
 import Navbar from "@/components/layout/Navbar";
 import HeroSection from "@/components/sections/HeroSection";
@@ -37,6 +38,8 @@ export default function Home() {
         {/* Initial Film Slate Loader */}
         <LoadingScreen onComplete={handleIntroDone} />
         <ScrollToHash />
+        {/* Heavy, weighted smooth scrolling (desktop wheel) */}
+        <SmoothScroll />
 
         {/* Global Film Grain Overlay & Red Spotlight */}
         <FilmGrain />

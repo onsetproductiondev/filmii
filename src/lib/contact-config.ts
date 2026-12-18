@@ -29,7 +29,7 @@ export const CALL_LINES: CallLine[] = [
 ];
 
 /** WhatsApp number: country code + number, digits only */
-export const WHATSAPP_NUMBER = "919876543210";
+export const WHATSAPP_NUMBER = "917851806086"; // +91 78518 06086
 
 export const STUDIO_NAME = "Onset Production";
 
