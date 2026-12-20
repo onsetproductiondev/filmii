@@ -11,6 +11,7 @@ import { GearCreateSchema, GearUpdateSchema } from "../../shared/admin-api";
 import { api, ApiError } from "./api";
 import { ConfirmDialog, Drawer, Field, Select, Switch, type ConfirmRequest, type Option } from "./components";
 import { CATEGORY_LABELS } from "./format";
+import { normalizeSpec } from "../../shared/spec";
 import { assetUrl, prepareImage, slugify } from "./image";
 
 const CATEGORY_OPTIONS: Option<GearCategory>[] = GEAR_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }));
@@ -108,7 +109,7 @@ export default function GearForm({ initial, defaultCategory, nextSortOrder, publ
       name: form.name,
       family: form.family,
       category: form.category,
-      shortSpec: form.shortSpec,
+      shortSpec: normalizeSpec(form.shortSpec),
       description: form.description,
       image: form.image,
       pricePerDay: toInt(form.pricePerDay),
@@ -241,8 +242,19 @@ export default function GearForm({ initial, defaultCategory, nextSortOrder, publ
           <Field label="Type" error={errors.family} htmlFor="gear-family">
             <input {...inputProps("family")} placeholder="Cinema camera" value={form.family} onChange={(e) => set("family", e.target.value)} />
           </Field>
-          <Field label="Short spec" error={errors.shortSpec} htmlFor="gear-shortSpec">
-            <input {...inputProps("shortSpec")} placeholder="Full frame · 4K 120p" value={form.shortSpec} onChange={(e) => set("shortSpec", e.target.value)} />
+          <Field
+            label="Short spec (tags)"
+            error={errors.shortSpec}
+            hint='Separate tags with " . " or "," e.g. Full frame . 4K 120p'
+            htmlFor="gear-shortSpec"
+          >
+            <input
+              {...inputProps("shortSpec")}
+              placeholder="Full frame . 4K 120p"
+              value={form.shortSpec}
+              onChange={(e) => set("shortSpec", e.target.value)}
+              onBlur={(e) => set("shortSpec", normalizeSpec(e.target.value))}
+            />
           </Field>
         </div>
         <Field label="Description" error={errors.description} htmlFor="gear-description">

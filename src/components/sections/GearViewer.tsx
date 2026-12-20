@@ -45,6 +45,7 @@ import { useSound } from "@/components/fx/SoundProvider";
 import { useCart } from "@/context/CartContext";
 import DirectEnquireModal from "@/components/sections/DirectEnquireModal";
 import { formatRupees, hasPrice, useGearInCategory, type RentalEquipment } from "@/content/ContentProvider";
+import { splitSpec } from "../../../shared/spec";
 import { lockScroll } from "@/lib/scroll-lock";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -62,12 +63,8 @@ const CARD_BG = "linear-gradient(180deg, #1A1322 0%, #120D18 100%)";
 const ART_BG =
   "radial-gradient(ellipse 60% 55% at 50% 50%, rgba(167,139,250,0.14), transparent 70%), linear-gradient(180deg, #241A31 0%, #18121F 100%)";
 
-/** "Full frame · 4K 120p" → ["Full frame", "4K 120p"] */
-const specParts = (spec: string) =>
-  spec
-    .split("·")
-    .map((s) => s.trim())
-    .filter(Boolean);
+/** "Full frame · 4K 120p" (or "Full frame . 4K 120p", "Full frame | 4K 120p") → ["Full frame", "4K 120p"] */
+const specParts = splitSpec;
 
 /** Heading shown above the grid for each category */
 const CATEGORY_LABEL: Record<string, string> = {
