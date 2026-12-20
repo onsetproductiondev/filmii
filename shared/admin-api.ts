@@ -1,0 +1,54 @@
+/* =============================================================
+ * ADMIN API CONTRACT — request and response shapes shared by the
+ * admin Worker (admin/worker) and the admin panel (admin/ui).
+ *
+ * The Worker validates every request body with these schemas, and
+ * the panel validates every response, so both sides always agree.
+ * ============================================================= */
+
+import { z } from "zod";
+import { AssetPathSchema, GearSchema } from "./schemas";
+
+/** Creating gear: every field, including the id (used in URLs and bookings). */
+export const GearCreateSchema = GearSchema;
+export type GearCreate = z.infer<typeof GearCreateSchema>;
+
+/** Updating gear: the id can't change, because bookings point to it. */
+export const GearUpdateSchema = GearSchema.omit({ id: true });
+export type GearUpdate = z.infer<typeof GearUpdateSchema>;
+
+export const LoginRequestSchema = z.object({
+  email: z.string({ error: "Enter your email" }).trim().min(3, "Enter your email").max(200),
+  password: z.string({ error: "Enter your password" }).min(1, "Enter your password").max(200),
+});
+export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+
+export const MeResponseSchema = z.object({
+  email: z.string(),
+  studioName: z.string(),
+  /** Used to show pictures that ship with the site, e.g. /images/gear/sony-fx3.png */
+  publicSiteUrl: z.string(),
+});
+export type MeResponse = z.infer<typeof MeResponseSchema>;
+
+export const GearListResponseSchema = z.object({ gear: z.array(GearSchema) });
+export const GearResponseSchema = z.object({ gear: GearSchema });
+export const OkResponseSchema = z.object({ ok: z.literal(true) });
+
+export const UploadResponseSchema = z.object({
+  path: AssetPathSchema,
+  bytes: z.number().int().nonnegative(),
+});
+export type UploadResponse = z.infer<typeof UploadResponseSchema>;
+
+/** Every error from the admin API has this shape. `fields` maps a form field to its message. */
+export const ApiErrorSchema = z.object({
+  error: z.string(),
+  fields: z.record(z.string(), z.string()).optional(),
+});
+export type ApiErrorBody = z.infer<typeof ApiErrorSchema>;
+
+/** Largest photo the admin can upload (after the panel shrinks it). */
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Longest side of an uploaded photo, in pixels. */
+export const MAX_IMAGE_SIDE = 1600;

@@ -6,12 +6,26 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json && tsc --noEmit -p admin/worker/tsconfig.json && tsc --noEmit -p admin/ui/tsconfig.json",
+    "preview": "next build && wrangler dev",
+    "deploy": "npm run typecheck && next build && wrangler deploy",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply onsetproduction-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply onsetproduction-db --remote",
+    "db:seed:make": "tsx scripts/make-seed.ts",
+    "db:seed:local": "wrangler d1 execute onsetproduction-db --local --file db/seed.sql",
+    "db:seed:remote": "wrangler d1 execute onsetproduction-db --remote --file db/seed.sql",
+    "admin:build": "vite build --config admin/vite.config.ts",
+    "admin:preview": "npm run admin:build && wrangler dev --config admin/wrangler.jsonc --port 8788 --persist-to .wrangler/state",
+    "admin:deploy": "npm run typecheck && npm run admin:build && wrangler deploy --config admin/wrangler.jsonc",
+    "admin:password": "tsx scripts/admin-password.ts"
   },
   "dependencies": {
     "@types/three": "^0.186.0",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
     "framer-motion": "^12.43.0",
     "gsap": "^3.15.0",
     "lenis": "^1.1.20",
@@ -21,9 +35,11 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "tailwind-merge": "^3.0.1",
-    "three": "^0.186.1"
+    "three": "^0.186.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@emnapi/core": "^1.11.3",
     "@emnapi/runtime": "^1.11.3",
     "@tailwindcss/postcss": "^4",
@@ -31,9 +47,14 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vite": "^8.4.4",
+    "wrangler": "^4.176.0"
   }
 }

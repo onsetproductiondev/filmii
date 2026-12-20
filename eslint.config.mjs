@@ -5,6 +5,11 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // The admin panel is a Vite app, not Next.js: Next's <Image> rule doesn't apply
+  {
+    files: ["admin/**/*.{ts,tsx}"],
+    rules: { "@next/next/no-img-element": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -12,6 +17,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "admin/dist/**",
+    // Wrangler's temporary build files
+    "**/.wrangler/**",
   ]),
 ]);
 

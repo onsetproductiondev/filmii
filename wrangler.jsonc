@@ -1,8 +1,39 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "onsetproduction",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-08",
+
+  // Static site from `next build` (output: "export")
   "assets": {
     "directory": "./out",
-    "not_found_handling": "404-page"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Only these paths run the Worker; every page is served straight from /out
+    "run_worker_first": ["/api/*", "/media/*"]
+  },
+
+  // Database (Cloudflare D1). Paste the id printed by:
+  //   npx wrangler d1 create onsetproduction-db
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "onsetproduction-db",
+      "database_id": "f9d6d924-3c5a-4065-ba70-6ac469585b5b",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Uploaded photos (Cloudflare KV, free, no card needed). Paste the id printed by:
+  //   npx wrangler kv namespace create onsetproduction-media
+  // The admin Worker (admin/wrangler.jsonc) uses the SAME id.
+  "kv_namespaces": [
+    {
+      "binding": "MEDIA_KV",
+      "id": "3e87cd5e6a1a4cb8b74dbf0f8a06d37d"
+    }
+  ],
+
+  // Worker logs in the Cloudflare dashboard
+  "observability": { "enabled": true }
 }

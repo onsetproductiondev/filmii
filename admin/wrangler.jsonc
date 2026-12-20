@@ -1,0 +1,47 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "onsetproduction-admin",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-08",
+
+  // The admin panel (built by: npm run admin:build)
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Every request runs the Worker first (adds security headers to the pages)
+    "run_worker_first": true
+  },
+
+  // SAME database as the public site (same database_id as ../wrangler.jsonc)
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "onsetproduction-db",
+      "database_id": "f9d6d924-3c5a-4065-ba70-6ac469585b5b",
+      "migrations_dir": "../migrations"
+    }
+  ],
+
+  // SAME photo storage as the public site (same id as ../wrangler.jsonc)
+  "kv_namespaces": [
+    {
+      "binding": "MEDIA_KV",
+      "id": "3e87cd5e6a1a4cb8b74dbf0f8a06d37d"
+    }
+  ],
+
+  // Not secret. The login settings are SECRETS (never put them here):
+  //   npm run admin:password      → makes ADMIN_PASSWORD_HASH and SESSION_SECRET
+  //   npx wrangler secret put ADMIN_EMAIL         --config admin/wrangler.jsonc
+  //   npx wrangler secret put ADMIN_PASSWORD_HASH --config admin/wrangler.jsonc
+  //   npx wrangler secret put SESSION_SECRET      --config admin/wrangler.jsonc
+  "vars": {
+    "PUBLIC_SITE_URL": "https://onsetproduction.filmss.workers.dev"
+  },
+
+  // No preview links for the admin: only one live address
+  "preview_urls": false,
+
+  "observability": { "enabled": true }
+}

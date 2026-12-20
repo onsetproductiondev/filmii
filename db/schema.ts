@@ -1,0 +1,194 @@
+/* =============================================================
+ * DATABASE TABLES (Cloudflare D1 / SQLite), written with Drizzle.
+ *
+ * After changing this file:
+ *   npm run db:generate          → writes a new SQL file in /migrations
+ *   npm run db:migrate:local     → applies it to your local test DB
+ *   npm run db:migrate:remote    → applies it to the live DB
+ *
+ * Never edit an old migration file that was already applied.
+ *
+ * Safety: the CHECK constraints below are a second line of defence.
+ * Zod (shared/schemas.ts) checks data in the code; these make the
+ * database itself refuse bad rows, even if a code bug slips through.
+ * ============================================================= */
+
+import { sql } from "drizzle-orm";
+import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { WorkStat, SiteSettings } from "../shared/schemas";
+import { GEAR_CATEGORIES, BOOKING_STATUSES } from "../shared/schemas";
+
+const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
+const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "));
+
+/* ---------- Gear ---------- */
+
+export const gear = sqliteTable(
+  "gear",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    family: text("family").notNull(),
+    category: text("category", { enum: GEAR_CATEGORIES }).notNull(),
+    shortSpec: text("short_spec").notNull(),
+    description: text("description").notNull(),
+    image: text("image").notNull(),
+    pricePerDay: integer("price_per_day").notNull().default(0),
+    quantity: integer("quantity").notNull().default(1),
+    sortOrder: integer("sort_order").notNull().default(0),
+    visible: integer("visible", { mode: "boolean" }).notNull().default(true),
+    createdAt: text("created_at").notNull().default(now),
+    updatedAt: text("updated_at").notNull().default(now),
+  },
+  (t) => [
+    check("gear_category_ck", sql`${t.category} IN (${inList(GEAR_CATEGORIES)})`),
+    check("gear_price_ck", sql`${t.pricePerDay} >= 0`),
+    check("gear_quantity_ck", sql`${t.quantity} BETWEEN 1 AND 99`),
+    index("gear_category_order_idx").on(t.category, t.sortOrder),
+  ],
+);
+
+/* ---------- Work / portfolio ---------- */
+
+export const workCategories = sqliteTable("work_categories", {
+  slug: text("slug").primaryKey(),
+  title: text("title").notNull(),
+  tagline: text("tagline").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: text("created_at").notNull().default(now),
+  updatedAt: text("updated_at").notNull().default(now),
+});
+
+export const workItems = sqliteTable(
+  "work_items",
+  {
+    id: text("id").primaryKey(),
+    // A category with videos in it can't be deleted by accident
+    categorySlug: text("category_slug")
+      .notNull()
+      .references(() => workCategories.slug, { onDelete: "restrict", onUpdate: "cascade" }),
+    title: text("title").notNull(),
+    subtitle: text("subtitle").notNull(),
+    videoSrc: text("video_src"),
+    posterSrc: text("poster_src"),
+    client: text("client"),
+    headline: text("headline"),
+    year: text("year"),
+    description: text("description"),
+    stats: text("stats", { mode: "json" }).$type<WorkStat[]>(),
+    role: text("role"),
+    channels: text("channels"),
+    accent: text("accent"),
+    link: text("link"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    visible: integer("visible", { mode: "boolean" }).notNull().default(true),
+    createdAt: text("created_at").notNull().default(now),
+    updatedAt: text("updated_at").notNull().default(now),
+  },
+  (t) => [index("work_items_category_order_idx").on(t.categorySlug, t.sortOrder)],
+);
+
+/* ---------- Site settings (one row, key = "site") ---------- */
+
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value", { mode: "json" }).$type<SiteSettings>().notNull(),
+  updatedAt: text("updated_at").notNull().default(now),
+});
+
+/* ---------- Bookings ----------
+ * One booking = one customer, one date range, one or more gear lines.
+ * Only "confirmed" bookings block the calendar (see BLOCKING_STATUSES).
+ */
+
+export const bookings = sqliteTable(
+  "bookings",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    status: text("status", { enum: BOOKING_STATUSES }).notNull().default("pending"),
+    source: text("source", { enum: ["website", "manual"] }).notNull().default("website"),
+    /** Inclusive dates, "YYYY-MM-DD" */
+    startDate: text("start_date").notNull(),
+    endDate: text("end_date").notNull(),
+    customerName: text("customer_name").notNull(),
+    customerPhone: text("customer_phone"),
+    customerEmail: text("customer_email"),
+    customerCity: text("customer_city"),
+    /** Price per day × days × quantity, saved when the request comes in */
+    quotedTotal: integer("quoted_total").notNull().default(0),
+    adminNotes: text("admin_notes"),
+    createdAt: text("created_at").notNull().default(now),
+    updatedAt: text("updated_at").notNull().default(now),
+  },
+  (t) => [
+    check("bookings_status_ck", sql`${t.status} IN (${inList(BOOKING_STATUSES)})`),
+    check("bookings_source_ck", sql`${t.source} IN ('website', 'manual')`),
+    check("bookings_dates_ck", sql`${t.endDate} >= ${t.startDate}`),
+    check("bookings_total_ck", sql`${t.quotedTotal} >= 0`),
+    index("bookings_status_dates_idx").on(t.status, t.startDate, t.endDate),
+  ],
+);
+
+export const bookingItems = sqliteTable(
+  "booking_items",
+  {
+    bookingId: integer("booking_id")
+      .notNull()
+      .references(() => bookings.id, { onDelete: "cascade" }),
+    // Gear that has bookings can't be deleted (hide it instead)
+    gearId: text("gear_id")
+      .notNull()
+      .references(() => gear.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    quantity: integer("quantity").notNull().default(1),
+    /** Price per day at the time of booking, so later price changes don't rewrite old bookings */
+    pricePerDay: integer("price_per_day").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.bookingId, t.gearId] }),
+    check("booking_items_quantity_ck", sql`${t.quantity} BETWEEN 1 AND 99`),
+    check("booking_items_price_ck", sql`${t.pricePerDay} >= 0`),
+    index("booking_items_gear_idx").on(t.gearId),
+  ],
+);
+
+/* ---------- Uploaded files in R2 ----------
+ * Keeps track of every upload so storage use (10 GB free) can be
+ * shown in the admin panel and unused files can be cleaned up.
+ */
+
+export const media = sqliteTable(
+  "media",
+  {
+    key: text("key").primaryKey(), // R2 object key, e.g. "gear/3f2a9c.webp"
+    kind: text("kind", { enum: ["image", "video"] }).notNull(),
+    contentType: text("content_type").notNull(),
+    bytes: integer("bytes").notNull(),
+    originalName: text("original_name"),
+    createdAt: text("created_at").notNull().default(now),
+  },
+  (t) => [
+    check("media_kind_ck", sql`${t.kind} IN ('image', 'video')`),
+    check("media_bytes_ck", sql`${t.bytes} >= 0`),
+  ],
+);
+
+/* ---------- Admin login lockout ----------
+ * Counts wrong passwords per visitor IP (and one "global" row) so
+ * password guessing is stopped after a few tries. See admin/worker/auth.ts.
+ */
+
+export const loginAttempts = sqliteTable(
+  "login_attempts",
+  {
+    key: text("key").primaryKey(), // "ip:1.2.3.4" or "global"
+    failures: integer("failures").notNull().default(0),
+    windowStart: integer("window_start").notNull(), // unix ms when counting started
+  },
+  (t) => [check("login_attempts_failures_ck", sql`${t.failures} >= 0`)],
+);
+
+export type GearRow = typeof gear.$inferSelect;
+export type WorkCategoryRow = typeof workCategories.$inferSelect;
+export type WorkItemRow = typeof workItems.$inferSelect;
+export type BookingRow = typeof bookings.$inferSelect;
+export type BookingItemRow = typeof bookingItems.$inferSelect;
