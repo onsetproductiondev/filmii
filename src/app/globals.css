@@ -497,3 +497,54 @@ select:-webkit-autofill {
   box-shadow: 0 0 0 1000px #141215 inset;
   transition: background-color 9999s ease-out 0s;
 }
+
+/* ---------- Hero headline: hollow "W" with a projector light running through it ---------- */
+.hero-w {
+  display: inline-block;
+  font-weight: 900;
+  margin-right: 0.01em;
+  color: transparent;
+  -webkit-text-stroke: 0.03em #ede6da;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 70, 80, 0.95) 48%, #e1000f 52%, transparent 62%);
+  background-size: 300% 100%;
+  background-position: 120% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 18px rgba(225, 0, 15, 0.25));
+  animation: hero-w-light 5.5s cubic-bezier(0.65, 0, 0.35, 1) 1.2s infinite;
+}
+@keyframes hero-w-light {
+  0% { background-position: 120% 0; }
+  45%, 100% { background-position: -20% 0; }
+}
+
+/* ---------- Hero headline: the two o's in "look" are eyes ---------- */
+.look-eye {
+  position: relative;
+  display: inline-block;
+  width: 0.54em;
+  height: 0.54em;
+  margin: 0 0.02em;
+  border: 0.078em solid currentColor;
+  border-radius: 9999px;
+  transform-origin: 50% 50%;
+  animation: look-blink 5s ease-in-out 2.5s infinite;
+}
+.look-pupil {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.19em;
+  height: 0.19em;
+  border-radius: 9999px;
+  background: #ede6da;
+  transform: translate(-50%, -50%);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes look-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-w, .look-eye { animation: none; }
+}

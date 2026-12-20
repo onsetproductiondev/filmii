@@ -139,7 +139,76 @@ const HERO_CARDS: HeroCard[] = [
 // const EYEBROW = "Independent vision. Cinematic impact.";
 // const SERVICES = ["Direction", "Production", "Post", "Rentals"];
 
-const HEADLINE = { line1: "We make stories", line2Lead: "look", line2Em: "expensive." };
+const HEADLINE = { line2Em: "expensive." };
+
+/* ---------------------------------------------------------
+ * "look": the two o's are a pair of eyes. The pupils follow the
+ * mouse on a computer, wander slowly on phones, and blink now and then.
+ * Screen readers still read the word "look".
+ * --------------------------------------------------------- */
+function LookWord() {
+  const eyesRef = useRef<(HTMLSpanElement | null)[]>([]);
+
+  useEffect(() => {
+    const pupils = () => eyesRef.current.filter(Boolean) as HTMLSpanElement[];
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+
+    const lookAt = (x: number, y: number) => {
+      for (const pupil of pupils()) {
+        const eye = pupil.parentElement;
+        if (!eye) continue;
+        const r = eye.getBoundingClientRect();
+        const dx = x - (r.left + r.width / 2);
+        const dy = y - (r.top + r.height / 2);
+        const dist = Math.hypot(dx, dy) || 1;
+        const reach = r.width * 0.2 * Math.min(dist / 160, 1);
+        pupil.style.transform = `translate(calc(-50% + ${(dx / dist) * reach}px), calc(-50% + ${(dy / dist) * reach}px))`;
+      }
+    };
+
+    // Computer: follow the mouse
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      let frame = 0;
+      const onMove = (e: globalThis.PointerEvent) => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => lookAt(e.clientX, e.clientY));
+      };
+      window.addEventListener("pointermove", onMove, { passive: true });
+      return () => {
+        cancelAnimationFrame(frame);
+        window.removeEventListener("pointermove", onMove);
+      };
+    }
+
+    // Phones: glance around on their own
+    const id = window.setInterval(() => {
+      const a = Math.random() * Math.PI * 2;
+      lookAt(window.innerWidth / 2 + Math.cos(a) * 400, window.innerHeight / 2 + Math.sin(a) * 400);
+    }, 2200);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <span className="font-normal text-[#EDE6DA]/70">
+      <span className="sr-only">look</span>
+      <span aria-hidden>
+        l
+        {[0, 1].map((i) => (
+          <span key={i} className="look-eye">
+            <span
+              ref={(el) => {
+                eyesRef.current[i] = el;
+              }}
+              className="look-pupil"
+            />
+          </span>
+        ))}
+        k
+      </span>
+    </span>
+  );
+}
 
 const SUBTEXT =
   "Onset is a team of directors, cinematographers and editors who partner with artists and brands to shoot music videos, EPs and commercials — and rent out the cinema gear to make them.";
@@ -816,12 +885,16 @@ export default function HeroSection({
             >
               <span className="block overflow-hidden pb-[0.06em]">
                 <motion.span className="block text-[#EDE6DA]" {...enter(0.15, { y: "105%" })}>
-                  {HEADLINE.line1}
+                  {/* Hollow W with a projector light running through it,
+                      light "e make", heavy "stories" */}
+                  <span className="hero-w">W</span>
+                  <span className="font-normal text-[#EDE6DA]/85">e make</span>{" "}
+                  <span className="font-bold">stories</span>
                 </motion.span>
               </span>
               <span className="block overflow-hidden pb-[0.1em]">
                 <motion.span className="block text-[#EDE6DA]" {...enter(0.28, { y: "105%" })}>
-                  <span className="font-normal text-[#EDE6DA]/70">{HEADLINE.line2Lead}</span>{" "}
+                  <LookWord />{" "}
                   <span className="serif-em tracking-[-0.02em]">{HEADLINE.line2Em}</span>
                 </motion.span>
               </span>
