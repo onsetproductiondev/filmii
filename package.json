@@ -3,13 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "tsx scripts/pull-content.ts",
     "dev": "next dev",
+    "prebuild": "tsx scripts/pull-content.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json && tsc --noEmit -p admin/worker/tsconfig.json && tsc --noEmit -p admin/ui/tsconfig.json",
-    "preview": "next build && wrangler dev",
-    "deploy": "npm run typecheck && next build && wrangler deploy",
+    "preview": "npm run build && wrangler dev",
+    "deploy": "npm run typecheck && npm run build && wrangler deploy",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply onsetproduction-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply onsetproduction-db --remote",
@@ -19,7 +21,8 @@
     "admin:build": "vite build --config admin/vite.config.ts",
     "admin:preview": "npm run admin:build && wrangler dev --config admin/wrangler.jsonc --port 8788 --persist-to .wrangler/state",
     "admin:deploy": "npm run typecheck && npm run admin:build && wrangler deploy --config admin/wrangler.jsonc",
-    "admin:password": "tsx scripts/admin-password.ts"
+    "admin:password": "tsx scripts/admin-password.ts",
+    "content:pull": "tsx scripts/pull-content.ts"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

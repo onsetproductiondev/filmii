@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { SoundProvider } from "@/components/fx/SoundProvider";
 import { CartProvider } from "@/context/CartContext";
+import { ContentProvider } from "@/content/ContentProvider";
 import FilmGrain from "@/components/fx/FilmGrain";
 import RedSpotlight from "@/components/fx/RedSpotlight";
 import CustomCursor from "@/components/fx/CustomCursor";
@@ -34,6 +35,8 @@ export default function Home() {
 
   return (
     <SoundProvider>
+      {/* Gear, prices etc. from the database (updates live) */}
+      <ContentProvider>
       <CartProvider>
         {/* Initial Film Slate Loader */}
         <LoadingScreen onComplete={handleIntroDone} />
@@ -71,6 +74,7 @@ export default function Home() {
           <Footer />
         </div>
       </CartProvider>
+      </ContentProvider>
     </SoundProvider>
   );
 }

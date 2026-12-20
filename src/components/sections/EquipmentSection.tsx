@@ -10,7 +10,7 @@ import EquipmentRequestModal from "@/components/sections/EquipmentRequestModal";
 import EquipmentArc from "@/components/sections/EquipmentArc";
 import MobileGearStack from "@/components/sections/MobileGearStack";
 import GearViewer from "@/components/sections/GearViewer";
-import { rentalEquipment } from "@/lib/rental-equipment";
+import { useGear } from "@/content/ContentProvider";
 import { lockScroll } from "@/lib/scroll-lock";
 
 interface GearItem {
@@ -207,6 +207,8 @@ const categories: Category[] = [
 ];
 
 export default function EquipmentSection() {
+  // Live gear list from the database (hidden items are already left out)
+  const gear = useGear();
   const { playHoverSound, playShutterSound } = useSound();
   const [activeId, setActiveId] = useState<string | null>(null);
   // Index of the gear open in the full-screen gear viewer (null = closed)
@@ -236,7 +238,7 @@ export default function EquipmentSection() {
   // category with gear → gear viewer on its first item,
   // category without gear yet → rental enquiry form.
   const openCategory = (category: string) => {
-    const hasGear = rentalEquipment.some((g) => g.category === category);
+    const hasGear = gear.some((g) => g.category === category);
     if (hasGear) {
       setViewerCategory(category);
       setViewerIndex(0);

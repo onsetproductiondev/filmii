@@ -44,7 +44,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { useCart } from "@/context/CartContext";
 import DirectEnquireModal from "@/components/sections/DirectEnquireModal";
-import { rentalEquipment, type RentalEquipment } from "@/lib/rental-equipment";
+import { formatRupees, hasPrice, useGearInCategory, type RentalEquipment } from "@/content/ContentProvider";
 import { lockScroll } from "@/lib/scroll-lock";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -90,7 +90,8 @@ interface GearViewerProps {
 }
 
 export default function GearViewer({ category, index, onIndexChange, onClose, onRequest }: GearViewerProps) {
-  const items = rentalEquipment.filter((g) => g.category === category);
+  // Live list from the database (hidden items are already left out)
+  const items = useGearInCategory(category);
   const open = index !== null && items.length > 0;
   return (
     <AnimatePresence>
@@ -313,8 +314,7 @@ function ViewerPage({
             aria-label={`${gear.name} rental details`}
           >
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">Rental rate</p>
-            <p className="mt-1 font-display text-4xl md:text-[2.6rem]">On request</p>
-            <p className="mt-1 text-sm text-white/65">Ask us for current dates and rates.</p>
+            <PriceTag gear={gear} />
 
             <div className="my-6 h-px bg-white/10" />
 
@@ -479,7 +479,7 @@ function KitCard({
       <span className="relative mx-1.5 mb-1 mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px] font-medium text-white/60 sm:mx-2 sm:mt-3 sm:pt-3 sm:text-xs">
         <span className="truncate">{gear.family}</span>
         <span className="shrink-0 whitespace-nowrap font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#E1000F] sm:text-[10px] sm:tracking-[0.18em]">
-          Enquire
+          {hasPrice(gear) ? `${formatRupees(gear.pricePerDay)}/day` : "Enquire"}
         </span>
       </span>
     </motion.button>
@@ -580,9 +580,20 @@ function DetailBox({
 
             <div className="mt-6 flex items-center justify-between border-y border-white/10 py-4">
               <span className="text-sm text-white/65">Rental rate</span>
-              <span className="font-display text-3xl">On request</span>
+              <span className="font-display text-3xl">
+                {hasPrice(gear) ? (
+                  <>
+                    {formatRupees(gear.pricePerDay)}
+                    <span className="ml-1.5 font-sans text-sm text-white/60">/ day</span>
+                  </>
+                ) : (
+                  "On request"
+                )}
+              </span>
             </div>
-            <p className="mt-3 text-xs text-white/55">Dates and rates confirmed by enquiry.</p>
+            <p className="mt-3 text-xs text-white/55">
+              {hasPrice(gear) ? "Per day. Dates confirmed by enquiry." : "Dates and rates confirmed by enquiry."}
+            </p>
 
             <RentButton
               gear={gear}
@@ -741,6 +752,27 @@ function SpecTags({ spec, small }: { spec: string; small?: boolean }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/* ---------- Rate in the side panel: "₹2,500 / day", or "On request" when no price is set ---------- */
+function PriceTag({ gear }: { gear: RentalEquipment }) {
+  if (!hasPrice(gear)) {
+    return (
+      <>
+        <p className="mt-1 font-display text-4xl md:text-[2.6rem]">On request</p>
+        <p className="mt-1 text-sm text-white/65">Ask us for current dates and rates.</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <p className="mt-1 flex items-baseline gap-2" aria-label={`${formatRupees(gear.pricePerDay)} per day`}>
+        <span className="font-display text-4xl md:text-[2.6rem]">{formatRupees(gear.pricePerDay)}</span>
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">/ day</span>
+      </p>
+      <p className="mt-1 text-sm text-white/65">Ask us to confirm your dates.</p>
+    </>
   );
 }
 
