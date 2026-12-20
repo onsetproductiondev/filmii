@@ -1,50 +1,85 @@
 "use client";
 
+/* =============================================================
+ * CONTACT — "Let's make something worth watching"
+ *   Left:  studio hotline (phone / WhatsApp, email, location)
+ *   Right: enquiry form. CALL or WHATSAPP first saves the message
+ *          (admin panel → Inbox), then opens the dialer / WhatsApp.
+ * ============================================================= */
+
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { RevealDiv } from "@/components/ui/reveal";
-import { Phone, Mail, MapPin, MessageSquare, Check, ArrowRight } from "lucide-react";
+import { Phone, Mail, MapPin, MessageSquare, Check } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useSound } from "@/components/fx/SoundProvider";
+import { CALL_LINES, STUDIO_NAME, WHATSAPP_NUMBER } from "@/lib/contact-config";
+import { sendMessage } from "@/lib/send-lead";
+import WhatsAppIcon from "@/components/ui/whatsapp-icon";
+import { PROJECT_TYPES } from "../../../shared/messages";
+
+type ProjectType = (typeof PROJECT_TYPES)[number];
+
+/** "+91 78518 06086", shown in the hotline */
+const STUDIO_PHONE = CALL_LINES[0]?.display ?? "+91 78518 06086";
+const WHATSAPP_HELLO = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi ${STUDIO_NAME}!`)}`;
 
 export default function ContactSection() {
     const { cart, totalItems } = useCart();
   const { playHoverSound, playShutterSound } = useSound();
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{ name: string; email: string; phone: string; projectType: ProjectType; details: string }>({
     name: "",
     email: "",
     phone: "",
     projectType: "Music Video",
-    shootDate: "",
-    budgetRange: "$5,000 - $10,000",
     details: "",
   });
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [sentVia, setSentVia] = useState<"call" | "whatsapp">("whatsapp");
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const method = submitter?.value === "call" ? "call" : "whatsapp";
     playShutterSound();
-    setIsSubmitting(true);
 
-    setTimeout(async () => {
-      setIsSubmitting(false);
-      setIsSubmitted(true);
+    const name = formData.name.trim();
+    const details = formData.details.trim();
 
-      try {
-        const confetti = (await import("canvas-confetti")).default;
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ["#E1000F", "#FFFFFF", "#8B0000"],
-        });
-      } catch {
-        // Fallback if dynamic import blocked
-      }
-    }, 1200);
+    // 1. Save it for the studio (admin panel → Inbox), in the background
+    void sendMessage({
+      source: "project",
+      name,
+      email: formData.email.trim(),
+      phone: formData.phone.trim() || undefined,
+      projectType: formData.projectType,
+      details: details || undefined,
+      method,
+      company: (e.currentTarget.elements.namedItem("company") as HTMLInputElement | null)?.value || undefined,
+    });
+
+    // 2. Open the phone dialer or WhatsApp with the details filled in
+    if (method === "whatsapp") {
+      const text =
+        `Hi ${STUDIO_NAME}, I'm ${name}.\n` +
+        `Project: ${formData.projectType}\n` +
+        (details ? `${details}\n` : "") +
+        `Email: ${formData.email.trim()}` +
+        (formData.phone.trim() ? `\nPhone: ${formData.phone.trim()}` : "");
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    } else if (CALL_LINES[0]) {
+      window.location.href = `tel:${CALL_LINES[0].tel}`;
+    }
+
+    setSentVia(method);
+    setIsSubmitted(true);
+    import("canvas-confetti")
+      .then(({ default: confetti }) => confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ["#E1000F", "#FFFFFF", "#8B0000"] }))
+      .catch(() => {
+        // Confetti is only decoration
+      });
   };
 
   return (
@@ -92,12 +127,12 @@ export default function ContactSection() {
                   <div className="min-w-0">
                     <span className="text-neutral-400 text-[10px] sm:text-xs uppercase tracking-wider font-semibold block mb-0.5 sm:mb-1">PHONE / WHATSAPP</span>
                     <a
-                      href="https://wa.me/18005556673"
+                      href={WHATSAPP_HELLO}
                       target="_blank"
                       rel="noreferrer"
                       className="text-white hover:text-[#E1000F] font-semibold transition-colors text-[13px] sm:text-base break-words"
                     >
-                      +1 (800) 555-ONSET / +1 (800) 555-6673
+                      {STUDIO_PHONE}
                     </a>
                   </div>
                 </div>
@@ -122,16 +157,16 @@ export default function ContactSection() {
                     <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-neutral-400 text-[10px] sm:text-xs uppercase tracking-wider font-semibold block mb-0.5 sm:mb-1">LOCATIONS</span>
+                    <span className="text-neutral-400 text-[10px] sm:text-xs uppercase tracking-wider font-semibold block mb-0.5 sm:mb-1">LOCATION</span>
                     <p className="text-neutral-200 font-medium text-[13px] sm:text-sm tracking-wide">
-                      LOS ANGELES • NEW YORK • LONDON
+                      UDAIPUR, RAJASTHAN
                     </p>
                   </div>
                 </div>
               </div>
 
               <a
-                href="https://wa.me/18005556673"
+                href={WHATSAPP_HELLO}
                 target="_blank"
                 rel="noreferrer"
                 onMouseEnter={playHoverSound}
@@ -179,10 +214,12 @@ export default function ContactSection() {
                   <Check className="w-8 h-8 stroke-[3]" />
                 </div>
                 <h3 className="font-display text-3xl sm:text-4xl text-white">
-                  SESSION SUBMITTED
+                  ENQUIRY SENT
                 </h3>
                 <p className="text-neutral-300 font-sans text-sm max-w-md mx-auto font-light leading-relaxed">
-                  Our production team has received your inquiry. We will respond within 2 hours with creative treatment details.
+                  {sentVia === "whatsapp"
+                    ? "We've saved your enquiry and opened WhatsApp. Send the message there and our team will reply shortly."
+                    : `We've saved your enquiry. If the call didn't start, ring us on ${STUDIO_PHONE}.`}
                 </p>
                 <button
                   onClick={() => setIsSubmitted(false)}
@@ -233,7 +270,7 @@ export default function ContactSection() {
                     <input
                       id="contact-phone"
                       type="tel"
-                      placeholder="+1 (555) 000-0000"
+                      placeholder="Your mobile number"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm placeholder-neutral-500 focus:outline-none focus:border-[#E1000F] px-0 transition-colors"
@@ -248,7 +285,7 @@ export default function ContactSection() {
                       id="contact-project-type"
                       aria-label="Select production project type"
                       value={formData.projectType}
-                      onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
+                      onChange={(e) => setFormData({ ...formData, projectType: e.target.value as ProjectType })}
                       className="w-full py-2 sm:py-3 bg-transparent border-b border-neutral-700 rounded-none text-white font-sans text-base sm:text-sm focus:outline-none focus:border-[#E1000F] px-0 transition-colors cursor-pointer"
                     >
                       <option value="Music Video" className="bg-neutral-900 text-white">Music Video Production</option>
@@ -274,21 +311,33 @@ export default function ContactSection() {
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  onMouseEnter={playHoverSound}
-                  className="w-full py-3 sm:py-4 px-6 sm:px-8 rounded-full bg-[#EDE6DA] hover:bg-[#F6F2EB] text-[#0B0A0A] font-sans font-bold text-xs uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-all"
-                >
-                  {isSubmitting ? (
-                    <span>TRANSMITTING INQUIRY...</span>
-                  ) : (
-                    <>
-                      <span>START A PROJECT</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
+                {/* Spam trap: hidden from people, bots fill it in */}
+                <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-1">
+                  <button
+                    type="submit"
+                    name="method"
+                    value="call"
+                    onMouseEnter={playHoverSound}
+                    className="group relative flex items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-b from-[#F0151F] to-[#B8000C] px-4 py-3.5 sm:py-4 font-mono text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-white shadow-[0_10px_30px_-8px_rgba(225,0,15,0.65),inset_0_1px_0_rgba(255,255,255,0.25)] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
+                  >
+                    <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                    <Phone className="relative h-4 w-4" />
+                    <span className="relative">Call us</span>
+                  </button>
+                  <button
+                    type="submit"
+                    name="method"
+                    value="whatsapp"
+                    onMouseEnter={playHoverSound}
+                    className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/[0.08] px-4 py-3.5 sm:py-4 font-mono text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#5BE38C] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#25D366] hover:bg-[#25D366] hover:text-[#0B0A0A] active:translate-y-0"
+                  >
+                    <WhatsAppIcon />
+                    WhatsApp
+                  </button>
+                </div>
+                <p className="text-center text-[11px] text-neutral-500">Your details are saved for our team, then your call or WhatsApp opens.</p>
               </form>
             )}
           </RevealDiv>

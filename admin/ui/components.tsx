@@ -2,6 +2,7 @@
  * Reusable pieces used on every page:
  *   Select        → designed dropdown (keyboard friendly)
  *   Drawer        → side panel for editing (full screen on phones)
+ *   Modal         → centered box (e.g. a message's details)
  *   ConfirmDialog → "are you sure?" box
  *   Switch, StatusBadge, EmptyState, Field, ThemeToggle
  * ============================================================= */
@@ -389,4 +390,66 @@ function timeText(hhmm: string) {
   const suffix = h < 12 ? "AM" : "PM";
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+}
+
+/* ---------- Modal (centered box) ---------- */
+
+export function Modal({
+  title,
+  subtitle,
+  onClose,
+  locked,
+  footer,
+  children,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  onClose: () => void;
+  locked?: boolean;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [token] = useState(() => Symbol("modal"));
+
+  useEffect(() => {
+    drawerStack.push(token);
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    boxRef.current?.focus({ preventScroll: true });
+    return () => {
+      const i = drawerStack.indexOf(token);
+      if (i >= 0) drawerStack.splice(i, 1);
+      document.body.style.overflow = overflow;
+      previous?.focus?.({ preventScroll: true });
+    };
+  }, [token]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !locked && !e.defaultPrevented && drawerStack[drawerStack.length - 1] === token) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [locked, onClose, token]);
+
+  return createPortal(
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !locked && onClose()}>
+      <div ref={boxRef} className="modal" role="dialog" aria-modal="true" tabIndex={-1}>
+        <header className="drawer-head">
+          <div style={{ minWidth: 0 }}>
+            <h2>{title}</h2>
+            {subtitle && <div className="sub">{subtitle}</div>}
+          </div>
+          <button type="button" className="btn icon ghost" onClick={onClose} disabled={locked} aria-label="Close">
+            <X />
+          </button>
+        </header>
+        <div className="modal-body">{children}</div>
+        {footer && <footer className="drawer-foot">{footer}</footer>}
+      </div>
+    </div>,
+    document.body,
+  );
 }

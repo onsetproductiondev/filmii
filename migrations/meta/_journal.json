@@ -36,6 +36,13 @@
       "when": 1797771854652,
       "tag": "0004_item_pickup",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797777792741,
+      "tag": "0005_inbox_messages",
+      "breakpoints": true
     }
   ]
 }

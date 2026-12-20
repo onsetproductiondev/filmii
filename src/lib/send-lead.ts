@@ -6,6 +6,8 @@
  *                    admin panel (Orders), with name, email,
  *                    city and the gear list. Prices are added by
  *                    the server from the database.
+ *   sendMessage()  → the contact form or the "Request equipment"
+ *                    popup becomes a message in the admin Inbox.
  *   trackEvent()   → counts a page view or a "Rent to cart" press
  *                    for the dashboard. No cookies, no personal data.
  *
@@ -15,6 +17,7 @@
  * ============================================================= */
 
 import type { EnquiryRequest, TrackEvent } from "../../shared/enquiries";
+import type { MessageRequest } from "../../shared/messages";
 
 export function sendEnquiry(enquiry: EnquiryRequest): Promise<boolean> {
   return fetch("/api/enquiries", {
@@ -29,6 +32,23 @@ export function sendEnquiry(enquiry: EnquiryRequest): Promise<boolean> {
     })
     .catch((err) => {
       console.warn("[order] Not saved", err);
+      return false;
+    });
+}
+
+export function sendMessage(message: MessageRequest): Promise<boolean> {
+  return fetch("/api/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(message),
+    keepalive: true,
+  })
+    .then((res) => {
+      if (!res.ok) console.warn(`[message] Not saved (${res.status})`);
+      return res.ok;
+    })
+    .catch((err) => {
+      console.warn("[message] Not saved", err);
       return false;
     });
 }

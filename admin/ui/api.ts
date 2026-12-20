@@ -30,6 +30,12 @@ import {
 } from "../../shared/enquiries";
 import type { RateCard } from "../../shared/schemas";
 import {
+  MessageListResponseSchema,
+  MessageResponseSchema,
+  type MessageStatus,
+  type MessageUpdate,
+} from "../../shared/messages";
+import {
   ReservationListResponseSchema,
   ReservationResponseSchema,
   type ReservationInput,
@@ -133,6 +139,13 @@ export const api = {
   /** Put an order's gear on the calendar (marks it confirmed) */
   orderToCalendar: async (id: number) =>
     (await call(EnquiryResponseSchema, `/api/enquiries/${id}/calendar`, { method: "POST" })).enquiry,
+
+  /* Inbox (website form messages) */
+  listMessages: async (status?: MessageStatus) =>
+    (await call(MessageListResponseSchema, `/api/messages${status ? `?status=${status}` : ""}`)).messages,
+  updateMessage: async (id: number, update: MessageUpdate) =>
+    (await call(MessageResponseSchema, `/api/messages/${id}`, jsonBody("PATCH", update))).message,
+  deleteMessage: (id: number) => call(OkResponseSchema, `/api/messages/${id}`, { method: "DELETE" }),
 
   /* Calendar */
   listReservations: async (range: { from?: string; to?: string; gearId?: string }) => {

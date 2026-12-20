@@ -22,6 +22,9 @@
  *   POST   /api/reservations      → add a booking / blocked time
  *   PUT    /api/reservations/:id  → edit a booking
  *   DELETE /api/reservations/:id  → remove a booking
+ *   GET    /api/messages          → Inbox: website form messages   (messages.ts)
+ *   PATCH  /api/messages/:id      → change a message's status / notes
+ *   DELETE /api/messages/:id      → delete a message
  *   GET    /api/rates             → "Plan your production" rates    (rates.ts)
  *   PUT    /api/rates             → save the rates
  *   POST   /api/uploads/image     → upload a photo                   (media.ts)
@@ -46,6 +49,7 @@ import { handleDashboard } from "./dashboard";
 import { deleteMediaFile, listMedia, uploadImage, uploadVideo } from "./media";
 import { handleRates } from "./rates";
 import { handleReservations } from "./reservations";
+import { handleMessages } from "./messages";
 
 export interface Env extends AuthEnv {
   ASSETS: Fetcher;
@@ -183,6 +187,9 @@ async function handleApi(request: Request, env: Env, url: URL, admin: Admin): Pr
 
   const orders = await handleOrders(db, request, url);
   if (orders) return orders;
+
+  const inbox = await handleMessages(db, request, url);
+  if (inbox) return inbox;
 
   if (path === "/api/rates") return handleRates(db, request);
 

@@ -3,6 +3,7 @@
  *
  *   POST /api/enquiries  → the rental cart is sent (saved as an order,
  *                          with the pickup time and day/hour lines)
+ *   POST /api/messages   → contact form / "Request equipment" (Inbox)
  *   POST /api/track      → a page view or "Rent to cart" press (counted)
  *
  * Safety:
@@ -19,6 +20,7 @@ import * as schema from "../db/schema";
 import type { DB } from "../db/content";
 import { EnquiryRequestSchema, TrackEventSchema, indiaDay, type EnquiryLine, type StatMetric } from "../shared/enquiries";
 import { nowIst, shiftDay } from "../shared/bookings";
+import { MessageRequestSchema } from "../shared/messages";
 
 export class PublicError extends Error {
   constructor(
@@ -35,6 +37,7 @@ const MAX_BODY = 16 * 1024;
 /** Orders per visitor per hour, and tracked events per visitor per hour. */
 const ENQUIRY_LIMIT = { max: 5, windowMs: 60 * 60 * 1000 };
 const TRACK_LIMIT = { max: 120, windowMs: 60 * 60 * 1000 };
+const MESSAGE_LIMIT = { max: 8, windowMs: 60 * 60 * 1000 };
 
 export function assertFromThisSite(request: Request, url: URL): void {
   if (request.headers.get("Origin") !== url.origin) throw new PublicError(403, "Not allowed");
@@ -197,6 +200,36 @@ export async function createEnquiry(db: DB, d1: D1Database, request: Request): P
     throw err;
   }
 
+  return { id: created.id };
+}
+
+/* ---------- POST /api/messages ---------- */
+
+export async function createMessage(db: DB, d1: D1Database, request: Request): Promise<{ id: number }> {
+  const input = await readJson(request, MessageRequestSchema);
+
+  // Spam bots fill every field; pretend it worked so they don't retry
+  if (input.company && input.company.trim() !== "") return { id: 0 };
+
+  if (!(await allow(d1, `message:${await visitorHash(request, indiaDay())}`, MESSAGE_LIMIT))) {
+    throw new PublicError(429, "Too many messages. Please call or WhatsApp us directly.");
+  }
+
+  const [created] = await db
+    .insert(schema.messages)
+    .values({
+      source: input.source,
+      name: input.name,
+      email: input.email,
+      phone: input.phone ?? null,
+      projectType: input.source === "project" ? (input.projectType ?? null) : null,
+      gear: input.gear ?? null,
+      dates: input.dates ?? null,
+      details: input.details ?? null,
+      contactMethod: input.method,
+    })
+    .returning({ id: schema.messages.id });
+  if (!created) throw new Error("Insert returned no id");
   return { id: created.id };
 }
 

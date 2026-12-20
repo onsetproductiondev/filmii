@@ -781,3 +781,43 @@ input[type="date"].input::-webkit-calendar-picker-indicator { cursor: pointer; o
 
 .line-pickup { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 0.75rem; color: var(--accent); }
 .line-pickup svg { width: 12px; height: 12px; }
+
+/* ================= Modal (centered) ================= */
+
+.modal-backdrop { position: fixed; inset: 0; z-index: 75; display: grid; place-items: center; padding: 24px; background: var(--overlay); animation: fade 0.15s ease-out; }
+.modal {
+  width: min(620px, 100%); max-height: min(86vh, 900px); display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow);
+  animation: pop 0.16s ease-out; outline: none;
+}
+.modal-body { flex: 1; overflow-y: auto; padding: 20px; display: grid; gap: 18px; align-content: start; overscroll-behavior: contain; }
+@media (max-width: 599px) {
+  .modal-backdrop { padding: 12px; }
+  .modal { max-height: 92vh; }
+  .modal .drawer-head, .modal .modal-body, .modal .drawer-foot { padding-left: 16px; padding-right: 16px; }
+  .modal .drawer-foot .btn { flex: 1; }
+  .modal .drawer-foot .spacer { display: none; }
+}
+
+/* ================= Inbox ================= */
+
+.contact-cta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.btn.call { background: #e1000f; border-color: #e1000f; color: #fff; }
+.btn.call:hover { background: #c4000d; border-color: #c4000d; }
+.btn.wa { background: #1fae54; border-color: #1fae54; color: #fff; }
+.btn.wa:hover { background: #189447; border-color: #189447; }
+.contact-cta .btn { min-height: 42px; }
+@media (max-width: 420px) { .contact-cta { grid-template-columns: 1fr 1fr; } .contact-cta .btn:last-child { grid-column: span 2; } }
+
+.msg-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; line-height: 1.6; color: var(--text); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
+.msg-preview { color: var(--muted); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
+.badge.src-project { background: var(--violet-soft); color: var(--violet); }
+.badge.src-equipment { background: var(--warn-soft); color: var(--warn); }
+.badge.replied { background: var(--ok-soft); color: var(--ok); }
+.badge.closed { background: var(--surface-3); color: var(--text-2); }
+.row-actions { display: inline-flex; gap: 6px; }
+.row-actions .btn { min-height: 30px; }
+tr.unread td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.mitem.unread { box-shadow: inset 3px 0 0 var(--accent); }
+.dot.replied { background: var(--ok); }
+.dot.closed { background: var(--muted); }

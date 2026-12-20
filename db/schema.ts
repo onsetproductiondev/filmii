@@ -19,6 +19,7 @@ import type { WorkStat, SiteSettings } from "../shared/schemas";
 import { GEAR_CATEGORIES, BOOKING_STATUSES } from "../shared/schemas";
 import { CONTACT_METHODS, ENQUIRY_STATUSES, STAT_METRICS } from "../shared/enquiries";
 import { RENTAL_UNITS, RESERVATION_KINDS } from "../shared/bookings";
+import { MESSAGE_SOURCES, MESSAGE_STATUSES } from "../shared/messages";
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "));
@@ -256,6 +257,38 @@ export const enquiryItems = sqliteTable(
   ],
 );
 
+/* ---------- Inbox: messages from the website forms ----------
+ * Contact form ("project") and the "Request equipment" popup.
+ * Cart rentals are stored separately, in enquiries.
+ */
+
+export const messages = sqliteTable(
+  "messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    source: text("source", { enum: MESSAGE_SOURCES }).notNull(),
+    status: text("status", { enum: MESSAGE_STATUSES }).notNull().default("new"),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone"),
+    projectType: text("project_type"),
+    gear: text("gear"),
+    dates: text("dates"),
+    details: text("details"),
+    contactMethod: text("contact_method", { enum: CONTACT_METHODS }).notNull(),
+    adminNotes: text("admin_notes"),
+    createdAt: text("created_at").notNull().default(now),
+    updatedAt: text("updated_at").notNull().default(now),
+  },
+  (t) => [
+    check("messages_source_ck", sql`${t.source} IN (${inList(MESSAGE_SOURCES)})`),
+    check("messages_status_ck", sql`${t.status} IN (${inList(MESSAGE_STATUSES)})`),
+    check("messages_method_ck", sql`${t.contactMethod} IN (${inList(CONTACT_METHODS)})`),
+    index("messages_created_idx").on(t.createdAt),
+    index("messages_status_idx").on(t.status),
+  ],
+);
+
 /* ---------- Reservations (the availability calendar) ----------
  * Each row keeps `quantity` units of one gear item out from
  * start_at until end_at (India time "YYYY-MM-DDTHH:mm", end not
@@ -341,6 +374,7 @@ export type GearRow = typeof gear.$inferSelect;
 export type EnquiryRow = typeof enquiries.$inferSelect;
 export type EnquiryItemRow = typeof enquiryItems.$inferSelect;
 export type ReservationRow = typeof reservations.$inferSelect;
+export type MessageRow = typeof messages.$inferSelect;
 export type WorkCategoryRow = typeof workCategories.$inferSelect;
 export type WorkItemRow = typeof workItems.$inferSelect;
 export type BookingRow = typeof bookings.$inferSelect;

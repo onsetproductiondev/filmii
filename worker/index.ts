@@ -3,13 +3,15 @@
  *
  * Mostly READ-ONLY. Visitors can't change gear, prices or files;
  * all of that goes through the separate admin Worker, which needs
- * the admin login. The only writes allowed here are the two small,
- * validated ones in public-writes.ts (cart enquiry + visit counter).
+ * the admin login. The only writes allowed here are the small,
+ * validated ones in public-writes.ts (cart enquiry, website
+ * message, visit counter).
  *
  *   GET  /api/health        → { ok: true }
  *   GET  /api/content       → gear, work, settings (live site data)
  *   GET  /api/availability  → booked times per gear (no customer details)
  *   POST /api/enquiries     → save a rental cart enquiry (an order)
+ *   POST /api/messages      → save a contact / equipment request (Inbox)
  *   POST /api/track         → count a page view / "Rent to cart" press
  *   GET  /media/<key>       → a photo or video uploaded from the admin panel
  *   everything else         → the static site in /out (unchanged)
@@ -26,7 +28,7 @@ import { serveMedia } from "../db/media-store";
 import { loadPublicReservations } from "../db/reservations";
 import { DateSchema } from "../shared/schemas";
 import { MAX_AVAILABILITY_DAYS, shiftDay, toMinutes } from "../shared/bookings";
-import { assertFromThisSite, createEnquiry, PublicError, track } from "./public-writes";
+import { assertFromThisSite, createEnquiry, createMessage, PublicError, track } from "./public-writes";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -104,7 +106,7 @@ async function handleMedia(request: Request, env: Env, key: string): Promise<Res
 
 async function handlePost(request: Request, env: Env, url: URL): Promise<Response> {
   const { pathname } = url;
-  if (pathname !== "/api/enquiries" && pathname !== "/api/track") {
+  if (pathname !== "/api/enquiries" && pathname !== "/api/messages" && pathname !== "/api/track") {
     return json({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD" });
   }
 
@@ -113,6 +115,11 @@ async function handlePost(request: Request, env: Env, url: URL): Promise<Respons
 
   if (pathname === "/api/enquiries") {
     const { id } = await createEnquiry(db, env.DB, request);
+    return json({ ok: true, id }, 201);
+  }
+
+  if (pathname === "/api/messages") {
+    const { id } = await createMessage(db, env.DB, request);
     return json({ ok: true, id }, 201);
   }
 

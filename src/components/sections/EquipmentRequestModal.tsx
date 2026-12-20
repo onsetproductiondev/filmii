@@ -1,10 +1,19 @@
 "use client";
 
+/* =============================================================
+ * "Request equipment" popup (Equipment section).
+ * CALL or WHATSAPP first saves the request (admin panel → Inbox),
+ * then opens the dialer / WhatsApp with the details filled in.
+ * ============================================================= */
+
 import { useEffect, useState } from "react";
 import { lockScroll } from "@/lib/scroll-lock";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Send, X } from "lucide-react";
+import { Check, Phone, X } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
+import { CALL_LINES, STUDIO_NAME, WHATSAPP_NUMBER } from "@/lib/contact-config";
+import { sendMessage } from "@/lib/send-lead";
+import WhatsAppIcon from "@/components/ui/whatsapp-icon";
 
 interface EquipmentRequestModalProps {
   open: boolean;
@@ -24,8 +33,8 @@ export default function EquipmentRequestModal({ open, kit, onClose }: EquipmentR
 function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => void }) {
   const { playHoverSound, playShutterSound } = useSound();
   const [form, setForm] = useState({ name: "", phone: "", email: "", gear: kit ?? "", dates: "", details: "" });
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [sentVia, setSentVia] = useState<"call" | "whatsapp">("whatsapp");
 
   // Lock page scroll while open + close on Escape
   useEffect(() => {
@@ -38,15 +47,49 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
     };
   }, [onClose]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const method = submitter?.value === "call" ? "call" : "whatsapp";
     playShutterSound();
-    setIsSubmitting(true);
-    // TODO: connect to your real backend / email service here
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-    }, 1000);
+
+    const f = {
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim(),
+      gear: form.gear.trim(),
+      dates: form.dates.trim(),
+      details: form.details.trim(),
+    };
+
+    // 1. Save it for the studio (admin panel → Inbox), in the background
+    void sendMessage({
+      source: "equipment",
+      name: f.name,
+      email: f.email,
+      phone: f.phone,
+      gear: f.gear || undefined,
+      dates: f.dates || undefined,
+      details: f.details || undefined,
+      method,
+      company: (e.currentTarget.elements.namedItem("company") as HTMLInputElement | null)?.value || undefined,
+    });
+
+    // 2. Open the phone dialer or WhatsApp with the details filled in
+    if (method === "whatsapp") {
+      const text =
+        `Hi ${STUDIO_NAME}, I'd like to rent equipment.\n` +
+        (f.gear ? `Gear: ${f.gear}\n` : "") +
+        (f.dates ? `Dates: ${f.dates}\n` : "") +
+        (f.details ? `${f.details}\n` : "") +
+        `\nName: ${f.name}\nPhone: ${f.phone}\nEmail: ${f.email}`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    } else if (CALL_LINES[0]) {
+      window.location.href = `tel:${CALL_LINES[0].tel}`;
+    }
+
+    setSentVia(method);
+    setIsSubmitted(true);
   };
 
   return (
@@ -91,7 +134,9 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
             </div>
             <h3 className="font-display text-3xl text-white">REQUEST SENT</h3>
             <p className="text-neutral-300 font-sans text-sm max-w-sm mx-auto font-light leading-relaxed">
-              Thanks! Our team will get back to you shortly with availability and rental rates.
+              {sentVia === "whatsapp"
+                ? "We've saved your request and opened WhatsApp. Send the message there and we'll reply with availability and rates."
+                : `We've saved your request. If the call didn't start, ring us on ${CALL_LINES[0]?.display ?? ""}.`}
             </p>
             <button
               type="button"
@@ -120,7 +165,7 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
               </div>
               <div className="space-y-1">
                 <label htmlFor="eq-phone" className={labelClass}>PHONE / WHATSAPP *</label>
-                <input id="eq-phone" required type="tel" placeholder="+91 98765 43210" value={form.phone}
+                <input id="eq-phone" required type="tel" placeholder="Your mobile number" value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })} className={fieldClass} />
               </div>
             </div>
@@ -151,14 +196,32 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
                 className={`${fieldClass} resize-none`} />
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              onMouseEnter={playHoverSound}
-              className="w-full py-3.5 sm:py-4 px-5 sm:px-8 rounded-full bg-[#EDE6DA] hover:bg-[#F6F2EB] disabled:opacity-60 text-[#0B0A0A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-colors"
-            >
-              {isSubmitting ? <span>SENDING...</span> : (<><span>SEND REQUEST</span><Send className="w-4 h-4" /></>)}
-            </button>
+            {/* Spam trap: hidden from people, bots fill it in */}
+            <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <button
+                type="submit"
+                name="method"
+                value="call"
+                onMouseEnter={playHoverSound}
+                className="group relative flex items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-b from-[#F0151F] to-[#B8000C] px-4 py-3.5 sm:py-4 font-mono text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-white shadow-[0_10px_30px_-8px_rgba(225,0,15,0.65),inset_0_1px_0_rgba(255,255,255,0.25)] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
+              >
+                <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                <Phone className="relative h-4 w-4" />
+                <span className="relative">Call to book</span>
+              </button>
+              <button
+                type="submit"
+                name="method"
+                value="whatsapp"
+                onMouseEnter={playHoverSound}
+                className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/[0.08] px-4 py-3.5 sm:py-4 font-mono text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#5BE38C] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#25D366] hover:bg-[#25D366] hover:text-[#0B0A0A] active:translate-y-0"
+              >
+                <WhatsAppIcon />
+                WhatsApp
+              </button>
+            </div>
           </form>
         )}
       </motion.div>

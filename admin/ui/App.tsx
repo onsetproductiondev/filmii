@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Clapperboard,
   ExternalLink,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -36,6 +37,7 @@ import GearPage from "./GearPage";
 import VideosPage from "./VideosPage";
 import RatesPage from "./RatesPage";
 import CalendarPage from "./CalendarPage";
+import InboxPage from "./InboxPage";
 
 type Toast = { id: number; text: string; kind: "ok" | "error" };
 type State =
@@ -49,6 +51,7 @@ type State =
 const NAV: { route: Route; label: string; icon: ReactNode }[] = [
   { route: "dashboard", label: "Dashboard", icon: <LayoutDashboard /> },
   { route: "orders", label: "Orders", icon: <ShoppingBag /> },
+  { route: "inbox", label: "Inbox", icon: <Inbox /> },
   { route: "calendar", label: "Calendar", icon: <CalendarDays /> },
   { route: "equipment", label: "Equipment", icon: <Package /> },
   { route: "videos", label: "Videos", icon: <Clapperboard /> },
@@ -94,6 +97,7 @@ export default function App() {
   const [toast, setToast] = useState<Toast | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [newOrders, setNewOrders] = useState(0);
+  const [newMessages, setNewMessages] = useState(0);
   const toastTimer = useRef<number | undefined>(undefined);
   const { theme, setTheme } = useTheme();
   const { route, param } = useRoute();
@@ -121,6 +125,10 @@ export default function App() {
     api
       .listEnquiries("new")
       .then((list) => setNewOrders(list.length))
+      .catch(() => {});
+    api
+      .listMessages("new")
+      .then((list) => setNewMessages(list.length))
       .catch(() => {});
   }, []);
   useEffect(() => {
@@ -187,6 +195,9 @@ export default function App() {
     case "orders":
       page = <OrdersPage openId={param ? Number(param) : null} onToast={onToast} onChanged={refreshBadge} />;
       break;
+    case "inbox":
+      page = <InboxPage openId={param ? Number(param) : null} onToast={onToast} onChanged={refreshBadge} />;
+      break;
     case "calendar":
       page = <CalendarPage key={param ?? "calendar"} initialDay={param} onToast={onToast} />;
       break;
@@ -236,11 +247,14 @@ export default function App() {
             <a key={item.route} href={`#/${item.route}`} className={`nav-link ${route === item.route ? "active" : ""}`} aria-current={route === item.route ? "page" : undefined}>
               {item.icon}
               {item.label}
-              {item.route === "orders" && newOrders > 0 && (
-                <span className="nav-badge" aria-label={`${newOrders} new`}>
-                  {newOrders > 99 ? "99+" : newOrders}
-                </span>
-              )}
+              {(() => {
+                const n = item.route === "orders" ? newOrders : item.route === "inbox" ? newMessages : 0;
+                return n > 0 ? (
+                  <span className="nav-badge" aria-label={`${n} new`}>
+                    {n > 99 ? "99+" : n}
+                  </span>
+                ) : null;
+              })()}
             </a>
           ))}
           <div className="nav-label">Website</div>
