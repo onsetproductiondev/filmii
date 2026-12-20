@@ -3,11 +3,11 @@
  *
  * READ-ONLY by design. Nothing here can change the database or
  * the uploaded files; all writes go through the separate admin
- * Worker, which sits behind Cloudflare Access.
+ * Worker, which needs the admin login.
  *
  *   GET /api/health        → { ok: true }
- *   GET /api/content       → gear, work, settings (used at build time)
- *   GET /media/<key>       → an uploaded image/video from R2
+ *   GET /api/content       → gear, work, settings (live site data)
+ *   GET /media/<key>       → a photo uploaded from the admin panel (KV)
  *   everything else        → the static site in /out (unchanged)
  *
  * Only /api/* and /media/* reach this code (see "run_worker_first"
@@ -18,11 +18,13 @@
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../db/schema";
 import { ContentError, loadContentSnapshot } from "../db/content";
+import { serveMedia } from "../db/media-store";
 
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
-  MEDIA: R2Bucket;
+  /** Uploaded photos (same KV namespace the admin Worker writes to). */
+  MEDIA_KV: KVNamespace;
 }
 
 /* ---------- Response helpers ---------- */
@@ -53,11 +55,11 @@ async function handleContent(env: Env): Promise<Response> {
   const db = drizzle(env.DB, { schema });
   try {
     const snapshot = await loadContentSnapshot(db);
-    // Short cache: the build reads this right after the admin saves
+    // Short cache: the site picks up admin changes within ~30 seconds
     return json(snapshot, 200, { "Cache-Control": "public, max-age=30" });
   } catch (err) {
     if (err instanceof ContentError) {
-      // Bad data in the DB: say where, so the build log points to the row
+      // Bad data in the DB: say where, so the log points to the row
       console.error(err.message);
       return json({ error: "Content is invalid", detail: err.message }, 500);
     }
@@ -67,40 +69,10 @@ async function handleContent(env: Env): Promise<Response> {
 
 /* ---------- /media/<key> ---------- */
 
-/** Keys created by the admin panel look like "gear/3f2a9c1e.webp" or "work/9b1c.mp4". */
-const MEDIA_KEY = /^(gear|work|site)\/[a-z0-9][a-z0-9_-]{0,80}\.(webp|png|jpg|jpeg|avif|mp4|webm)$/;
-
-async function handleMedia(request: Request, env: Env, key: string): Promise<Response> {
-  if (!MEDIA_KEY.test(key)) return notFound();
-
-  // Passing the request headers lets R2 handle Range (video seeking) and If-None-Match
-  const object = await env.MEDIA.get(key, {
-    range: request.headers,
-    onlyIf: request.headers,
-  });
-  if (object === null) return notFound();
-
-  const headers = new Headers(SECURITY_HEADERS);
-  object.writeHttpMetadata(headers);
-  headers.set("ETag", object.httpEtag);
-  headers.set("Accept-Ranges", "bytes");
-  // Upload keys are random and never reused, so files can be cached forever
-  headers.set("Cache-Control", "public, max-age=31536000, immutable");
-
-  // onlyIf matched (browser already has this version)
-  if (!("body" in object)) return new Response(null, { status: 304, headers });
-
-  if (object.range && request.headers.has("Range")) {
-    const r = object.range as { offset?: number; length?: number; suffix?: number };
-    const start = r.suffix !== undefined ? object.size - r.suffix : (r.offset ?? 0);
-    const length = r.suffix !== undefined ? r.suffix : (r.length ?? object.size - start);
-    headers.set("Content-Range", `bytes ${start}-${start + length - 1}/${object.size}`);
-    headers.set("Content-Length", String(length));
-    return new Response(object.body, { status: 206, headers });
-  }
-
-  headers.set("Content-Length", String(object.size));
-  return new Response(object.body, { status: 200, headers });
+async function handleMedia(env: Env, key: string): Promise<Response> {
+  // serveMedia checks the key format and returns null for bad or missing keys
+  const response = await serveMedia(env.MEDIA_KV, key, SECURITY_HEADERS);
+  return response ?? notFound();
 }
 
 /* ---------- Router ---------- */
@@ -122,7 +94,15 @@ export default {
     try {
       if (pathname === "/api/health") return json({ ok: true });
       if (pathname === "/api/content") return await handleContent(env);
-      if (isMedia) return await handleMedia(request, env, decodeURIComponent(pathname.slice("/media/".length)));
+      if (isMedia) {
+        let key: string;
+        try {
+          key = decodeURIComponent(pathname.slice("/media/".length));
+        } catch {
+          return notFound(); // malformed %-encoding
+        }
+        return await handleMedia(env, key);
+      }
       return notFound();
     } catch (err) {
       // Never leak stack traces to visitors; the full error is in the Worker logs
