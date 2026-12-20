@@ -136,6 +136,14 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
 
   const [form, setForm] = useState({ name: "", email: "", city: "" });
   const today = nowIst().slice(0, 10);
+
+  // Gear that stopped being rented by the hour goes back to per day
+  useEffect(() => {
+    for (const i of cart) {
+      const g = gearById.get(i.id);
+      if (i.unit === "hour" && g && g.pricePerHour <= 0) updateUnit(i.id, "day", g.minHours);
+    }
+  }, [cart, allGear]); // eslint-disable-line react-hooks/exhaustive-deps
   // Availability popup: which gear it opens on (undefined = closed)
   const [calendarFor, setCalendarFor] = useState<string | null | undefined>(undefined);
   // Set after a Call / WhatsApp press: shows the "details sent" note
@@ -410,19 +418,43 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                             </div>
 
                             {(() => {
+                              // Always shown, so visitors know hourly rent exists.
+                              // "Per hour" is greyed out when this item has no hourly price.
                               const g = gearById.get(item.id);
-                              if (!g || g.pricePerHour <= 0) return null;
+                              const hourly = !!g && g.pricePerHour > 0;
                               const seg = (active: boolean) =>
-                                `flex-1 rounded-lg px-3 py-2 text-[12px] font-semibold transition-colors ${
+                                `flex flex-1 flex-col items-center justify-center rounded-lg px-2 py-1.5 text-[12px] font-semibold leading-tight transition-colors ${
                                   active ? "bg-[#EDE6DA] text-[#0B0A0A]" : "text-[#EDE6DA]/70 hover:text-[#EDE6DA]"
                                 }`;
                               return (
-                                <div className="mt-3.5 flex gap-1 rounded-xl border border-[#EDE6DA]/[0.09] bg-black/40 p-1" role="group" aria-label={`Rent ${item.name} by`}>
-                                  <button type="button" className={seg(item.unit === "day")} aria-pressed={item.unit === "day"} onClick={() => updateUnit(item.id, "day", g.minHours)}>
-                                    Per day{g.pricePerDay > 0 && <span className="font-normal opacity-70"> · {formatRupees(g.pricePerDay)}</span>}
+                                <div
+                                  className="mt-3.5 flex gap-1 rounded-xl border border-[#EDE6DA]/[0.09] bg-black/40 p-1"
+                                  role="group"
+                                  aria-label={`Rent ${item.name} by`}
+                                >
+                                  <button
+                                    type="button"
+                                    className={seg(item.unit === "day")}
+                                    aria-pressed={item.unit === "day"}
+                                    onClick={() => updateUnit(item.id, "day", g?.minHours ?? 1)}
+                                  >
+                                    Per day
+                                    <span className="text-[10.5px] font-normal opacity-70">
+                                      {g && g.pricePerDay > 0 ? formatRupees(g.pricePerDay) : "Rate on request"}
+                                    </span>
                                   </button>
-                                  <button type="button" className={seg(item.unit === "hour")} aria-pressed={item.unit === "hour"} onClick={() => updateUnit(item.id, "hour", g.minHours)}>
-                                    Per hour<span className="font-normal opacity-70"> · {formatRupees(g.pricePerHour)}</span>
+                                  <button
+                                    type="button"
+                                    className={`${seg(item.unit === "hour")} disabled:cursor-not-allowed disabled:text-[#EDE6DA]/30 disabled:hover:text-[#EDE6DA]/30`}
+                                    aria-pressed={item.unit === "hour"}
+                                    disabled={!hourly}
+                                    title={hourly ? undefined : "This item is rented by the day only"}
+                                    onClick={() => g && updateUnit(item.id, "hour", g.minHours)}
+                                  >
+                                    Per hour
+                                    <span className="text-[10.5px] font-normal opacity-70">
+                                      {hourly ? `${formatRupees(g.pricePerHour)} · min ${g.minHours} h` : "Not available"}
+                                    </span>
                                   </button>
                                 </div>
                               );
