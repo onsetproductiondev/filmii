@@ -534,7 +534,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                   <button
                     type="button"
                     onClick={() => setCalendarOpen(true)}
-                    className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#EDE6DA] underline decoration-[#EDE6DA]/30 underline-offset-4 hover:decoration-[#EDE6DA]"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#F5B83D]/35 bg-[#3A2A08] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#F5C451] transition-colors hover:border-[#F5C451] hover:bg-[#F5C451] hover:text-[#1A1205]"
                   >
                     <CalendarDays className="h-3.5 w-3.5" /> Check calendar
                   </button>

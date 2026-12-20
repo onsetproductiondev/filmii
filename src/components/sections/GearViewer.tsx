@@ -863,9 +863,9 @@ function Availability({ gear, onOpen }: { gear: RentalEquipment; onOpen: () => v
         type="button"
         onClick={onOpen}
         onMouseEnter={playHoverSound}
-        className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#EDE6DA] underline decoration-[#EDE6DA]/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
+        className="inline-flex items-center gap-2 rounded-full border border-[#F5B83D]/35 bg-[#3A2A08] px-4 py-2 font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#F5C451] shadow-[inset_0_1px_0_rgba(255,214,120,0.08)] transition-colors hover:border-[#F5C451] hover:bg-[#F5C451] hover:text-[#1A1205]"
       >
-        <CalendarDays size={13} /> Check availability
+        <CalendarDays size={14} /> Check availability
       </button>
     </div>
   );

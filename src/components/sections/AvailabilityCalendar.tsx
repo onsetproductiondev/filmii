@@ -4,7 +4,8 @@
  * AVAILABILITY CALENDAR (website popup)
  *
  * Opened from "Check availability" in the gear viewer and the cart.
- *   - Gear pills on top: "All gear" or one item
+ *   - Category tabs on top (All gear, Cameras, Lenses, Lighting…);
+ *     inside a category, pills for each item in it
  *   - Month grid. Under each date:
  *       one item → Free / "Booked 10 AM–2 PM" / Booked
  *       all gear → names of the gear that's booked that day
@@ -23,6 +24,15 @@ import { useGear, type RentalEquipment } from "@/content/ContentProvider";
 import { useAvailability } from "@/lib/availability";
 import { lockScroll } from "@/lib/scroll-lock";
 import { dayInfo, daysInMonth, nowIst, overlaps, shiftDay, timeLabel, weekdayMon0, type DayInfo, type PublicReservation } from "../../../shared/bookings";
+import { GEAR_CATEGORIES, type GearCategory } from "../../../shared/schemas";
+
+const CATEGORY_LABELS: Record<GearCategory, string> = {
+  cameras: "Cameras",
+  lenses: "Lenses",
+  lighting: "Lights",
+  tripods: "Tripods",
+  grip: "Grip",
+};
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS_AHEAD = 5;
@@ -62,6 +72,10 @@ function CalendarDialog({ onClose, initialGearId }: { onClose: () => void; initi
   const [year, setYear] = useState(Number(today.slice(0, 4)));
   const [month, setMonth] = useState(Number(today.slice(5, 7)));
   const [gearId, setGearId] = useState<string | null>(initialGearId);
+  // Opened from one item: start inside its category
+  const [category, setCategory] = useState<GearCategory | "all">(
+    () => allGear.find((g) => g.id === initialGearId)?.category ?? "all",
+  );
   const [selected, setSelected] = useState(today);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -89,8 +103,10 @@ function CalendarDialog({ onClose, initialGearId }: { onClose: () => void; initi
   }, [year, month]);
 
   const availability = useAvailability(grid[0] ?? null, grid[grid.length - 1] ?? null);
-  const gear = gearId ? allGear.filter((g) => g.id === gearId) : allGear;
-  const single = gearId ? (allGear.find((g) => g.id === gearId) ?? null) : null;
+  const inCategory = category === "all" ? allGear : allGear.filter((g) => g.category === category);
+  const categories = GEAR_CATEGORIES.filter((c) => allGear.some((g) => g.category === c));
+  const single = gearId ? (inCategory.find((g) => g.id === gearId) ?? null) : null;
+  const gear = single ? [single] : inCategory;
 
   const byGear = useMemo(() => {
     const map = new Map<string, PublicReservation[]>();
@@ -100,7 +116,7 @@ function CalendarDialog({ onClose, initialGearId }: { onClose: () => void; initi
 
   const infoFor = (g: RentalEquipment, day: string) => dayInfo(byGear.get(g.id) ?? [], g.quantity, day);
   const bookedOn = (day: string) =>
-    allGear.filter((g) => (byGear.get(g.id) ?? []).some((r) => overlaps(r, `${day}T00:00`, `${shiftDay(day, 1)}T00:00`)));
+    gear.filter((g) => (byGear.get(g.id) ?? []).some((r) => overlaps(r, `${day}T00:00`, `${shiftDay(day, 1)}T00:00`)));
 
   const thisMonth = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7));
   const shown = year * 12 + month;
@@ -109,6 +125,11 @@ function CalendarDialog({ onClose, initialGearId }: { onClose: () => void; initi
     setYear(year + Math.floor(m0 / 12));
     setMonth((((m0 % 12) + 12) % 12) + 1);
   };
+
+  const subPill = (active: boolean) =>
+    `shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+      active ? "border-[#E1000F] bg-[#E1000F]/15 text-white" : "border-white/10 text-white/60 hover:border-white/30 hover:text-white"
+    }`;
 
   const pill = (active: boolean) =>
     `shrink-0 rounded-full border px-4 py-2 text-[12.5px] font-semibold transition-colors ${
@@ -136,39 +157,53 @@ function CalendarDialog({ onClose, initialGearId }: { onClose: () => void; initi
         transition={{ type: "spring", stiffness: 300, damping: 32 }}
         className="relative flex max-h-[94vh] w-full max-w-[1120px] flex-col overflow-hidden rounded-t-[26px] border border-white/10 bg-[#0C0A0E] text-white shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9)] md:max-h-[90vh] md:rounded-[26px]"
       >
-        {/* ---------- Header ---------- */}
-        <div className="flex items-start justify-between gap-4 border-b border-white/[0.07] px-5 pb-4 pt-5 md:px-8 md:pt-7">
-          <div>
-            <p className="flex items-center gap-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#E1000F]">
-              <CalendarDays size={14} /> Availability
-            </p>
-            <h2 className="mt-2 font-display text-[1.9rem] leading-none md:text-[2.6rem]">
-              Check <span className="serif-em">dates</span>
-            </h2>
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Close availability"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/40 transition-colors hover:border-[#EDE6DA] hover:bg-[#EDE6DA] hover:text-[#0B0A0A]"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
         <div className="flex-1 overflow-y-auto overscroll-contain" data-lenis-prevent>
-          {/* ---------- Gear pills ---------- */}
-          <div className="flex gap-2 overflow-x-auto px-5 py-4 [scrollbar-width:none] md:flex-wrap md:px-8">
-            <button type="button" className={pill(gearId === null)} onClick={() => setGearId(null)}>
+          {/* ---------- Header (scrolls with the content) ---------- */}
+          <div className="flex items-center justify-between gap-4 px-5 pb-2 pt-5 md:px-8 md:pt-6">
+            <div className="flex min-w-0 items-baseline gap-3">
+              <h2 className="font-display text-xl leading-none md:text-2xl">Check dates</h2>
+              <span className="hidden items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E1000F] sm:flex">
+                <CalendarDays size={12} /> Availability
+              </span>
+            </div>
+            <button
+              ref={closeRef}
+              type="button"
+              onClick={onClose}
+              aria-label="Close availability"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/40 transition-colors hover:border-[#EDE6DA] hover:bg-[#EDE6DA] hover:text-[#0B0A0A]"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          {/* ---------- Category tabs ---------- */}
+          <div className="flex gap-2 overflow-x-auto px-5 pb-2 pt-3 [scrollbar-width:none] md:flex-wrap md:px-8">
+            <button type="button" className={pill(category === "all")} onClick={() => (setCategory("all"), setGearId(null))}>
               All gear
             </button>
-            {allGear.map((g) => (
-              <button key={g.id} type="button" className={pill(gearId === g.id)} onClick={() => setGearId(g.id)}>
-                {g.name}
+            {categories.map((c) => (
+              <button key={c} type="button" className={pill(category === c)} onClick={() => (setCategory(c), setGearId(null))}>
+                {CATEGORY_LABELS[c]}
+                <span className="ml-1.5 opacity-50">{allGear.filter((g) => g.category === c).length}</span>
               </button>
             ))}
           </div>
+
+          {/* ---------- Items inside the chosen category ---------- */}
+          {category !== "all" && (
+            <div className="flex gap-2 overflow-x-auto px-5 pb-3 pt-1 [scrollbar-width:none] md:flex-wrap md:px-8">
+              <button type="button" className={subPill(gearId === null)} onClick={() => setGearId(null)}>
+                All {CATEGORY_LABELS[category].toLowerCase()}
+              </button>
+              {inCategory.map((g) => (
+                <button key={g.id} type="button" className={subPill(gearId === g.id)} onClick={() => setGearId(g.id)}>
+                  {g.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="h-3" />
 
           <div className="grid gap-5 px-3 pb-6 md:px-8 md:pb-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             {/* ---------- Month ---------- */}
