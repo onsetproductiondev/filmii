@@ -11,7 +11,7 @@
  *              Country code then number, DIGITS ONLY.
  *              No "+", no spaces, no leading 0. → "919876543210"
  *
- * ⚠️ Replace the sample numbers below with the studio's real ones.
+ * The studio's number is +91 78518 06086 (calls and WhatsApp).
  * ============================================================= */
 
 export interface CallLine {
@@ -23,7 +23,7 @@ export interface CallLine {
 
 /** Numbers shown in "Directly enquire". The FIRST one is also used by the cart's Call button. */
 export const CALL_LINES: CallLine[] = [
-  { label: "Rentals desk", display: "+91 98765 43210", tel: "+919876543210" },
+  { label: "Rentals desk", display: "+91 78518 06086", tel: "+917851806086" },
   // Add a second number if you have one:
   // { label: "Studio manager", display: "+91 91234 56789", tel: "+919123456789" },
 ];

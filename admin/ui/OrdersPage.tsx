@@ -285,7 +285,12 @@ function OrderDrawer({
 
   const dirty = status !== order.status || notes.trim() !== (order.adminNotes ?? "");
   const phone = order.customerPhone ? phoneDigits(order.customerPhone) : null;
-  const gearText = order.items.map((i) => `• ${i.gearName} × ${i.quantity} · ${duration(i.unit, i.duration)}`).join("\n");
+  const gearText = order.items
+    .map((i) => {
+      const start = i.startAt ?? order.startAt;
+      return `• ${i.gearName} × ${i.quantity} · ${duration(i.unit, i.duration)}${start ? ` · from ${localDateTime(start)}` : ""}`;
+    })
+    .join("\n");
   const waText = encodeURIComponent(`Hi ${order.customerName}, thanks for your rental request with Onset Production:\n${gearText}\n\n`);
 
   async function save() {
@@ -395,7 +400,7 @@ function OrderDrawer({
               <CalendarClock aria-hidden />
               <div className="cell-main">
                 <strong>{localDateTime(order.startAt)}</strong>
-                <span>Requested pickup time</span>
+                <span>{new Set(order.items.map((i) => i.startAt ?? order.startAt)).size > 1 ? "Earliest pickup (each item has its own below)" : "Requested pickup time"}</span>
               </div>
               {order.onCalendar ? (
                 <a className="badge ok" href={`#/calendar/${order.startAt.slice(0, 10)}`} style={{ textDecoration: "none" }}>
@@ -428,6 +433,11 @@ function OrderDrawer({
                   <span>
                     {CATEGORY_LABELS[item.category]} · {item.quantity} × {duration(item.unit, item.duration)}
                   </span>
+                  {(item.startAt ?? order.startAt) && (
+                    <span className="line-pickup">
+                      <CalendarClock aria-hidden /> Pickup {localDateTime((item.startAt ?? order.startAt)!)}
+                    </span>
+                  )}
                 </div>
                 <div className="amount">
                   {item.rate > 0 ? rupees(item.lineTotal) : <span className="badge warn plain">No price</span>}

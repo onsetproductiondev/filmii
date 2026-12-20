@@ -48,6 +48,7 @@ export async function loadEnquiries(db: DB, options: { limit?: number; id?: numb
         unit: it.unit,
         duration: it.days,
         rate: it.pricePerDay,
+        startAt: it.startAt,
         lineTotal: it.pricePerDay * it.quantity * it.days,
       }));
     return EnquirySchema.parse({

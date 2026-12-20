@@ -70,20 +70,26 @@ async function orderToCalendar(db: DB, enquiryId: number): Promise<Response> {
   const [order] = await loadEnquiries(db, { id: enquiryId });
   if (!order) throw new HttpError(404, "Order not found");
   if (order.onCalendar) throw new HttpError(409, "This order is already on the calendar.");
-  if (!order.startAt) throw new HttpError(400, "This order has no pickup time. Add the booking from the Calendar page instead.");
+  if (order.items.some((i) => !(i.startAt ?? order.startAt))) {
+    throw new HttpError(400, "This order has no pickup time. Add the booking from the Calendar page instead.");
+  }
   if (order.items.length === 0) throw new HttpError(400, "This order has no equipment.");
 
-  const inputs: ReservationInput[] = order.items.map((item) => ({
-    gearId: item.gearId,
-    quantity: item.quantity,
-    startAt: order.startAt!,
-    endAt: addHours(order.startAt!, lineHours(item.unit, item.duration)),
-    kind: "rental",
-    customerName: order.customerName.slice(0, 80),
-    customerPhone: order.customerPhone,
-    note: `Order #${order.id}`,
-    enquiryId: order.id,
-  }));
+  const inputs: ReservationInput[] = order.items.map((item) => {
+    // Each item's own pickup; older orders have one pickup for everything
+    const startAt = (item.startAt ?? order.startAt)!;
+    return {
+      gearId: item.gearId,
+      quantity: item.quantity,
+      startAt,
+      endAt: addHours(startAt, lineHours(item.unit, item.duration)),
+      kind: "rental",
+      customerName: order.customerName.slice(0, 80),
+      customerPhone: order.customerPhone,
+      note: `Order #${order.id}`,
+      enquiryId: order.id,
+    };
+  });
 
   // Check every line first, so it's all-or-nothing
   for (const input of inputs) await assertFits(db, input);

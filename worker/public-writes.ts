@@ -107,7 +107,8 @@ function mergeLines(lines: EnquiryLine[]): EnquiryLine[] {
       prev.unit === line.unit
         ? Math.max(prev.duration, line.duration)
         : Math.max(prev.unit === "day" ? prev.duration : 1, line.unit === "day" ? line.duration : 1);
-    byId.set(line.gearId, { gearId: line.gearId, quantity: Math.min(99, prev.quantity + line.quantity), unit, duration });
+    const startAt = prev.startAt && line.startAt ? (prev.startAt < line.startAt ? prev.startAt : line.startAt) : (prev.startAt ?? line.startAt);
+    byId.set(line.gearId, { gearId: line.gearId, quantity: Math.min(99, prev.quantity + line.quantity), unit, duration, startAt });
   }
   return [...byId.values()];
 }
@@ -125,9 +126,13 @@ export async function createEnquiry(db: DB, d1: D1Database, request: Request): P
     throw new PublicError(429, "Too many requests. Please call or WhatsApp us directly.");
   }
 
-  if (input.startAt && input.startAt < shiftDay(nowIst().slice(0, 10), -1)) {
+  const yesterday = shiftDay(nowIst().slice(0, 10), -1);
+  const starts = [input.startAt, ...input.items.map((i) => i.startAt)].filter((v): v is string => !!v);
+  if (starts.some((v) => v < yesterday)) {
     throw new PublicError(400, "Choose a pickup date that isn't in the past", { startAt: "Pick a future date" });
   }
+  // The order's pickup = the earliest one in the cart
+  const orderStart = starts.length > 0 ? starts.reduce((a, b) => (a < b ? a : b)) : null;
 
   const lines = mergeLines(input.items);
   const gearRows = await db
@@ -165,7 +170,7 @@ export async function createEnquiry(db: DB, d1: D1Database, request: Request): P
       customerCity: input.city,
       customerPhone: input.phone?.trim() || null,
       contactMethod: input.method,
-      startAt: input.startAt ?? null,
+      startAt: orderStart,
       itemCount,
       quotedTotal,
     })
@@ -183,6 +188,7 @@ export async function createEnquiry(db: DB, d1: D1Database, request: Request): P
         unit: l.unit,
         days: l.duration,
         pricePerDay: l.rate,
+        startAt: l.startAt ?? null,
       })),
     );
   } catch (err) {

@@ -29,6 +29,13 @@
       "when": 1797763754439,
       "tag": "0003_bookings_hourly",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797771854652,
+      "tag": "0004_item_pickup",
+      "breakpoints": true
     }
   ]
 }

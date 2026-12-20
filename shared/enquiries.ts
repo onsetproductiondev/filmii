@@ -66,6 +66,8 @@ export const EnquiryLineSchema = z.preprocess(
       quantity: z.number().int().min(1).max(ENQUIRY_MAX_QTY),
       unit: RentalUnitSchema.default("day"),
       duration: z.number().int().min(1),
+      /** This item's pickup, India time "YYYY-MM-DDTHH:mm" */
+      startAt: LocalDateTimeSchema.optional(),
     })
     .refine((l) => l.duration <= (l.unit === "hour" ? MAX_RENTAL_HOURS : ENQUIRY_MAX_DAYS), {
       message: "That rental is too long",
@@ -86,7 +88,7 @@ export const EnquiryRequestSchema = z.object({
     .regex(/^\+?[0-9 ]{7,20}$/, "Enter a valid phone number")
     .optional(),
   method: ContactMethodSchema,
-  /** When the customer wants to pick the gear up, India time "YYYY-MM-DDTHH:mm" */
+  /** Earliest pickup (older site versions sent one time for the whole cart) */
   startAt: LocalDateTimeSchema.optional(),
   items: z.array(EnquiryLineSchema).min(1, "The cart is empty").max(ENQUIRY_MAX_LINES),
   /** Spam trap: a hidden field real visitors never fill in. */
@@ -120,6 +122,8 @@ export const EnquiryItemSchema = z.object({
   duration: z.number().int(),
   /** Price per day or per hour, depending on unit */
   rate: z.number().int(),
+  /** This item's pickup "YYYY-MM-DDTHH:mm" (null: use the order's) */
+  startAt: z.string().nullable(),
   lineTotal: z.number().int(),
 });
 export type EnquiryItem = z.infer<typeof EnquiryItemSchema>;
@@ -132,7 +136,7 @@ export const EnquirySchema = z.object({
   customerCity: z.string(),
   customerPhone: z.string().nullable(),
   contactMethod: ContactMethodSchema,
-  /** Requested pickup, "YYYY-MM-DDTHH:mm" (null for older orders) */
+  /** Earliest requested pickup, "YYYY-MM-DDTHH:mm" (null for older orders) */
   startAt: z.string().nullable(),
   /** True once the order's gear has been added to the calendar */
   onCalendar: z.boolean(),

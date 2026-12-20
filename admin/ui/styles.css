@@ -778,3 +778,6 @@ input[type="date"].input::-webkit-calendar-picker-indicator { cursor: pointer; o
 .mini-booking.kind-maintenance { border-left-color: var(--warn); }
 .mini-booking.kind-blocked { border-left-color: var(--muted); }
 .mini-booking .cell-main { flex: 1; min-width: 0; }
+
+.line-pickup { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 0.75rem; color: var(--accent); }
+.line-pickup svg { width: 12px; height: 12px; }

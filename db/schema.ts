@@ -244,6 +244,8 @@ export const enquiryItems = sqliteTable(
     days: integer("days").notNull(),
     /** Price per day, or per hour when unit = "hour" */
     pricePerDay: integer("price_per_day").notNull(),
+    /** This item's pickup, India time "YYYY-MM-DDTHH:mm" (null: the order's start_at) */
+    startAt: text("start_at"),
   },
   (t) => [
     primaryKey({ columns: [t.enquiryId, t.gearId] }),

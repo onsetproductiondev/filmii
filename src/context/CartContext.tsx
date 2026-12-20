@@ -7,6 +7,8 @@
  * Saved in the browser (localStorage) so it survives a refresh.
  * Each item is rented by the day (days) or, when the gear allows
  * it, by the hour (hours, never below the gear's minimum).
+ * Every item has its own pickup date + time (India time); a new
+ * item starts with the pickup of the item added before it.
  * ============================================================= */
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -23,6 +25,10 @@ export interface CartItem extends CartGear {
   unit: RentUnit;
   days: number;
   hours: number;
+  /** Pickup date "YYYY-MM-DD" ("" until the visitor picks one) */
+  startDate: string;
+  /** Pickup time "HH:mm" */
+  startTime: string;
 }
 
 interface CartContextType {
@@ -34,6 +40,10 @@ interface CartContextType {
   /** Switch between day and hourly rent; `minHours` keeps hours at or above the gear's minimum */
   updateUnit: (id: string, unit: RentUnit, minHours: number) => void;
   updateHours: (id: string, hours: number, minHours: number) => void;
+  /** Set one item's pickup date / time */
+  updatePickup: (id: string, pickup: { startDate?: string; startTime?: string }) => void;
+  /** Use the same pickup for every item */
+  setPickupForAll: (startDate: string, startTime: string) => void;
   clearCart: () => void;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
@@ -58,6 +68,8 @@ function normalize(raw: unknown): CartItem[] {
       days: Number(i.days) || 1,
       unit: i.unit === "hour" ? "hour" : "day",
       hours: Number(i.hours) || 2,
+      startDate: typeof i.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(i.startDate) ? i.startDate : "",
+      startTime: typeof i.startTime === "string" && /^\d{2}:\d{2}$/.test(i.startTime) ? i.startTime : "10:00",
     }));
 }
 
@@ -102,7 +114,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (existing) {
         return prev.map((i) => (i.id === id ? { ...i, quantity: Math.min(MAX_QTY, i.quantity + 1) } : i));
       }
-      return [...prev, { id, name, family, category, image, shortSpec, quantity: 1, unit: "day", days: 1, hours: 2 }];
+      // Same pickup as the item added before it, so it isn't typed twice
+      const last = prev[prev.length - 1];
+      return [
+        ...prev,
+        {
+          id,
+          name,
+          family,
+          category,
+          image,
+          shortSpec,
+          quantity: 1,
+          unit: "day",
+          days: 1,
+          hours: 2,
+          startDate: last?.startDate ?? "",
+          startTime: last?.startTime ?? "10:00",
+        },
+      ];
     });
     setLastAdded({ id, name, at: Date.now() });
   }, []);
@@ -129,6 +159,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCart((prev) => prev.map((i) => (i.id === id ? { ...i, hours: clamp(hours, minHours, MAX_HOURS) } : i)));
   }, []);
 
+  const updatePickup = useCallback((id: string, pickup: { startDate?: string; startTime?: string }) => {
+    setCart((prev) => prev.map((i) => (i.id === id ? { ...i, ...pickup } : i)));
+  }, []);
+
+  const setPickupForAll = useCallback((startDate: string, startTime: string) => {
+    setCart((prev) => prev.map((i) => ({ ...i, startDate, startTime })));
+  }, []);
+
   const clearCart = useCallback(() => setCart([]), []);
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -142,13 +180,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       updateQuantity,
       updateUnit,
       updateHours,
+      updatePickup,
+      setPickupForAll,
       clearCart,
       isCartOpen,
       setIsCartOpen,
       totalItems,
       lastAdded,
     }),
-    [cart, addToCart, removeFromCart, updateDays, updateQuantity, updateUnit, updateHours, clearCart, isCartOpen, totalItems, lastAdded],
+    [cart, addToCart, removeFromCart, updateDays, updateQuantity, updateUnit, updateHours, updatePickup, setPickupForAll, clearCart, isCartOpen, totalItems, lastAdded],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

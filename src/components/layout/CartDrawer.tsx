@@ -11,9 +11,9 @@
  *     rented by the hour (never below its minimum hours), remove.
  *  2. Compact summary strip on top: units, longest, estimate.
  *     Warm "bone" white (#EDE6DA) is used as the second accent.
- *  3. "Pickup": date + time, checked live against the calendar
- *     ("Check calendar" opens the availability popup).
- *  4. "Your details": name, email, city (all required).
+ *     Each item also has its own pickup date + time, checked live
+ *     against the calendar ("Calendar" opens the availability popup).
+ *  3. "Your details": name, email, city (all required).
  *  4. Two buttons: CALL TO BOOK and WHATSAPP.
  *     Whichever is pressed, the details + gear list are first
  *     saved as an order (shown in the admin panel → Orders),
@@ -30,7 +30,6 @@ import {
   Calendar,
   CalendarDays,
   Check,
-  CircleCheck,
   Clock,
   Layers,
   Mail,
@@ -40,7 +39,6 @@ import {
   Plus,
   ShoppingBag,
   Trash2,
-  TriangleAlert,
   User,
   X,
 } from "lucide-react";
@@ -66,8 +64,11 @@ const BONE = "#EDE6DA";
 const durationText = (i: CartItem) =>
   i.unit === "hour" ? `${i.hours} hour${i.hours === 1 ? "" : "s"}` : `${i.days} day${i.days === 1 ? "" : "s"}`;
 
-/** "• Sony FX3 × 1 · 2 days" lines, used in the WhatsApp message */
-const gearLines = (cart: CartItem[]) => cart.map((i) => `• ${i.name} × ${i.quantity} · ${durationText(i)}`).join("\n");
+/** "• Sony FX3 × 1 · 2 days · from Tue, 22 Dec · 10 AM" lines, used in the WhatsApp message */
+const gearLines = (cart: CartItem[]) =>
+  cart
+    .map((i) => `• ${i.name} × ${i.quantity} · ${durationText(i)}${i.startDate ? ` · from ${pickupText(i.startDate, i.startTime)}` : ""}`)
+    .join("\n");
 
 /** Hours the item is out for (days count as 24 h) */
 const itemHours = (i: CartItem) => lineHours(i.unit, i.unit === "hour" ? i.hours : i.days);
@@ -79,9 +80,18 @@ function lineCost(i: CartItem, g: RentalEquipment | undefined): number | null {
   return rate > 0 ? rate * i.quantity * (i.unit === "hour" ? i.hours : i.days) : null;
 }
 
+/** "Mon 28 Dec, 10 AM" (short, for the status line) */
+function shortWhen(local: string) {
+  const d = new Date(`${local.slice(0, 10)}T00:00:00Z`);
+  const day = d.toLocaleDateString("en-IN", { timeZone: "UTC", weekday: "short" });
+  const date = d.toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short" });
+  return `${day} ${date}, ${timeLabel(local.slice(11, 16))}`;
+}
+
 /** "Tue, 22 Dec · 10 AM" */
-const pickupText = (date: string, time: string) =>
-  `${new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })} · ${timeLabel(time)}`;
+function pickupText(date: string, time: string) {
+  return `${new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })} · ${timeLabel(time)}`;
+}
 
 /** Order + titles of the gear groups in the cart */
 const GROUPS: { key: CartItem["category"]; label: string }[] = [
@@ -117,17 +127,17 @@ export default function CartDrawer() {
 }
 
 function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
-  const { cart, removeFromCart, updateDays, updateQuantity, updateUnit, updateHours, clearCart, totalItems } = useCart();
+  const { cart, removeFromCart, updateDays, updateQuantity, updateUnit, updateHours, updatePickup, setPickupForAll, clearCart, totalItems } =
+    useCart();
   const allGear = useGear();
   const gearById = new Map(allGear.map((g) => [g.id, g]));
   const { playHoverSound, playShutterSound } = useSound();
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const [form, setForm] = useState({ name: "", email: "", city: "" });
-  // Pickup date + time (India time). Date starts empty so the visitor picks one.
   const today = nowIst().slice(0, 10);
-  const [pickup, setPickup] = useState({ date: "", time: "10:00" });
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  // Availability popup: which gear it opens on (undefined = closed)
+  const [calendarFor, setCalendarFor] = useState<string | null | undefined>(undefined);
   // Set after a Call / WhatsApp press: shows the "details sent" note
   const [sentVia, setSentVia] = useState<Method | null>(null);
 
@@ -140,24 +150,32 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
   const someUnpriced = costs.some((c) => c === null);
   const estimateText = estimate === 0 ? "On request" : `${formatRupees(estimate)}${someUnpriced ? "+" : ""}`;
 
-  /* Live check: is every item free for its whole rental, starting at pickup? */
-  const startAt = pickup.date ? `${pickup.date}T${pickup.time}` : null;
-  const lastDay = startAt ? addHours(startAt, longestHours || 24).slice(0, 10) : null;
-  const availability = useAvailability(pickup.date || null, lastDay);
-  const clashes =
-    startAt && availability.status === "ready"
-      ? cart.filter((i) => {
-          const g = gearById.get(i.id);
-          if (!g) return false;
-          const endAt = addHours(startAt, itemHours(i));
-          const out = peakUnits(
-            availability.reservations.filter((r) => r.gearId === i.id),
-            startAt,
-            endAt,
-          );
-          return out + i.quantity > g.quantity;
-        })
-      : [];
+  /* Live check: is each item free for its whole rental, from its own pickup? */
+  const picked = cart.filter((i) => i.startDate);
+  const rangeFrom = picked.length ? picked.reduce((m, i) => (i.startDate < m ? i.startDate : m), picked[0]!.startDate) : null;
+  const rangeTo = picked.length
+    ? picked.reduce((m, i) => {
+        const end = addHours(`${i.startDate}T${i.startTime}`, itemHours(i)).slice(0, 10);
+        return end > m ? end : m;
+      }, rangeFrom!)
+    : null;
+  const availability = useAvailability(rangeFrom, rangeTo);
+
+  /** "free" / "busy" / "unknown" for one cart item at its pickup time */
+  const itemStatus = (i: CartItem): "none" | "loading" | "unknown" | "free" | "busy" => {
+    if (!i.startDate) return "none";
+    if (availability.status === "loading") return "loading";
+    if (availability.status === "error") return "unknown";
+    const g = gearById.get(i.id);
+    if (!g) return "unknown";
+    const start = `${i.startDate}T${i.startTime}`;
+    const out = peakUnits(
+      availability.reservations.filter((r) => r.gearId === i.id),
+      start,
+      addHours(start, itemHours(i)),
+    );
+    return out + i.quantity > g.quantity ? "busy" : "free";
+  };
   const groups = groupCart(cart);
 
   // Lock page scroll + close on Escape
@@ -174,6 +192,28 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
 
   /* Both buttons submit the form, so the browser checks name / email / city first.
    * Only when all three are valid does this run. */
+  /* Compact title row: "Your kit list" + close */
+  const head = (
+    <header className="relative flex items-center justify-between gap-4 px-5 pb-3.5 pt-[calc(1rem+env(safe-area-inset-top))] sm:pl-8 sm:pr-7">
+      <h3 className="font-display text-[1.35rem] font-bold leading-none tracking-tight sm:text-[1.55rem]">
+        Your <span className="text-[#E1000F]">kit list</span>
+      </h3>
+      <button
+        ref={closeRef}
+        type="button"
+        onClick={() => {
+          playHoverSound();
+          onClose();
+        }}
+        aria-label="Close rental cart"
+        className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-neutral-300 transition-all duration-300 hover:border-[#E1000F]/60 hover:bg-[#E1000F]/10 hover:text-white"
+      >
+        <X className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
+      </button>
+      <div className="absolute inset-x-5 bottom-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent sm:left-8 sm:right-7" />
+    </header>
+  );
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
@@ -183,7 +223,6 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
     const email = form.email.trim();
     const city = form.city.trim();
     const items = gearLines(cart);
-    const when = pickup.date ? pickupText(pickup.date, pickup.time) : "";
 
     playShutterSound();
 
@@ -193,12 +232,12 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
       email,
       city,
       method,
-      startAt: startAt ?? undefined,
       items: cart.map((i) => ({
         gearId: i.id,
         quantity: i.quantity,
         unit: i.unit,
         duration: i.unit === "hour" ? i.hours : i.days,
+        startAt: i.startDate ? `${i.startDate}T${i.startTime}` : undefined,
       })),
     });
 
@@ -206,7 +245,6 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
     if (method === "whatsapp") {
       const text =
         `Hi ${STUDIO_NAME}, I'd like to rent:\n${items}\n\n` +
-        (when ? `Pickup: ${when}\n` : "") +
         `Name: ${name}\nCity: ${city}\nEmail: ${email}`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
     } else if (primary) {
@@ -257,46 +295,8 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
           />
         </div>
 
-        {/* ---------- Header ---------- */}
-        <header className="relative px-5 pb-5 pt-[calc(1.25rem+env(safe-area-inset-top))] sm:pl-8 sm:pr-7">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <h3 className="font-display text-[2rem] font-bold leading-[0.95] tracking-tight sm:text-[2.4rem]">
-                Your{" "}
-                <span className="font-serif text-[1.08em] font-normal italic text-[#E1000F]">kit list</span>
-              </h3>
-            </div>
-
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={() => {
-                playHoverSound();
-                onClose();
-              }}
-              aria-label="Close rental cart"
-              className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-neutral-300 transition-all duration-300 hover:border-[#E1000F]/60 hover:bg-[#E1000F]/10 hover:text-white"
-            >
-              <X className="h-[18px] w-[18px] transition-transform duration-300 group-hover:rotate-90" />
-            </button>
-          </div>
-
-          {/* Count chips */}
-          {!empty && (
-            <div className="mt-4 flex items-center gap-2 text-[12.5px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EDE6DA] px-3 py-1 font-semibold text-[#0B0A0A]">
-                <ShoppingBag className="h-3.5 w-3.5" />
-                {totalItems} item{totalItems === 1 ? "" : "s"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EDE6DA]/20 px-3 py-1 font-medium text-[#EDE6DA]/80">
-                <Layers className="h-3.5 w-3.5" />
-                {groups.length} categor{groups.length === 1 ? "y" : "ies"}
-              </span>
-            </div>
-          )}
-
-          <div className="absolute inset-x-5 bottom-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent sm:left-8 sm:right-7" />
-        </header>
+        {/* ---------- Empty cart: header stays on top ---------- */}
+        {empty && head}
 
         {empty ? (
           /* ---------- Empty ---------- */
@@ -327,6 +327,9 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
           <>
             {/* ---------- Scrolling body ---------- */}
             <div className="relative flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 [scrollbar-color:rgba(255,255,255,0.12)_transparent] [scrollbar-width:thin] sm:pl-8 sm:pr-7">
+              {/* ---------- Header (scrolls with the cards) ---------- */}
+              <div className="-mx-5 -mt-5 mb-4 sm:-ml-8 sm:-mr-7">{head}</div>
+
               {/* ---------- Summary (compact, scrolls with the list) ---------- */}
               <div className="mb-6 flex items-stretch overflow-hidden rounded-xl border border-[#EDE6DA]/10 bg-[#EDE6DA]/[0.03]">
                 <Stat label="Units" value={String(totalItems)} />
@@ -459,6 +462,24 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
                                 Minimum {gearById.get(item.id)?.minHours ?? 1} hours for this item.
                               </p>
                             )}
+
+                            <PickupRow
+                              item={item}
+                              today={today}
+                              status={itemStatus(item)}
+                              endText={
+                                item.startDate
+                                  ? (() => {
+                                      const end = addHours(`${item.startDate}T${item.startTime}`, itemHours(item));
+                                      return shortWhen(end);
+                                    })()
+                                  : ""
+                              }
+                              showApplyAll={cart.length > 1 && !!item.startDate && cart.some((o) => o.startDate !== item.startDate || o.startTime !== item.startTime)}
+                              onChange={(pickup) => updatePickup(item.id, pickup)}
+                              onApplyAll={() => setPickupForAll(item.startDate, item.startTime)}
+                              onCalendar={() => setCalendarFor(item.id)}
+                            />
                           </motion.li>
                         ))}
                       </AnimatePresence>
@@ -469,79 +490,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
 
               {/* ---------- Your details ---------- */}
               <form id={FORM_ID} onSubmit={handleSubmit} className="mt-9">
-                {/* ---------- Pickup ---------- */}
-                <SectionLabel index="02" title="Pickup" />
-                <div className="grid grid-cols-[1.3fr_1fr] gap-2.5">
-                  <label className="group/field relative block">
-                    <span className="pointer-events-none absolute left-4 top-[9px] font-mono text-[9.5px] font-semibold uppercase tracking-[0.2em] text-neutral-500">
-                      Date <span className="text-[#E1000F]">*</span>
-                    </span>
-                    <input
-                      type="date"
-                      name="pickupDate"
-                      required
-                      min={today}
-                      max={shiftDay(today, 180)}
-                      value={pickup.date}
-                      onChange={(e) => setPickup((p) => ({ ...p, date: e.target.value }))}
-                      className="block h-[58px] w-full rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 pb-2 pt-6 text-[15px] text-white outline-none transition-all [color-scheme:dark] hover:border-white/[0.16] focus:border-[#E1000F]/70 focus:shadow-[0_0_0_4px_rgba(225,0,15,0.10)] [&:user-invalid]:border-red-500/60"
-                    />
-                  </label>
-                  <label className="relative block">
-                    <span className="pointer-events-none absolute left-4 top-[9px] font-mono text-[9.5px] font-semibold uppercase tracking-[0.2em] text-neutral-500">
-                      Time
-                    </span>
-                    <select
-                      name="pickupTime"
-                      value={pickup.time}
-                      onChange={(e) => setPickup((p) => ({ ...p, time: e.target.value }))}
-                      className="block h-[58px] w-full appearance-none rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 pb-2 pt-6 text-[15px] text-white outline-none transition-all [color-scheme:dark] hover:border-white/[0.16] focus:border-[#E1000F]/70 focus:shadow-[0_0_0_4px_rgba(225,0,15,0.10)]"
-                    >
-                      {TIME_SLOTS.map((t) => (
-                        <option key={t} value={t} className="bg-[#0C0A0A]">
-                          {timeLabel(t)}
-                        </option>
-                      ))}
-                    </select>
-                    <Clock className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
-                  </label>
-                </div>
-
-                {/* Live availability check */}
-                <div className="mt-2.5 flex flex-wrap items-start justify-between gap-x-3 gap-y-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[12.5px] leading-relaxed">
-                  <span className="min-w-0 flex-1">
-                    {!startAt ? (
-                      <span className="text-neutral-500">Pick a date to check your gear is free.</span>
-                    ) : availability.status === "loading" ? (
-                      <span className="text-neutral-500">Checking availability…</span>
-                    ) : availability.status === "error" ? (
-                      <span className="text-neutral-500">We&apos;ll confirm availability when you call or message.</span>
-                    ) : clashes.length === 0 ? (
-                      <span className="flex items-start gap-2 text-emerald-300">
-                        <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                        All gear is free from {pickupText(pickup.date, pickup.time)}.
-                      </span>
-                    ) : (
-                      <span className="flex items-start gap-2 text-amber-300">
-                        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                        <span>
-                          {clashes.map((c) => c.name).join(", ")} {clashes.length === 1 ? "is" : "are"} booked at that time. Try another time, or send it
-                          anyway and we&apos;ll suggest one.
-                        </span>
-                      </span>
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setCalendarOpen(true)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#F5B83D]/35 bg-[#3A2A08] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#F5C451] transition-colors hover:border-[#F5C451] hover:bg-[#F5C451] hover:text-[#1A1205]"
-                  >
-                    <CalendarDays className="h-3.5 w-3.5" /> Check calendar
-                  </button>
-                </div>
-
-                <div className="mt-9" />
-                <SectionLabel index="03" title="Your details" />
+                <SectionLabel index="02" title="Your details" />
                 <p className="-mt-2 mb-5 text-[13px] leading-relaxed text-neutral-500">
                   Fill these in, then call or WhatsApp us — we&apos;ll lock in rates &amp; dates.
                 </p>
@@ -662,7 +611,7 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
           </>
         )}
       </motion.aside>
-      <AvailabilityCalendar open={calendarOpen} onClose={() => setCalendarOpen(false)} />
+      <AvailabilityCalendar open={calendarFor !== undefined} initialGearId={calendarFor ?? null} onClose={() => setCalendarFor(undefined)} />
     </>
   );
 }
@@ -833,5 +782,99 @@ function WhatsAppIcon() {
     <svg viewBox="0 0 24 24" aria-hidden className="h-4 w-4 fill-current">
       <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.56.93.95-3.47-.23-.36a9.4 9.4 0 0 1-1.44-5.01c0-5.2 4.23-9.43 9.44-9.43a9.36 9.36 0 0 1 6.67 2.77 9.37 9.37 0 0 1 2.76 6.67c0 5.2-4.24 9.43-9.44 9.43m8.03-17.46A11.3 11.3 0 0 0 12.04.7C5.78.7.68 5.8.68 12.06c0 2 .52 3.960 1.52 5.68L.6 23.6l5.99-1.57a11.3 11.3 0 0 0 5.44 1.39h.01c6.26 0 11.36-5.1 11.36-11.36 0-3.04-1.18-5.89-3.33-8.03" />
     </svg>
+  );
+}
+/* ---------- Per-item pickup: date + time + live availability ---------- */
+
+function PickupRow({
+  item,
+  today,
+  status,
+  endText,
+  showApplyAll,
+  onChange,
+  onApplyAll,
+  onCalendar,
+}: {
+  item: CartItem;
+  today: string;
+  status: "none" | "loading" | "unknown" | "free" | "busy";
+  /** When the gear comes back, e.g. "Wed, 23 Dec · 10 AM" */
+  endText: string;
+  showApplyAll: boolean;
+  onChange: (pickup: { startDate?: string; startTime?: string }) => void;
+  onApplyAll: () => void;
+  onCalendar: () => void;
+}) {
+  const field =
+    "h-10 w-full rounded-lg border border-white/[0.08] bg-white/[0.03] text-[13px] text-white outline-none transition-colors [color-scheme:dark] hover:border-white/[0.18] focus:border-[#E1000F]/70";
+
+  const state = {
+    none: { dot: "bg-neutral-600", text: "text-neutral-500", label: "Pick a pickup date" },
+    loading: { dot: "bg-neutral-500 animate-pulse", text: "text-neutral-500", label: "Checking…" },
+    unknown: { dot: "bg-neutral-500", text: "text-neutral-400", label: "We'll confirm on the call" },
+    free: { dot: "bg-emerald-400", text: "text-emerald-300", label: `Free · back ${endText}` },
+    busy: { dot: "bg-amber-400", text: "text-amber-300", label: "Booked at this time" },
+  }[status];
+
+  return (
+    <div className="mt-2.5 rounded-xl border border-[#EDE6DA]/[0.08] bg-black/30 p-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_108px] gap-2">
+        <label className="relative block">
+          <span className="sr-only">Pickup date for {item.name}</span>
+          <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
+          <input
+            type="date"
+            form={FORM_ID}
+            required
+            min={today}
+            max={shiftDay(today, 180)}
+            value={item.startDate}
+            onChange={(e) => onChange({ startDate: e.target.value })}
+            className={`${field} pl-8 pr-2 [&:user-invalid]:border-red-500/60`}
+          />
+        </label>
+        <label className="relative block">
+          <span className="sr-only">Pickup time for {item.name}</span>
+          <Clock className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
+          <select
+            value={item.startTime}
+            onChange={(e) => onChange({ startTime: e.target.value })}
+            className={`${field} appearance-none pl-8 pr-2`}
+          >
+            {TIME_SLOTS.map((t) => (
+              <option key={t} value={t} className="bg-[#0C0A0A]">
+                {timeLabel(t)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="mt-2 flex items-start justify-between gap-2 px-1">
+        <p className={`flex min-w-0 items-start gap-1.5 pt-1 text-[11.5px] leading-snug ${state.text}`} aria-live="polite">
+          <span className={`mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full ${state.dot}`} />
+          <span>{state.label}</span>
+        </p>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {showApplyAll && (
+            <button
+              type="button"
+              onClick={onApplyAll}
+              className="rounded-full px-2 py-1 text-[10.5px] font-semibold text-[#EDE6DA]/70 underline decoration-[#EDE6DA]/25 underline-offset-2 hover:text-[#EDE6DA]"
+            >
+              Use for all
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCalendar}
+            className="inline-flex items-center gap-1 rounded-full border border-[#F5B83D]/35 bg-[#3A2A08] px-2.5 py-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#F5C451] transition-colors hover:border-[#F5C451] hover:bg-[#F5C451] hover:text-[#1A1205]"
+          >
+            <CalendarDays className="h-3 w-3" /> Calendar
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
