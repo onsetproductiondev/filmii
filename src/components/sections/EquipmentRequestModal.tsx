@@ -84,12 +84,21 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
         (f.details ? `${f.details}\n` : "") +
         `\nName: ${f.name}\nPhone: ${f.phone}\nEmail: ${f.email}`;
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-    } else if (CALL_LINES[0]) {
+    } else if (method === "call" && CALL_LINES[0]) {
+      // Only the phone icon opens the dialer; the main button just saves
       window.location.href = `tel:${CALL_LINES[0].tel}`;
     }
 
     setSentVia(method);
     setIsSubmitted(true);
+    // Red + white confetti, above the popup
+    import("canvas-confetti")
+      .then(({ default: confetti }) =>
+        confetti({ particleCount: 90, spread: 75, origin: { y: 0.55 }, zIndex: 400, colors: ["#E1000F", "#FFFFFF", "#8B0000"] }),
+      )
+      .catch(() => {
+        // Confetti is only decoration
+      });
   };
 
   return (

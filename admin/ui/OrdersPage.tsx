@@ -381,10 +381,16 @@ function OrderDrawer({
             <a className="btn sm" href={`mailto:${order.customerEmail}?subject=${encodeURIComponent(`Your rental request #${order.id}`)}`}>
               <Mail /> Email
             </a>
-            <a className="btn sm" href={phone ? `tel:+${phone}` : undefined} aria-disabled={!phone}>
+            <a className="btn sm call" href={phone ? `tel:+${phone}` : undefined} aria-disabled={!phone}>
               <Phone /> Call
             </a>
-            <a className="btn sm" href={phone ? `https://wa.me/${phone}?text=${waText}` : undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!phone}>
+            <a
+              className="btn sm wa"
+              href={phone ? `https://wa.me/${phone}?text=${waText}` : undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={!phone}
+            >
               <MessageCircle /> WhatsApp
             </a>
           </div>

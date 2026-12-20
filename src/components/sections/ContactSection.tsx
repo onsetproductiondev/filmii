@@ -70,14 +70,17 @@ export default function ContactSection() {
         `Email: ${formData.email.trim()}` +
         (formData.phone.trim() ? `\nPhone: ${formData.phone.trim()}` : "");
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-    } else if (CALL_LINES[0]) {
+    } else if (method === "call" && CALL_LINES[0]) {
+      // Only the phone icon opens the dialer; the main button just saves
       window.location.href = `tel:${CALL_LINES[0].tel}`;
     }
 
     setSentVia(method);
     setIsSubmitted(true);
     import("canvas-confetti")
-      .then(({ default: confetti }) => confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors: ["#E1000F", "#FFFFFF", "#8B0000"] }))
+      .then(({ default: confetti }) =>
+        confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 }, zIndex: 400, colors: ["#E1000F", "#FFFFFF", "#8B0000"] }),
+      )
       .catch(() => {
         // Confetti is only decoration
       });

@@ -1,5 +1,6 @@
 /* =============================================================
  * ADMIN PANEL STYLES — plain CSS, no framework.
+ * Typeface: Cabinet Grotesk (same as the website, self-hosted in ./fonts).
  *
  * Two themes, switched with data-theme on <html>:
  *   dark  → deep navy (default)
@@ -7,6 +8,10 @@
  * Corners stay tight on purpose (4–6px) for a crisp, pro look.
  * Layout: sidebar on desktop (≥1024px), top bar + slide-in menu below.
  * ============================================================= */
+
+@font-face { font-family: "Cabinet Grotesk"; src: url("./fonts/CabinetGrotesk-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Cabinet Grotesk"; src: url("./fonts/CabinetGrotesk-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Cabinet Grotesk"; src: url("./fonts/CabinetGrotesk-Bold.woff2") format("woff2"); font-weight: 600 800; font-style: normal; font-display: swap; }
 
 :root,
 [data-theme="dark"] {
@@ -18,8 +23,8 @@
   --line: #1f2b47;
   --line-strong: #2c3b5f;
   --text: #e7ecf6;
-  --text-2: #b7c1d6;
-  --muted: #8291ad;
+  --text-2: #c9d2e3;
+  --muted: #98a6bf;
   --accent: #5b8cff;
   --accent-strong: #7aa2ff;
   --accent-soft: rgba(91, 140, 255, 0.14);
@@ -54,8 +59,8 @@
   --line: #e3e8f0;
   --line-strong: #cfd7e3;
   --text: #0f172a;
-  --text-2: #334155;
-  --muted: #64748b;
+  --text-2: #1f2a3d;
+  --muted: #55627a;
   --accent: #2f5bea;
   --accent-strong: #1e47d0;
   --accent-soft: rgba(47, 91, 234, 0.09);
@@ -81,14 +86,15 @@
 }
 
 :root {
-  --r-sm: 4px;
-  --r: 6px;
-  --sidebar: 248px;
+  --r-sm: 10px;
+  --r: 14px;
+  --sidebar: 264px;
   --topbar: 56px;
-  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: "Cabinet Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 500;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -821,3 +827,108 @@ tr.unread td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .mitem.unread { box-shadow: inset 3px 0 0 var(--accent); }
 .dot.replied { background: var(--ok); }
 .dot.closed { background: var(--muted); }
+
+
+/* =============================================================
+ * READABILITY LAYER — larger, clearer text everywhere.
+ * (Kept at the end so it wins over the sizes above.)
+ * ============================================================= */
+
+body { letter-spacing: 0.005em; }
+h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.0625rem; font-weight: 700; }
+h3 { font-size: 0.9375rem; font-weight: 700; }
+em, i { font-style: normal; }
+
+/* Buttons, chips, badges: rounder and easier to read */
+.btn { min-height: 40px; padding: 0 16px; font-size: 0.875rem; font-weight: 600; }
+.btn.sm { min-height: 34px; padding: 0 12px; font-size: 0.8125rem; }
+.btn.icon { width: 40px; padding: 0; }
+.btn.icon.sm { width: 34px; }
+.chip { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 0.8125rem; }
+.badge { height: 24px; padding: 0 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+.nav-badge { border-radius: 999px; min-width: 22px; height: 22px; font-size: 0.75rem; }
+
+/* Forms */
+.field > .label { font-size: 0.8125rem; font-weight: 700; color: var(--text-2); }
+.hint, .field-error { font-size: 0.8125rem; }
+.input, .textarea, .select-trigger { min-height: 44px; font-size: 0.9375rem; font-weight: 500; }
+.select-option { font-size: 0.9rem; padding: 10px 12px; }
+.select-menu { border-radius: var(--r); }
+
+/* Sidebar */
+.nav-link { height: 44px; font-size: 0.9375rem; }
+.nav-label { font-size: 0.75rem; }
+.brand-text strong { font-size: 1rem; }
+.account-text strong { font-size: 0.875rem; }
+.account-text span { font-size: 0.8125rem; }
+.theme-toggle button { height: 34px; font-size: 0.8125rem; border-radius: var(--r-sm); }
+
+/* Page heads + cards */
+.page-head .sub, .card-head .sub, .drawer-head .sub { font-size: 0.875rem; color: var(--text-2); }
+.section-title { font-size: 0.75rem; font-weight: 700; color: var(--text-2); }
+
+/* Tables */
+.table { font-size: 0.9375rem; }
+.table th { font-size: 0.75rem; font-weight: 700; color: var(--text-2); padding: 12px 16px; }
+.table td { padding: 14px 16px; }
+.cell-main strong { font-size: 0.9375rem; font-weight: 700; }
+.cell-main span { font-size: 0.8125rem; color: var(--text-2); }
+.mitem-meta { font-size: 0.8125rem; color: var(--text-2); }
+
+/* Detail lists (order + message boxes): labels clear, values bold */
+.kv { font-size: 0.9375rem; grid-template-columns: 130px minmax(0, 1fr); gap: 12px 16px; }
+.kv dt { color: var(--muted); font-weight: 500; }
+.kv dd { color: var(--text); font-weight: 600; }
+.kv dd a { color: var(--accent-strong); text-decoration: none; }
+.kv dd a:hover { text-decoration: underline; }
+.line { font-size: 0.9375rem; padding: 14px 16px; }
+.line .amount span, .line .cell-main span { font-size: 0.8125rem; }
+.line.total { font-size: 1rem; }
+.msg-text { font-size: 1rem; line-height: 1.65; font-weight: 500; }
+.msg-preview { font-size: 0.8125rem; color: var(--text-2); }
+.pickup .cell-main strong { font-size: 1rem; }
+.contact-cta .btn, .contact-actions .btn { min-height: 46px; font-size: 0.9375rem; border-radius: var(--r-sm); }
+.modal { width: min(660px, 100%); border-radius: 18px; }
+.modal .drawer-head h2, .drawer-head h2 { font-size: 1.25rem; }
+.drawer-body, .modal-body { gap: 20px; }
+
+/* KPIs + charts */
+.kpi-label { font-size: 0.8125rem; color: var(--text-2); font-weight: 600; }
+.kpi-value { font-size: 1.875rem; }
+.kpi-foot { font-size: 0.8125rem; color: var(--text-2); }
+.kpi-icon { border-radius: 10px; }
+.chart .axis-text { font-size: 12px; }
+.chart-tip { font-size: 0.8125rem; border-radius: var(--r-sm); }
+.hbar-meta { font-size: 0.875rem; }
+.hbar-track, .hbar-fill, .progress, .progress > div { border-radius: 999px; }
+
+/* Calendar */
+.cal-weekday { font-size: 0.75rem; color: var(--text-2); }
+.cal-num { font-size: 0.875rem; border-radius: 999px; width: 28px; height: 28px; }
+.cal-chip { border-radius: 6px; }
+.cal-chip strong { font-size: 0.75rem; }
+.cal-chip em { font-size: 0.6875rem; }
+.cal-state { font-size: 0.75rem; }
+.booking-main { font-size: 0.875rem; }
+.booking-main span { font-size: 0.8125rem; }
+.avail li { font-size: 0.875rem; }
+.avail-text { font-size: 0.8125rem; color: var(--text-2); }
+.booking, .mini-booking { border-radius: var(--r-sm); }
+
+/* Videos + rates */
+.video-card .vc-name { font-size: 0.9375rem; }
+.video-card .vc-meta { font-size: 0.8125rem; }
+.estimate-rows { font-size: 0.9375rem; }
+.rate-section .intro p { font-size: 0.875rem; color: var(--text-2); }
+
+/* Toast + dialogs */
+.toast { font-size: 0.9375rem; border-radius: var(--r-sm); }
+.dialog { border-radius: 18px; }
+.dialog-body p { font-size: 0.9375rem; }
+
+@media (max-width: 767px) {
+  h1 { font-size: 1.5rem; }
+  .kpi-value { font-size: 1.45rem; }
+  .kv { grid-template-columns: 104px minmax(0, 1fr); }
+}
