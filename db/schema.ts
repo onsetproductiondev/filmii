@@ -18,6 +18,7 @@ import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-or
 import type { WorkStat, SiteSettings } from "../shared/schemas";
 import { GEAR_CATEGORIES, BOOKING_STATUSES } from "../shared/schemas";
 import { CONTACT_METHODS, ENQUIRY_STATUSES, STAT_METRICS } from "../shared/enquiries";
+import { RENTAL_UNITS, RESERVATION_KINDS } from "../shared/bookings";
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "));
@@ -35,6 +36,10 @@ export const gear = sqliteTable(
     description: text("description").notNull(),
     image: text("image").notNull(),
     pricePerDay: integer("price_per_day").notNull().default(0),
+    /** 0 = not rented by the hour (CHECK >= 0 is in migration 0003) */
+    pricePerHour: integer("price_per_hour").notNull().default(0),
+    /** Shortest hourly rental (CHECK 1–24 is in migration 0003) */
+    minHours: integer("min_hours").notNull().default(2),
     quantity: integer("quantity").notNull().default(1),
     sortOrder: integer("sort_order").notNull().default(0),
     visible: integer("visible", { mode: "boolean" }).notNull().default(true),
@@ -204,6 +209,8 @@ export const enquiries = sqliteTable(
     customerCity: text("customer_city").notNull(),
     customerPhone: text("customer_phone"),
     contactMethod: text("contact_method", { enum: CONTACT_METHODS }).notNull(),
+    /** Requested pickup, India time "YYYY-MM-DDTHH:mm" */
+    startAt: text("start_at"),
     /** Total units across all lines */
     itemCount: integer("item_count").notNull().default(0),
     /** Σ price per day × days × quantity (gear with no price counts as 0) */
@@ -231,7 +238,11 @@ export const enquiryItems = sqliteTable(
     gearName: text("gear_name").notNull(),
     category: text("category", { enum: GEAR_CATEGORIES }).notNull(),
     quantity: integer("quantity").notNull(),
+    /** "day" or "hour": says what `days` and `price_per_day` count (CHECK in migration 0003) */
+    unit: text("unit", { enum: RENTAL_UNITS }).notNull().default("day"),
+    /** Duration in days, or in hours when unit = "hour" */
     days: integer("days").notNull(),
+    /** Price per day, or per hour when unit = "hour" */
     pricePerDay: integer("price_per_day").notNull(),
   },
   (t) => [
@@ -240,6 +251,43 @@ export const enquiryItems = sqliteTable(
     check("enquiry_items_days_ck", sql`${t.days} BETWEEN 1 AND 365`),
     check("enquiry_items_price_ck", sql`${t.pricePerDay} >= 0`),
     index("enquiry_items_gear_idx").on(t.gearId),
+  ],
+);
+
+/* ---------- Reservations (the availability calendar) ----------
+ * Each row keeps `quantity` units of one gear item out from
+ * start_at until end_at (India time "YYYY-MM-DDTHH:mm", end not
+ * included). Rentals, repairs and blocked dates all live here.
+ * The website only ever sees gear, units and times.
+ */
+
+export const reservations = sqliteTable(
+  "reservations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    // Gear with reservations can't be deleted by accident (hide it instead)
+    gearId: text("gear_id")
+      .notNull()
+      .references(() => gear.id, { onDelete: "restrict", onUpdate: "cascade" }),
+    quantity: integer("quantity").notNull().default(1),
+    startAt: text("start_at").notNull(),
+    endAt: text("end_at").notNull(),
+    kind: text("kind", { enum: RESERVATION_KINDS }).notNull().default("rental"),
+    customerName: text("customer_name"),
+    customerPhone: text("customer_phone"),
+    note: text("note"),
+    // Deleting an order keeps its calendar entries, just unlinked
+    enquiryId: integer("enquiry_id").references(() => enquiries.id, { onDelete: "set null" }),
+    createdAt: text("created_at").notNull().default(now),
+    updatedAt: text("updated_at").notNull().default(now),
+  },
+  (t) => [
+    check("reservations_quantity_ck", sql`${t.quantity} BETWEEN 1 AND 99`),
+    check("reservations_time_ck", sql`${t.endAt} > ${t.startAt}`),
+    check("reservations_kind_ck", sql`${t.kind} IN (${inList(RESERVATION_KINDS)})`),
+    index("reservations_gear_time_idx").on(t.gearId, t.startAt, t.endAt),
+    index("reservations_time_idx").on(t.startAt, t.endAt),
+    index("reservations_enquiry_idx").on(t.enquiryId),
   ],
 );
 
@@ -290,6 +338,7 @@ export const rateLimits = sqliteTable("rate_limits", {
 export type GearRow = typeof gear.$inferSelect;
 export type EnquiryRow = typeof enquiries.$inferSelect;
 export type EnquiryItemRow = typeof enquiryItems.$inferSelect;
+export type ReservationRow = typeof reservations.$inferSelect;
 export type WorkCategoryRow = typeof workCategories.$inferSelect;
 export type WorkItemRow = typeof workItems.$inferSelect;
 export type BookingRow = typeof bookings.$inferSelect;

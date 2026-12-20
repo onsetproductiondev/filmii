@@ -1,7 +1,8 @@
 /* =============================================================
  * The ONLY two things visitors can write, both small and checked:
  *
- *   POST /api/enquiries  → the rental cart is sent (saved as an order)
+ *   POST /api/enquiries  → the rental cart is sent (saved as an order,
+ *                          with the pickup time and day/hour lines)
  *   POST /api/track      → a page view or "Rent to cart" press (counted)
  *
  * Safety:
@@ -17,6 +18,7 @@ import type { z } from "zod";
 import * as schema from "../db/schema";
 import type { DB } from "../db/content";
 import { EnquiryRequestSchema, TrackEventSchema, indiaDay, type EnquiryLine, type StatMetric } from "../shared/enquiries";
+import { nowIst, shiftDay } from "../shared/bookings";
 
 export class PublicError extends Error {
   constructor(
@@ -90,15 +92,22 @@ async function allow(d1: D1Database, key: string, limit: { max: number; windowMs
   return (row?.count ?? 1) <= limit.max;
 }
 
-/** Same gear twice in one cart → one line (units added, longest days kept). */
+/** Same gear twice in one cart → one line (units added, longest rental kept). */
 function mergeLines(lines: EnquiryLine[]): EnquiryLine[] {
   const byId = new Map<string, EnquiryLine>();
   for (const line of lines) {
     const prev = byId.get(line.gearId);
-    byId.set(
-      line.gearId,
-      prev ? { gearId: line.gearId, quantity: Math.min(99, prev.quantity + line.quantity), days: Math.max(prev.days, line.days) } : line,
-    );
+    if (!prev) {
+      byId.set(line.gearId, line);
+      continue;
+    }
+    // Mixed day + hour lines for the same gear: keep it simple, book by the day
+    const unit = prev.unit === line.unit ? prev.unit : "day";
+    const duration =
+      prev.unit === line.unit
+        ? Math.max(prev.duration, line.duration)
+        : Math.max(prev.unit === "day" ? prev.duration : 1, line.unit === "day" ? line.duration : 1);
+    byId.set(line.gearId, { gearId: line.gearId, quantity: Math.min(99, prev.quantity + line.quantity), unit, duration });
   }
   return [...byId.values()];
 }
@@ -116,6 +125,10 @@ export async function createEnquiry(db: DB, d1: D1Database, request: Request): P
     throw new PublicError(429, "Too many requests. Please call or WhatsApp us directly.");
   }
 
+  if (input.startAt && input.startAt < shiftDay(nowIst().slice(0, 10), -1)) {
+    throw new PublicError(400, "Choose a pickup date that isn't in the past", { startAt: "Pick a future date" });
+  }
+
   const lines = mergeLines(input.items);
   const gearRows = await db
     .select({
@@ -123,6 +136,8 @@ export async function createEnquiry(db: DB, d1: D1Database, request: Request): P
       name: schema.gear.name,
       category: schema.gear.category,
       pricePerDay: schema.gear.pricePerDay,
+      pricePerHour: schema.gear.pricePerHour,
+      minHours: schema.gear.minHours,
     })
     .from(schema.gear)
     .where(and(inArray(schema.gear.id, lines.map((l) => l.gearId)), eq(schema.gear.visible, true)));
@@ -133,9 +148,13 @@ export async function createEnquiry(db: DB, d1: D1Database, request: Request): P
 
   const priced = known.map((l) => {
     const g = gearById.get(l.gearId)!;
-    return { ...l, name: g.name, category: g.category, pricePerDay: g.pricePerDay };
+    if (l.unit === "hour") {
+      if (g.pricePerHour <= 0) throw new PublicError(400, `${g.name} can only be rented by the day.`);
+      if (l.duration < g.minHours) throw new PublicError(400, `${g.name}: minimum ${g.minHours} hours.`);
+    }
+    return { ...l, name: g.name, category: g.category, rate: l.unit === "hour" ? g.pricePerHour : g.pricePerDay };
   });
-  const quotedTotal = priced.reduce((sum, l) => sum + l.pricePerDay * l.quantity * l.days, 0);
+  const quotedTotal = priced.reduce((sum, l) => sum + l.rate * l.quantity * l.duration, 0);
   const itemCount = priced.reduce((sum, l) => sum + l.quantity, 0);
 
   const [created] = await db
@@ -146,6 +165,7 @@ export async function createEnquiry(db: DB, d1: D1Database, request: Request): P
       customerCity: input.city,
       customerPhone: input.phone?.trim() || null,
       contactMethod: input.method,
+      startAt: input.startAt ?? null,
       itemCount,
       quotedTotal,
     })
@@ -160,8 +180,9 @@ export async function createEnquiry(db: DB, d1: D1Database, request: Request): P
         gearName: l.name,
         category: l.category,
         quantity: l.quantity,
-        days: l.days,
-        pricePerDay: l.pricePerDay,
+        unit: l.unit,
+        days: l.duration,
+        pricePerDay: l.rate,
       })),
     );
   } catch (err) {

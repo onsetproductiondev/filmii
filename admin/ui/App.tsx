@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import {
   AlertCircle,
   Calculator,
+  CalendarDays,
   CheckCircle2,
   Clapperboard,
   ExternalLink,
@@ -34,6 +35,7 @@ import OrdersPage from "./OrdersPage";
 import GearPage from "./GearPage";
 import VideosPage from "./VideosPage";
 import RatesPage from "./RatesPage";
+import CalendarPage from "./CalendarPage";
 
 type Toast = { id: number; text: string; kind: "ok" | "error" };
 type State =
@@ -47,6 +49,7 @@ type State =
 const NAV: { route: Route; label: string; icon: ReactNode }[] = [
   { route: "dashboard", label: "Dashboard", icon: <LayoutDashboard /> },
   { route: "orders", label: "Orders", icon: <ShoppingBag /> },
+  { route: "calendar", label: "Calendar", icon: <CalendarDays /> },
   { route: "equipment", label: "Equipment", icon: <Package /> },
   { route: "videos", label: "Videos", icon: <Clapperboard /> },
   { route: "rates", label: "Production rates", icon: <Calculator /> },
@@ -184,6 +187,9 @@ export default function App() {
     case "orders":
       page = <OrdersPage openId={param ? Number(param) : null} onToast={onToast} onChanged={refreshBadge} />;
       break;
+    case "calendar":
+      page = <CalendarPage key={param ?? "calendar"} initialDay={param} onToast={onToast} />;
+      break;
     case "equipment":
       page = <GearPage publicSiteUrl={me.publicSiteUrl} onToast={onToast} />;
       break;
@@ -254,7 +260,7 @@ export default function App() {
               <strong>Admin</strong>
               <span title={me.email}>{me.email}</span>
             </span>
-            <button className="btn icon ghost sm" onClick={() => void logout()} aria-label="Log out" title="Log out">
+            <button className="btn icon ghost" onClick={() => void logout()} aria-label="Log out" title="Log out">
               <LogOut />
             </button>
           </div>

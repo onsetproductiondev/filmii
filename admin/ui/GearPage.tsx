@@ -164,7 +164,7 @@ export default function GearPage({ publicSiteUrl, onToast }: Props) {
                   <tr>
                     <th>Equipment</th>
                     <th>Category</th>
-                    <th className="right">Price / day</th>
+                    <th className="right">Price</th>
                     <th className="right">Units</th>
                     <th>Website</th>
                     <th className="right">
@@ -188,7 +188,14 @@ export default function GearPage({ publicSiteUrl, onToast }: Props) {
                       </td>
                       <td className="muted">{CATEGORY_LABELS[item.category]}</td>
                       <td className="right num">
-                        {item.pricePerDay > 0 ? <strong>{rupees(item.pricePerDay)}</strong> : <span className="badge warn">No price</span>}
+                        <div className="cell-main" style={{ justifyItems: "end" }}>
+                          {item.pricePerDay > 0 ? <strong>{rupees(item.pricePerDay)}</strong> : <span className="badge warn">No price</span>}
+                          {item.pricePerHour > 0 && (
+                            <span>
+                              {rupees(item.pricePerHour)}/h · min {item.minHours} h
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="right num">{item.quantity}</td>
                       <td className="keep">
@@ -228,7 +235,8 @@ export default function GearPage({ publicSiteUrl, onToast }: Props) {
                   <div className="mitem-meta" style={{ justifyContent: "space-between" }}>
                     <span>
                       {item.pricePerDay > 0 ? <strong>{rupees(item.pricePerDay)}</strong> : <span className="badge warn">No price</span>}
-                      {item.pricePerDay > 0 && " / day"} · {plural(item.quantity, "unit")}
+                      {item.pricePerDay > 0 && " / day"}
+                      {item.pricePerHour > 0 && ` · ${rupees(item.pricePerHour)}/h`} · {plural(item.quantity, "unit")}
                     </span>
                     <Switch
                       checked={item.visible}

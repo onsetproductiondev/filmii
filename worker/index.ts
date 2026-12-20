@@ -8,6 +8,7 @@
  *
  *   GET  /api/health        → { ok: true }
  *   GET  /api/content       → gear, work, settings (live site data)
+ *   GET  /api/availability  → booked times per gear (no customer details)
  *   POST /api/enquiries     → save a rental cart enquiry (an order)
  *   POST /api/track         → count a page view / "Rent to cart" press
  *   GET  /media/<key>       → a photo or video uploaded from the admin panel
@@ -22,6 +23,9 @@ import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../db/schema";
 import { ContentError, loadContentSnapshot } from "../db/content";
 import { serveMedia } from "../db/media-store";
+import { loadPublicReservations } from "../db/reservations";
+import { DateSchema } from "../shared/schemas";
+import { MAX_AVAILABILITY_DAYS, shiftDay, toMinutes } from "../shared/bookings";
 import { assertFromThisSite, createEnquiry, PublicError, track } from "./public-writes";
 
 export interface Env {
@@ -69,6 +73,23 @@ async function handleContent(env: Env): Promise<Response> {
     }
     throw err;
   }
+}
+
+/* ---------- /api/availability?from=YYYY-MM-DD&to=YYYY-MM-DD ----------
+ * Booked times for the website calendar. `to` is included.
+ * Only gear, units and times are sent: never names or notes.
+ */
+
+async function handleAvailability(env: Env, url: URL): Promise<Response> {
+  const from = DateSchema.safeParse(url.searchParams.get("from"));
+  const to = DateSchema.safeParse(url.searchParams.get("to"));
+  if (!from.success || !to.success) return json({ error: "Use from=YYYY-MM-DD&to=YYYY-MM-DD" }, 400);
+  const days = (toMinutes(`${to.data}T00:00`) - toMinutes(`${from.data}T00:00`)) / 1440;
+  if (days < 0 || days > MAX_AVAILABILITY_DAYS) return json({ error: `At most ${MAX_AVAILABILITY_DAYS} days at a time` }, 400);
+
+  const db = drizzle(env.DB, { schema });
+  const reservations = await loadPublicReservations(db, `${from.data}T00:00`, `${shiftDay(to.data, 1)}T00:00`);
+  return json({ from: from.data, to: to.data, reservations }, 200, { "Cache-Control": "public, max-age=30" });
 }
 
 /* ---------- /media/<key> ---------- */
@@ -119,6 +140,7 @@ export default {
 
       if (pathname === "/api/health") return json({ ok: true });
       if (pathname === "/api/content") return await handleContent(env);
+      if (pathname === "/api/availability") return await handleAvailability(env, url);
       if (isMedia) {
         let key: string;
         try {

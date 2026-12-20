@@ -17,6 +17,11 @@
  *   GET    /api/enquiries         → orders from the website cart   (orders.ts)
  *   PATCH  /api/enquiries/:id     → change an order's status/notes
  *   DELETE /api/enquiries/:id     → delete an order
+ *   POST   /api/enquiries/:id/calendar → put an order on the calendar (reservations.ts)
+ *   GET    /api/reservations      → calendar bookings in a date range
+ *   POST   /api/reservations      → add a booking / blocked time
+ *   PUT    /api/reservations/:id  → edit a booking
+ *   DELETE /api/reservations/:id  → remove a booking
  *   GET    /api/rates             → "Plan your production" rates    (rates.ts)
  *   PUT    /api/rates             → save the rates
  *   POST   /api/uploads/image     → upload a photo                   (media.ts)
@@ -40,6 +45,7 @@ import { handleOrders } from "./orders";
 import { handleDashboard } from "./dashboard";
 import { deleteMediaFile, listMedia, uploadImage, uploadVideo } from "./media";
 import { handleRates } from "./rates";
+import { handleReservations } from "./reservations";
 
 export interface Env extends AuthEnv {
   ASSETS: Fetcher;
@@ -60,6 +66,8 @@ function gearValues(g: GearUpdate) {
     description: g.description,
     image: g.image,
     pricePerDay: g.pricePerDay,
+    pricePerHour: g.pricePerHour,
+    minHours: g.minHours,
     quantity: g.quantity,
     sortOrder: g.sortOrder,
     visible: g.visible,
@@ -109,7 +117,7 @@ async function deleteGear(db: DB, id: string): Promise<Response> {
     if (result.length === 0) throw new HttpError(404, "Gear not found");
   } catch (err) {
     if (dbErrorKind(err) === "foreign-key") {
-      throw new HttpError(409, "This item has bookings, so it can't be deleted. Hide it instead.");
+      throw new HttpError(409, "This item has bookings on the calendar, so it can't be deleted. Hide it instead.");
     }
     throw err;
   }
@@ -169,6 +177,9 @@ async function handleApi(request: Request, env: Env, url: URL, admin: Admin): Pr
     if (method === "DELETE") return deleteGear(db, id);
     throw new HttpError(405, "Method not allowed");
   }
+
+  const bookings = await handleReservations(db, request, url);
+  if (bookings) return bookings;
 
   const orders = await handleOrders(db, request, url);
   if (orders) return orders;

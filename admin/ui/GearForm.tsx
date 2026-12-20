@@ -4,13 +4,15 @@
  * mistakes show next to the field before anything is sent.
  * ============================================================= */
 
-import { useState, type FormEvent } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { CalendarPlus, ImagePlus, Trash2 } from "lucide-react";
 import { GEAR_CATEGORIES, type Gear, type GearCategory } from "../../shared/schemas";
 import { GearCreateSchema, GearUpdateSchema } from "../../shared/admin-api";
 import { api, ApiError } from "./api";
 import { ConfirmDialog, Drawer, Field, Select, Switch, type ConfirmRequest, type Option } from "./components";
-import { CATEGORY_LABELS } from "./format";
+import { CATEGORY_LABELS, clock, plural, shortDay } from "./format";
+import { addDays, nowIst, RESERVATION_KIND_LABELS, type Reservation } from "../../shared/bookings";
+import ReservationForm from "./ReservationForm";
 import { normalizeSpec } from "../../shared/spec";
 import { assetUrl, prepareImage, slugify } from "./image";
 
@@ -37,6 +39,8 @@ type FormState = {
   description: string;
   image: string;
   pricePerDay: string;
+  pricePerHour: string;
+  minHours: string;
   quantity: string;
   sortOrder: string;
   visible: boolean;
@@ -52,6 +56,8 @@ function toForm(g: Gear | undefined, nextSortOrder: number, defaultCategory: Gea
     description: g?.description ?? "",
     image: g?.image ?? "",
     pricePerDay: String(g?.pricePerDay ?? 0),
+    pricePerHour: String(g?.pricePerHour ?? 0),
+    minHours: String(g?.minHours ?? 2),
     quantity: String(g?.quantity ?? 1),
     sortOrder: String(g?.sortOrder ?? nextSortOrder),
     visible: g?.visible ?? true,
@@ -69,6 +75,19 @@ export default function GearForm({ initial, defaultCategory, nextSortOrder, publ
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<"saving" | "uploading" | "deleting" | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
+
+  /* Upcoming bookings for this item (next 90 days) */
+  const [bookings, setBookings] = useState<Reservation[] | null>(null);
+  const [booking, setBooking] = useState<Reservation | "new" | null>(null);
+  const loadBookings = useCallback(() => {
+    if (!initial) return;
+    const now = nowIst();
+    api
+      .listReservations({ from: now, to: addDays(now, 90), gearId: initial.id })
+      .then(setBookings)
+      .catch(() => setBookings([]));
+  }, [initial]);
+  useEffect(loadBookings, [loadBookings]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => {
@@ -113,6 +132,8 @@ export default function GearForm({ initial, defaultCategory, nextSortOrder, publ
       description: form.description,
       image: form.image,
       pricePerDay: toInt(form.pricePerDay),
+      pricePerHour: toInt(form.pricePerHour),
+      minHours: toInt(form.minHours),
       quantity: toInt(form.quantity),
       sortOrder: toInt(form.sortOrder),
       visible: form.visible,
@@ -283,6 +304,28 @@ export default function GearForm({ initial, defaultCategory, nextSortOrder, publ
             <input {...inputProps("sortOrder")} inputMode="numeric" value={form.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} />
           </Field>
         </div>
+        <div className="form-grid two">
+          <Field label="Price per hour" error={errors.pricePerHour} hint="0 = not rented by the hour" htmlFor="gear-pricePerHour">
+            <div className="affix">
+              <span className="affix-icon">₹</span>
+              <input {...inputProps("pricePerHour")} inputMode="numeric" value={form.pricePerHour} onChange={(e) => set("pricePerHour", e.target.value)} />
+            </div>
+          </Field>
+          <Field
+            label="Minimum hours"
+            error={errors.minHours}
+            hint={toInt(form.pricePerHour) > 0 ? `Shown as "minimum ${form.minHours || "?"} hours"` : "Used when hourly rent is on"}
+            htmlFor="gear-minHours"
+          >
+            <input
+              {...inputProps("minHours")}
+              inputMode="numeric"
+              value={form.minHours}
+              disabled={!(toInt(form.pricePerHour) > 0)}
+              onChange={(e) => set("minHours", e.target.value)}
+            />
+          </Field>
+        </div>
 
         {isNew && (
           <Field label="ID (used in links, can't be changed later)" error={errors.id} htmlFor="gear-id">
@@ -300,7 +343,73 @@ export default function GearForm({ initial, defaultCategory, nextSortOrder, publ
 
         <div className="divider" />
         <Switch checked={form.visible} onChange={(v) => set("visible", v)} label="Show on website" />
+
+        {!isNew && (
+          <>
+            <div className="divider" />
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <div>
+                <div className="section-title">Availability</div>
+                <p className="hint" style={{ marginTop: 4 }}>
+                  Bookings and blocked time in the next 90 days.
+                </p>
+              </div>
+              <button type="button" className="btn sm" onClick={() => setBooking("new")} disabled={!!busy}>
+                <CalendarPlus /> Block dates
+              </button>
+            </div>
+            {!bookings ? (
+              <div className="skeleton" style={{ height: 40 }} />
+            ) : bookings.length === 0 ? (
+              <p className="hint">No bookings. {initial.name} shows as available every day on the website.</p>
+            ) : (
+              <div className="mini-bookings">
+                {bookings.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    className={`mini-booking kind-${b.kind}`}
+                    onClick={() => setBooking(b)}
+                    style={{ cursor: "pointer", textAlign: "left", font: "inherit", color: "inherit" }}
+                  >
+                    <span className="cell-main">
+                      <strong>
+                        {shortDay(b.startAt.slice(0, 10))}, {clock(b.startAt.slice(11))} → {shortDay(b.endAt.slice(0, 10))},{" "}
+                        {clock(b.endAt.slice(11))}
+                      </strong>
+                      <span>
+                        {plural(b.quantity, "unit")}
+                        {b.customerName ? ` · ${b.customerName}` : ""}
+                        {b.note ? ` · ${b.note}` : ""}
+                      </span>
+                    </span>
+                    <span className={`badge plain kind-${b.kind}`}>{RESERVATION_KIND_LABELS[b.kind]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <a className="hint" href={`#/calendar`} onClick={onClose} style={{ color: "var(--accent)" }}>
+              Open the full calendar →
+            </a>
+          </>
+        )}
       </Drawer>
+      {booking && initial && (
+        <ReservationForm
+          gear={[initial]}
+          initial={booking === "new" ? undefined : booking}
+          preset={booking === "new" ? { gearId: initial.id, kind: "blocked" } : undefined}
+          onClose={() => setBooking(null)}
+          onSaved={() => {
+            setBooking(null);
+            loadBookings();
+          }}
+          onDeleted={() => {
+            setBooking(null);
+            loadBookings();
+          }}
+        />
+      )}
       {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
     </>
   );

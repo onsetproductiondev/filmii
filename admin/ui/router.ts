@@ -1,8 +1,8 @@
-/* Page routing with the URL hash (#/orders, #/orders/12, #/equipment …). */
+/* Page routing with the URL hash (#/orders, #/orders/12, #/calendar/2026-12-22 …). */
 
-export type Route = "dashboard" | "orders" | "equipment" | "videos" | "rates";
+export type Route = "dashboard" | "orders" | "calendar" | "equipment" | "videos" | "rates";
 
-export const ROUTES: readonly Route[] = ["dashboard", "orders", "equipment", "videos", "rates"];
+export const ROUTES: readonly Route[] = ["dashboard", "orders", "calendar", "equipment", "videos", "rates"];
 
 export type ToastFn = (text: string, kind?: "ok" | "error") => void;
 

@@ -22,6 +22,13 @@
       "when": 1797756946892,
       "tag": "0002_orders_analytics",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797763754439,
+      "tag": "0003_bookings_hourly",
+      "breakpoints": true
     }
   ]
 }

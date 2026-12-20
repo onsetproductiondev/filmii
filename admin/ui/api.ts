@@ -29,6 +29,11 @@ import {
   type EnquiryUpdate,
 } from "../../shared/enquiries";
 import type { RateCard } from "../../shared/schemas";
+import {
+  ReservationListResponseSchema,
+  ReservationResponseSchema,
+  type ReservationInput,
+} from "../../shared/bookings";
 
 export class ApiError extends Error {
   constructor(
@@ -124,6 +129,24 @@ export const api = {
   updateEnquiry: async (id: number, update: EnquiryUpdate) =>
     (await call(EnquiryResponseSchema, `/api/enquiries/${id}`, jsonBody("PATCH", update))).enquiry,
   deleteEnquiry: (id: number) => call(OkResponseSchema, `/api/enquiries/${id}`, { method: "DELETE" }),
+
+  /** Put an order's gear on the calendar (marks it confirmed) */
+  orderToCalendar: async (id: number) =>
+    (await call(EnquiryResponseSchema, `/api/enquiries/${id}/calendar`, { method: "POST" })).enquiry,
+
+  /* Calendar */
+  listReservations: async (range: { from?: string; to?: string; gearId?: string }) => {
+    const q = new URLSearchParams();
+    if (range.from) q.set("from", range.from);
+    if (range.to) q.set("to", range.to);
+    if (range.gearId) q.set("gearId", range.gearId);
+    return (await call(ReservationListResponseSchema, `/api/reservations?${q}`)).reservations;
+  },
+  createReservation: async (input: ReservationInput) =>
+    (await call(ReservationResponseSchema, "/api/reservations", jsonBody("POST", input))).reservation,
+  updateReservation: async (id: number, input: ReservationInput) =>
+    (await call(ReservationResponseSchema, `/api/reservations/${id}`, jsonBody("PUT", input))).reservation,
+  deleteReservation: (id: number) => call(OkResponseSchema, `/api/reservations/${id}`, { method: "DELETE" }),
 
   /* Rates */
   getRates: async () => (await call(RateCardResponseSchema, "/api/rates")).rateCard,

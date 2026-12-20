@@ -81,6 +81,10 @@ export const GearSchema = z.object({
   image: AssetPathSchema,
   /** Rental price per day, whole rupees, no GST. */
   pricePerDay: RupeesSchema,
+  /** Price per hour for short rentals. 0 = not rented by the hour. */
+  pricePerHour: RupeesSchema.default(0),
+  /** Shortest hourly rental, e.g. 2 = "minimum 2 hours". */
+  minHours: WholeNumber(1, 24).default(2),
   /** How many units the studio owns. A date is fully booked only when all units are out. */
   quantity: WholeNumber(1, 99),
   /** Lower comes first on the site. */

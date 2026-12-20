@@ -174,8 +174,20 @@ type DrawerProps = {
   onSubmit?: (e: React.FormEvent) => void;
 };
 
+/** Open drawers, newest last: only the top one reacts to Escape. */
+const drawerStack: symbol[] = [];
+
 export function Drawer({ title, subtitle, onClose, locked, footer, children, as = "div", onSubmit }: DrawerProps) {
   const panelRef = useRef<HTMLElement>(null);
+  const [token] = useState(() => Symbol("drawer"));
+
+  useEffect(() => {
+    drawerStack.push(token);
+    return () => {
+      const i = drawerStack.indexOf(token);
+      if (i >= 0) drawerStack.splice(i, 1);
+    };
+  }, [token]);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -190,11 +202,11 @@ export function Drawer({ title, subtitle, onClose, locked, footer, children, as 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !locked && !e.defaultPrevented) onClose();
+      if (e.key === "Escape" && !locked && !e.defaultPrevented && drawerStack[drawerStack.length - 1] === token) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [locked, onClose]);
+  }, [locked, onClose, token]);
 
   const Panel = as;
   return createPortal(
@@ -335,4 +347,46 @@ export function ThemeToggle({ theme, setTheme }: { theme: Theme; setTheme: (t: T
       </button>
     </div>
   );
+}
+
+/* ---------- Date + time ---------- */
+
+/** Native date picker + 30-minute time dropdown → "YYYY-MM-DDTHH:mm" */
+export function DateTimeInput({
+  value,
+  onChange,
+  id,
+  invalid,
+  times,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  id?: string;
+  invalid?: boolean;
+  /** "HH:mm" options; the current time is added if it isn't one of them */
+  times: readonly string[];
+}) {
+  const date = value.slice(0, 10);
+  const time = value.slice(11, 16) || "10:00";
+  const options = (times.includes(time) ? times : [...times, time].sort()).map((t) => ({ value: t, label: timeText(t) }));
+  return (
+    <div className="datetime">
+      <input
+        id={id}
+        className="input"
+        type="date"
+        value={date}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => e.target.value && onChange(`${e.target.value}T${time}`)}
+      />
+      <Select value={time} options={options} onChange={(t) => onChange(`${date}T${t}`)} label="Time" />
+    </div>
+  );
+}
+
+function timeText(hhmm: string) {
+  const [h = 0, m = 0] = hhmm.split(":").map(Number);
+  const suffix = h < 12 ? "AM" : "PM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
 }

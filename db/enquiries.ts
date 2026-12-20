@@ -21,9 +21,19 @@ export async function loadEnquiries(db: DB, options: { limit?: number; id?: numb
 
   const ids = rows.map((r) => r.id);
   const items: schema.EnquiryItemRow[] = [];
+  const onCalendar = new Set<number>();
   // D1 allows ~100 bound values per query, so read the lines in chunks
   for (let i = 0; i < ids.length; i += 90) {
-    items.push(...(await db.select().from(schema.enquiryItems).where(inArray(schema.enquiryItems.enquiryId, ids.slice(i, i + 90)))));
+    const chunk = ids.slice(i, i + 90);
+    const [lines, linked] = await db.batch([
+      db.select().from(schema.enquiryItems).where(inArray(schema.enquiryItems.enquiryId, chunk)),
+      db
+        .selectDistinct({ enquiryId: schema.reservations.enquiryId })
+        .from(schema.reservations)
+        .where(inArray(schema.reservations.enquiryId, chunk)),
+    ]);
+    items.push(...lines);
+    for (const l of linked) if (l.enquiryId !== null) onCalendar.add(l.enquiryId);
   }
 
   return rows.map((row) => {
@@ -35,8 +45,9 @@ export async function loadEnquiries(db: DB, options: { limit?: number; id?: numb
         gearName: it.gearName,
         category: it.category,
         quantity: it.quantity,
-        days: it.days,
-        pricePerDay: it.pricePerDay,
+        unit: it.unit,
+        duration: it.days,
+        rate: it.pricePerDay,
         lineTotal: it.pricePerDay * it.quantity * it.days,
       }));
     return EnquirySchema.parse({
@@ -47,9 +58,11 @@ export async function loadEnquiries(db: DB, options: { limit?: number; id?: numb
       customerCity: row.customerCity,
       customerPhone: row.customerPhone,
       contactMethod: row.contactMethod,
+      startAt: row.startAt,
+      onCalendar: onCalendar.has(row.id),
       itemCount: row.itemCount,
       quotedTotal: row.quotedTotal,
-      hasUnpricedItems: lines.some((l) => l.pricePerDay === 0),
+      hasUnpricedItems: lines.some((l) => l.rate === 0),
       adminNotes: row.adminNotes,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

@@ -39,13 +39,16 @@ import {
   useSpring,
   type PanInfo,
 } from "framer-motion";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, Phone, ShoppingBag, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, Phone, ShoppingBag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { useCart } from "@/context/CartContext";
 import DirectEnquireModal from "@/components/sections/DirectEnquireModal";
 import { formatRupees, hasPrice, useGearInCategory, type RentalEquipment } from "@/content/ContentProvider";
 import { splitSpec } from "../../../shared/spec";
+import { dayInfo, nowIst, timeLabel } from "../../../shared/bookings";
+import AvailabilityCalendar from "@/components/sections/AvailabilityCalendar";
+import { useAvailability } from "@/lib/availability";
 import { lockScroll } from "@/lib/scroll-lock";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -136,6 +139,8 @@ function ViewerPage({
   const [boxIndex, setBoxIndex] = useState<number | null>(null);
   // Gear shown in the "Directly enquire" call box (null = closed)
   const [enquireGear, setEnquireGear] = useState<RentalEquipment | null>(null);
+  // Availability calendar popup (opened for one gear item)
+  const [calendarGear, setCalendarGear] = useState<string | null>(null);
 
   const go = useCallback(
     (target: number, direction?: number) => {
@@ -334,7 +339,7 @@ function ViewerPage({
               gear={gear}
               className="mt-3 flex w-full items-center justify-between rounded-full bg-[#E1000F] px-6 py-3.5 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors hover:bg-red-700"
             />
-            <Availability />
+            <Availability gear={gear} onOpen={() => setCalendarGear(gear.id)} />
           </aside>
         </div>
       </motion.section>
@@ -419,6 +424,7 @@ function ViewerPage({
 
       {/* ======================= DIRECTLY ENQUIRE (call box) ======================= */}
       <DirectEnquireModal gear={enquireGear} onClose={() => setEnquireGear(null)} />
+      <AvailabilityCalendar open={calendarGear !== null} initialGearId={calendarGear} onClose={() => setCalendarGear(null)} />
     </motion.div>
   );
 }
@@ -588,6 +594,7 @@ function DetailBox({
                 )}
               </span>
             </div>
+            <HourlyRate gear={gear} compact />
             <p className="mt-3 text-xs text-white/55">
               {hasPrice(gear) ? "Per day. Dates confirmed by enquiry." : "Dates and rates confirmed by enquiry."}
             </p>
@@ -758,6 +765,7 @@ function PriceTag({ gear }: { gear: RentalEquipment }) {
     return (
       <>
         <p className="mt-1 font-display text-4xl md:text-[2.6rem]">On request</p>
+        <HourlyRate gear={gear} />
         <p className="mt-1 text-sm text-white/65">Ask us for current dates and rates.</p>
       </>
     );
@@ -768,8 +776,25 @@ function PriceTag({ gear }: { gear: RentalEquipment }) {
         <span className="font-display text-4xl md:text-[2.6rem]">{formatRupees(gear.pricePerDay)}</span>
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">/ day</span>
       </p>
+      <HourlyRate gear={gear} />
       <p className="mt-1 text-sm text-white/65">Ask us to confirm your dates.</p>
     </>
+  );
+}
+
+/* "or ₹500 / hour · min 2 hours" (only when the gear is rented by the hour) */
+function HourlyRate({ gear, compact }: { gear: RentalEquipment; compact?: boolean }) {
+  if (gear.pricePerHour <= 0) return null;
+  return (
+    <p className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 ${compact ? "mt-1 text-xs" : "mt-2 text-sm"} text-[#EDE6DA]`}>
+      <span>
+        or <strong className="font-semibold">{formatRupees(gear.pricePerHour)}</strong>
+        <span className="text-white/60"> / hour</span>
+      </span>
+      <span className="rounded-full border border-[#EDE6DA]/25 px-2 py-px font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#EDE6DA]/80">
+        Min {gear.minHours} hours
+      </span>
+    </p>
   );
 }
 
@@ -805,15 +830,44 @@ function ImageArrows({ onPrev, onNext, small }: { onPrev: () => void; onNext: ()
   );
 }
 
-function Availability() {
+/* Today's status for this gear + "Check availability" (opens the calendar) */
+function Availability({ gear, onOpen }: { gear: RentalEquipment; onOpen: () => void }) {
+  const { playHoverSound } = useSound();
+  const today = nowIst().slice(0, 10);
+  const availability = useAvailability(today, today);
+  const info = dayInfo(
+    availability.reservations.filter((r) => r.gearId === gear.id),
+    gear.quantity,
+    today,
+  );
+  const text =
+    availability.status !== "ready"
+      ? "Availability confirmed by enquiry"
+      : info.state === "free"
+        ? "Available today"
+        : info.state === "full"
+          ? "Booked today"
+          : `Booked today ${info.ranges.map((r) => `${timeLabel(r.from)}–${timeLabel(r.to)}`).join(", ")}`;
+  const dot = availability.status !== "ready" ? "bg-[#E1000F]" : info.state === "free" ? "bg-emerald-400" : info.state === "full" ? "bg-[#E1000F]" : "bg-amber-400";
+
   return (
-    <p className="mt-4 flex items-center gap-2 text-xs text-white/60">
-      <span className="relative flex h-2 w-2">
-        <span className="absolute inset-0 animate-ping rounded-full bg-[#E1000F]/60" />
-        <span className="relative h-2 w-2 rounded-full bg-[#E1000F]" />
-      </span>
-      Availability confirmed by enquiry
-    </p>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <p className="flex items-center gap-2 text-xs text-white/70">
+        <span className="relative flex h-2 w-2">
+          <span className={`absolute inset-0 animate-ping rounded-full opacity-60 ${dot}`} />
+          <span className={`relative h-2 w-2 rounded-full ${dot}`} />
+        </span>
+        {text}
+      </p>
+      <button
+        type="button"
+        onClick={onOpen}
+        onMouseEnter={playHoverSound}
+        className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#EDE6DA] underline decoration-[#EDE6DA]/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
+      >
+        <CalendarDays size={13} /> Check availability
+      </button>
+    </div>
   );
 }
 

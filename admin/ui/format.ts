@@ -78,3 +78,30 @@ export function phoneDigits(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   return digits.length === 10 ? `91${digits}` : digits;
 }
+
+/** "3 days" / "4 hours" */
+export function duration(unit: "day" | "hour", n: number): string {
+  return plural(n, unit);
+}
+
+/** "2026-12-22T10:00" (India local) → "Tue, 22 Dec 2026 · 10 AM" */
+export function localDateTime(local: string): string {
+  const d = new Date(`${local}:00Z`);
+  const date = d.toLocaleDateString("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  return `${date} · ${clock(local.slice(11, 16))}`;
+}
+
+/** "14:00" → "2 PM", "09:30" → "9:30 AM", "24:00" → "midnight" */
+export function clock(hhmm: string): string {
+  if (hhmm === "24:00") return "midnight";
+  const [h = 0, m = 0] = hhmm.split(":").map(Number);
+  const hour = h % 24;
+  const suffix = hour < 12 ? "AM" : "PM";
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return m === 0 ? `${h12} ${suffix}` : `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+}
+
+/** "2026-12-22" → "22 Dec" (no time zone shift) */
+export function shortDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short" });
+}

@@ -151,7 +151,9 @@ export default function ContactSection() {
                 {cart.map((i) => (
                   <div key={i.id} className="flex justify-between text-neutral-200 text-sm font-medium">
                     <span>{i.name} × {i.quantity}</span>
-                    <span className="text-neutral-400">{i.days} day{i.days === 1 ? "" : "s"}</span>
+                    <span className="text-neutral-400">
+                      {i.unit === "hour" ? `${i.hours} hour${i.hours === 1 ? "" : "s"}` : `${i.days} day${i.days === 1 ? "" : "s"}`}
+                    </span>
                   </div>
                 ))}
               </div>

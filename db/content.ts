@@ -38,6 +38,8 @@ export function gearFromRow(row: schema.GearRow): Gear {
     description: row.description,
     image: row.image,
     pricePerDay: row.pricePerDay,
+    pricePerHour: row.pricePerHour,
+    minHours: row.minHours,
     quantity: row.quantity,
     sortOrder: row.sortOrder,
     visible: row.visible,

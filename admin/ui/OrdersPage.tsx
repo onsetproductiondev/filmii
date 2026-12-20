@@ -6,7 +6,7 @@
  * ============================================================= */
 
 import { useEffect, useMemo, useState } from "react";
-import { Mail, MapPin, MessageCircle, Phone, Search, ShoppingBag, Trash2 } from "lucide-react";
+import { CalendarCheck2, CalendarClock, Mail, MapPin, MessageCircle, Phone, Search, ShoppingBag, Trash2 } from "lucide-react";
 import {
   ENQUIRY_STATUS_LABELS,
   ENQUIRY_STATUSES,
@@ -16,7 +16,7 @@ import {
 } from "../../shared/enquiries";
 import { api } from "./api";
 import { ConfirmDialog, Drawer, EmptyState, Field, Select, StatusBadge, type ConfirmRequest, type Option } from "./components";
-import { CATEGORY_LABELS, count, dateTime, phoneDigits, plural, rupees, timeAgo } from "./format";
+import { CATEGORY_LABELS, count, dateTime, duration, localDateTime, phoneDigits, plural, rupees, timeAgo } from "./format";
 import { go, type ToastFn } from "./router";
 
 type Filter = "all" | EnquiryStatus;
@@ -267,10 +267,25 @@ function OrderDrawer({
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  async function addToCalendar() {
+    setAdding(true);
+    setError(null);
+    try {
+      const saved = await api.orderToCalendar(order.id);
+      setStatus(saved.status);
+      onSaved(saved);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't add to the calendar");
+    } finally {
+      setAdding(false);
+    }
+  }
 
   const dirty = status !== order.status || notes.trim() !== (order.adminNotes ?? "");
   const phone = order.customerPhone ? phoneDigits(order.customerPhone) : null;
-  const gearText = order.items.map((i) => `• ${i.gearName} × ${i.quantity} · ${plural(i.days, "day")}`).join("\n");
+  const gearText = order.items.map((i) => `• ${i.gearName} × ${i.quantity} · ${duration(i.unit, i.duration)}`).join("\n");
   const waText = encodeURIComponent(`Hi ${order.customerName}, thanks for your rental request with Onset Production:\n${gearText}\n\n`);
 
   async function save() {
@@ -372,6 +387,36 @@ function OrderDrawer({
 
         <div className="divider" />
 
+        {/* Pickup + calendar */}
+        <div className="stack" style={{ gap: 12 }}>
+          <div className="section-title">Pickup</div>
+          {order.startAt ? (
+            <div className="pickup">
+              <CalendarClock aria-hidden />
+              <div className="cell-main">
+                <strong>{localDateTime(order.startAt)}</strong>
+                <span>Requested pickup time</span>
+              </div>
+              {order.onCalendar ? (
+                <a className="badge ok" href={`#/calendar/${order.startAt.slice(0, 10)}`} style={{ textDecoration: "none" }}>
+                  On calendar
+                </a>
+              ) : (
+                <button type="button" className="btn sm accent" disabled={adding || busy} onClick={() => void addToCalendar()}>
+                  <CalendarCheck2 /> {adding ? "Adding…" : "Add to calendar"}
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="hint">No pickup time was given with this order. Add it from the Calendar page once you've agreed a time.</p>
+          )}
+          {order.startAt && !order.onCalendar && (
+            <p className="hint">Adding it blocks this gear on the website calendar for the rental time and marks the order as confirmed.</p>
+          )}
+        </div>
+
+        <div className="divider" />
+
         {/* Gear */}
         <div className="stack" style={{ gap: 12 }}>
           <div className="section-title">Requested equipment · {plural(order.itemCount, "unit")}</div>
@@ -381,12 +426,16 @@ function OrderDrawer({
                 <div className="cell-main">
                   <strong>{item.gearName}</strong>
                   <span>
-                    {CATEGORY_LABELS[item.category]} · {item.quantity} × {plural(item.days, "day")}
+                    {CATEGORY_LABELS[item.category]} · {item.quantity} × {duration(item.unit, item.duration)}
                   </span>
                 </div>
                 <div className="amount">
-                  {item.pricePerDay > 0 ? rupees(item.lineTotal) : <span className="badge warn plain">No price</span>}
-                  {item.pricePerDay > 0 && <span>{rupees(item.pricePerDay)}/day</span>}
+                  {item.rate > 0 ? rupees(item.lineTotal) : <span className="badge warn plain">No price</span>}
+                  {item.rate > 0 && (
+                    <span>
+                      {rupees(item.rate)}/{item.unit === "hour" ? "hour" : "day"}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}

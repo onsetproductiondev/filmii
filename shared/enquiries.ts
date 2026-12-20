@@ -12,6 +12,7 @@
 
 import { z } from "zod";
 import { GEAR_CATEGORIES, SlugSchema } from "./schemas";
+import { LocalDateTimeSchema, MAX_RENTAL_DAYS_CART, MAX_RENTAL_HOURS, RentalUnitSchema } from "./bookings";
 
 /* ---------- Order status ---------- */
 
@@ -33,7 +34,7 @@ export type ContactMethod = z.infer<typeof ContactMethodSchema>;
 
 /** Same limits as the cart on the website. */
 export const ENQUIRY_MAX_QTY = 10;
-export const ENQUIRY_MAX_DAYS = 30;
+export const ENQUIRY_MAX_DAYS = MAX_RENTAL_DAYS_CART;
 export const ENQUIRY_MAX_LINES = 40;
 
 /* ---------- What the website sends ---------- */
@@ -45,11 +46,32 @@ const Text = (min: number, max: number, label: string) =>
     .min(min, `Enter your ${label}`)
     .max(max, `Keep your ${label} under ${max} characters`);
 
-export const EnquiryLineSchema = z.object({
-  gearId: SlugSchema,
-  quantity: z.number().int().min(1).max(ENQUIRY_MAX_QTY),
-  days: z.number().int().min(1).max(ENQUIRY_MAX_DAYS),
-});
+/**
+ * One cart line: how many units, and for how long.
+ *   unit "day"  → duration = days  (1–30)
+ *   unit "hour" → duration = hours (gear's minimum – 24)
+ * Older site versions sent { days } only; that still works.
+ */
+export const EnquiryLineSchema = z.preprocess(
+  (raw) => {
+    if (raw && typeof raw === "object" && !("duration" in raw) && "days" in raw) {
+      const { days, ...rest } = raw as Record<string, unknown>;
+      return { ...rest, unit: "day", duration: days };
+    }
+    return raw;
+  },
+  z
+    .object({
+      gearId: SlugSchema,
+      quantity: z.number().int().min(1).max(ENQUIRY_MAX_QTY),
+      unit: RentalUnitSchema.default("day"),
+      duration: z.number().int().min(1),
+    })
+    .refine((l) => l.duration <= (l.unit === "hour" ? MAX_RENTAL_HOURS : ENQUIRY_MAX_DAYS), {
+      message: "That rental is too long",
+      path: ["duration"],
+    }),
+);
 export type EnquiryLine = z.infer<typeof EnquiryLineSchema>;
 
 export const EnquiryRequestSchema = z.object({
@@ -64,6 +86,8 @@ export const EnquiryRequestSchema = z.object({
     .regex(/^\+?[0-9 ]{7,20}$/, "Enter a valid phone number")
     .optional(),
   method: ContactMethodSchema,
+  /** When the customer wants to pick the gear up, India time "YYYY-MM-DDTHH:mm" */
+  startAt: LocalDateTimeSchema.optional(),
   items: z.array(EnquiryLineSchema).min(1, "The cart is empty").max(ENQUIRY_MAX_LINES),
   /** Spam trap: a hidden field real visitors never fill in. */
   company: z.string().max(200).optional(),
@@ -91,8 +115,11 @@ export const EnquiryItemSchema = z.object({
   gearName: z.string(),
   category: z.enum(GEAR_CATEGORIES),
   quantity: z.number().int(),
-  days: z.number().int(),
-  pricePerDay: z.number().int(),
+  unit: RentalUnitSchema,
+  /** Days or hours, depending on unit */
+  duration: z.number().int(),
+  /** Price per day or per hour, depending on unit */
+  rate: z.number().int(),
   lineTotal: z.number().int(),
 });
 export type EnquiryItem = z.infer<typeof EnquiryItemSchema>;
@@ -105,6 +132,10 @@ export const EnquirySchema = z.object({
   customerCity: z.string(),
   customerPhone: z.string().nullable(),
   contactMethod: ContactMethodSchema,
+  /** Requested pickup, "YYYY-MM-DDTHH:mm" (null for older orders) */
+  startAt: z.string().nullable(),
+  /** True once the order's gear has been added to the calendar */
+  onCalendar: z.boolean(),
   itemCount: z.number().int(),
   quotedTotal: z.number().int(),
   /** True when some gear had no price, so the total is only partial. */
