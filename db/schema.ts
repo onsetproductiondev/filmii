@@ -19,7 +19,7 @@ import type { WorkStat, SiteSettings } from "../shared/schemas";
 import { GEAR_CATEGORIES, BOOKING_STATUSES } from "../shared/schemas";
 import { CONTACT_METHODS, ENQUIRY_STATUSES, STAT_METRICS } from "../shared/enquiries";
 import { RENTAL_UNITS, RESERVATION_KINDS } from "../shared/bookings";
-import { MESSAGE_SOURCES, MESSAGE_STATUSES } from "../shared/messages";
+import { MESSAGE_METHODS, MESSAGE_SOURCES, MESSAGE_STATUSES } from "../shared/messages";
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "));
@@ -275,7 +275,8 @@ export const messages = sqliteTable(
     gear: text("gear"),
     dates: text("dates"),
     details: text("details"),
-    contactMethod: text("contact_method", { enum: CONTACT_METHODS }).notNull(),
+    /** "form", "call" or "whatsapp": which button the visitor pressed */
+    contactMethod: text("contact_method", { enum: MESSAGE_METHODS }).notNull(),
     adminNotes: text("admin_notes"),
     createdAt: text("created_at").notNull().default(now),
     updatedAt: text("updated_at").notNull().default(now),
@@ -283,7 +284,7 @@ export const messages = sqliteTable(
   (t) => [
     check("messages_source_ck", sql`${t.source} IN (${inList(MESSAGE_SOURCES)})`),
     check("messages_status_ck", sql`${t.status} IN (${inList(MESSAGE_STATUSES)})`),
-    check("messages_method_ck", sql`${t.contactMethod} IN (${inList(CONTACT_METHODS)})`),
+    check("messages_method_ck", sql`${t.contactMethod} IN (${inList(MESSAGE_METHODS)})`),
     index("messages_created_idx").on(t.createdAt),
     index("messages_status_idx").on(t.status),
   ],

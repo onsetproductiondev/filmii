@@ -10,7 +10,15 @@
  * ============================================================= */
 
 import { z } from "zod";
-import { ContactMethodSchema } from "./enquiries";
+/**
+ * How the visitor sent it:
+ *   form     → the main "Start a project" / "Send request" button
+ *   call     → the phone icon (saved, then the dialer opens)
+ *   whatsapp → the WhatsApp icon (saved, then WhatsApp opens)
+ */
+export const MESSAGE_METHODS = ["form", "call", "whatsapp"] as const;
+export const MessageMethodSchema = z.enum(MESSAGE_METHODS);
+export type MessageMethod = z.infer<typeof MessageMethodSchema>;
 
 export const MESSAGE_SOURCES = ["project", "equipment"] as const;
 export const MessageSourceSchema = z.enum(MESSAGE_SOURCES);
@@ -73,7 +81,7 @@ export const MessageRequestSchema = z
     gear: Optional(300),
     dates: Optional(120),
     details: Optional(3000),
-    method: ContactMethodSchema,
+    method: MessageMethodSchema,
     /** Spam trap: a hidden field real visitors never fill in */
     company: z.string().max(200).optional(),
   })
@@ -93,7 +101,7 @@ export const MessageSchema = z.object({
   gear: z.string().nullable(),
   dates: z.string().nullable(),
   details: z.string().nullable(),
-  contactMethod: ContactMethodSchema,
+  contactMethod: MessageMethodSchema,
   adminNotes: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),

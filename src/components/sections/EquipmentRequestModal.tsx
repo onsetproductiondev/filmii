@@ -2,18 +2,18 @@
 
 /* =============================================================
  * "Request equipment" popup (Equipment section).
- * CALL or WHATSAPP first saves the request (admin panel → Inbox),
- * then opens the dialer / WhatsApp with the details filled in.
+ * "Send request" saves it (admin panel → Inbox). The small phone /
+ * WhatsApp icons next to it also save it, then open the call / chat.
  * ============================================================= */
 
 import { useEffect, useState } from "react";
 import { lockScroll } from "@/lib/scroll-lock";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Phone, X } from "lucide-react";
+import { Check, Send, X } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
 import { CALL_LINES, STUDIO_NAME, WHATSAPP_NUMBER } from "@/lib/contact-config";
 import { sendMessage } from "@/lib/send-lead";
-import WhatsAppIcon from "@/components/ui/whatsapp-icon";
+import { IconSubmit } from "@/components/sections/ContactSection";
 
 interface EquipmentRequestModalProps {
   open: boolean;
@@ -34,7 +34,7 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
   const { playHoverSound, playShutterSound } = useSound();
   const [form, setForm] = useState({ name: "", phone: "", email: "", gear: kit ?? "", dates: "", details: "" });
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [sentVia, setSentVia] = useState<"call" | "whatsapp">("whatsapp");
+  const [sentVia, setSentVia] = useState<"form" | "call" | "whatsapp">("form");
 
   // Lock page scroll while open + close on Escape
   useEffect(() => {
@@ -50,7 +50,7 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    const method = submitter?.value === "call" ? "call" : "whatsapp";
+    const method = submitter?.value === "call" ? "call" : submitter?.value === "whatsapp" ? "whatsapp" : "form";
     playShutterSound();
 
     const f = {
@@ -136,7 +136,9 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
             <p className="text-neutral-300 font-sans text-sm max-w-sm mx-auto font-light leading-relaxed">
               {sentVia === "whatsapp"
                 ? "We've saved your request and opened WhatsApp. Send the message there and we'll reply with availability and rates."
-                : `We've saved your request. If the call didn't start, ring us on ${CALL_LINES[0]?.display ?? ""}.`}
+                : sentVia === "call"
+                  ? `We've saved your request. If the call didn't start, ring us on ${CALL_LINES[0]?.display ?? ""}.`
+                  : "Thanks! Our team will get back to you shortly with availability and rental rates."}
             </p>
             <button
               type="button"
@@ -199,28 +201,19 @@ function RequestDialog({ kit, onClose }: { kit: string | null; onClose: () => vo
             {/* Spam trap: hidden from people, bots fill it in */}
             <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
 
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
               <button
                 type="submit"
                 name="method"
-                value="call"
+                value="form"
                 onMouseEnter={playHoverSound}
-                className="group relative flex items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-b from-[#F0151F] to-[#B8000C] px-4 py-3.5 sm:py-4 font-mono text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-white shadow-[0_10px_30px_-8px_rgba(225,0,15,0.65),inset_0_1px_0_rgba(255,255,255,0.25)] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
+                className="flex-1 py-3.5 sm:py-4 px-5 sm:px-8 rounded-full bg-[#EDE6DA] hover:bg-[#F6F2EB] text-[#0B0A0A] font-mono text-[11px] sm:text-[13px] font-bold uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-colors"
               >
-                <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                <Phone className="relative h-4 w-4" />
-                <span className="relative">Call to book</span>
+                <span>SEND REQUEST</span>
+                <Send className="w-4 h-4" />
               </button>
-              <button
-                type="submit"
-                name="method"
-                value="whatsapp"
-                onMouseEnter={playHoverSound}
-                className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/[0.08] px-4 py-3.5 sm:py-4 font-mono text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#5BE38C] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#25D366] hover:bg-[#25D366] hover:text-[#0B0A0A] active:translate-y-0"
-              >
-                <WhatsAppIcon />
-                WhatsApp
-              </button>
+              <IconSubmit kind="call" onHover={playHoverSound} />
+              <IconSubmit kind="whatsapp" onHover={playHoverSound} />
             </div>
           </form>
         )}

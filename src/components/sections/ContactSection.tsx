@@ -3,14 +3,15 @@
 /* =============================================================
  * CONTACT — "Let's make something worth watching"
  *   Left:  studio hotline (phone / WhatsApp, email, location)
- *   Right: enquiry form. CALL or WHATSAPP first saves the message
- *          (admin panel → Inbox), then opens the dialer / WhatsApp.
+ *   Right: enquiry form. "Start a project" saves the message
+ *          (admin panel → Inbox). The small phone / WhatsApp icons
+ *          next to it also save it, then open the dialer / WhatsApp.
  * ============================================================= */
 
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { RevealDiv } from "@/components/ui/reveal";
-import { Phone, Mail, MapPin, MessageSquare, Check } from "lucide-react";
+import { Phone, Mail, MapPin, MessageSquare, Check, ArrowRight } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useSound } from "@/components/fx/SoundProvider";
 import { CALL_LINES, STUDIO_NAME, WHATSAPP_NUMBER } from "@/lib/contact-config";
@@ -37,12 +38,12 @@ export default function ContactSection() {
   });
 
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [sentVia, setSentVia] = useState<"call" | "whatsapp">("whatsapp");
+  const [sentVia, setSentVia] = useState<"form" | "call" | "whatsapp">("form");
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    const method = submitter?.value === "call" ? "call" : "whatsapp";
+    const method = submitter?.value === "call" ? "call" : submitter?.value === "whatsapp" ? "whatsapp" : "form";
     playShutterSound();
 
     const name = formData.name.trim();
@@ -219,7 +220,9 @@ export default function ContactSection() {
                 <p className="text-neutral-300 font-sans text-sm max-w-md mx-auto font-light leading-relaxed">
                   {sentVia === "whatsapp"
                     ? "We've saved your enquiry and opened WhatsApp. Send the message there and our team will reply shortly."
-                    : `We've saved your enquiry. If the call didn't start, ring us on ${STUDIO_PHONE}.`}
+                    : sentVia === "call"
+                      ? `We've saved your enquiry. If the call didn't start, ring us on ${STUDIO_PHONE}.`
+                      : "Our team has received your enquiry and will get back to you shortly."}
                 </p>
                 <button
                   onClick={() => setIsSubmitted(false)}
@@ -314,35 +317,47 @@ export default function ContactSection() {
                 {/* Spam trap: hidden from people, bots fill it in */}
                 <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
 
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-1">
+                <div className="flex items-center gap-2.5 sm:gap-3">
                   <button
                     type="submit"
                     name="method"
-                    value="call"
+                    value="form"
                     onMouseEnter={playHoverSound}
-                    className="group relative flex items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-b from-[#F0151F] to-[#B8000C] px-4 py-3.5 sm:py-4 font-mono text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-white shadow-[0_10px_30px_-8px_rgba(225,0,15,0.65),inset_0_1px_0_rgba(255,255,255,0.25)] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
+                    className="flex-1 py-3 sm:py-4 px-6 sm:px-8 rounded-full bg-[#EDE6DA] hover:bg-[#F6F2EB] text-[#0B0A0A] font-sans font-bold text-xs uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-2 transition-all"
                   >
-                    <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                    <Phone className="relative h-4 w-4" />
-                    <span className="relative">Call us</span>
+                    <span>START A PROJECT</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
-                  <button
-                    type="submit"
-                    name="method"
-                    value="whatsapp"
-                    onMouseEnter={playHoverSound}
-                    className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/[0.08] px-4 py-3.5 sm:py-4 font-mono text-[11px] sm:text-[11.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#5BE38C] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#25D366] hover:bg-[#25D366] hover:text-[#0B0A0A] active:translate-y-0"
-                  >
-                    <WhatsAppIcon />
-                    WhatsApp
-                  </button>
+                  <IconSubmit kind="call" onHover={playHoverSound} />
+                  <IconSubmit kind="whatsapp" onHover={playHoverSound} />
                 </div>
-                <p className="text-center text-[11px] text-neutral-500">Your details are saved for our team, then your call or WhatsApp opens.</p>
               </form>
             )}
           </RevealDiv>
         </div>
       </div>
     </section>
+  );
+}
+/* Small round phone / WhatsApp buttons next to the main button.
+   They also submit the form (so the message is saved), then open the call / chat. */
+export function IconSubmit({ kind, onHover }: { kind: "call" | "whatsapp"; onHover?: () => void }) {
+  const isCall = kind === "call";
+  return (
+    <button
+      type="submit"
+      name="method"
+      value={kind}
+      onMouseEnter={onHover}
+      aria-label={isCall ? "Save and call us" : "Save and WhatsApp us"}
+      title={isCall ? "Call us" : "WhatsApp us"}
+      className={`flex h-11 w-11 sm:h-[52px] sm:w-[52px] shrink-0 items-center justify-center rounded-full border transition-all duration-300 hover:-translate-y-0.5 ${
+        isCall
+          ? "border-[#E1000F]/40 bg-[#E1000F]/10 text-[#ff4d57] hover:border-[#E1000F] hover:bg-[#E1000F] hover:text-white"
+          : "border-[#25D366]/35 bg-[#25D366]/10 text-[#5BE38C] hover:border-[#25D366] hover:bg-[#25D366] hover:text-[#0B0A0A]"
+      }`}
+    >
+      {isCall ? <Phone className="h-[18px] w-[18px]" /> : <WhatsAppIcon className="h-[18px] w-[18px]" />}
+    </button>
   );
 }

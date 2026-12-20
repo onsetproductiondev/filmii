@@ -319,7 +319,9 @@ function MessageModal({
     <>
       <Modal
         title={m.name}
-        subtitle={`${MESSAGE_SOURCE_LABELS[m.source]} · ${dateTime(m.createdAt)} · chose ${m.contactMethod === "whatsapp" ? "WhatsApp" : "call"}`}
+        subtitle={`${MESSAGE_SOURCE_LABELS[m.source]} · ${dateTime(m.createdAt)} · ${
+          m.contactMethod === "whatsapp" ? "also opened WhatsApp" : m.contactMethod === "call" ? "also tried to call" : "sent with the form"
+        }`}
         onClose={onClose}
         locked={busy}
         footer={
