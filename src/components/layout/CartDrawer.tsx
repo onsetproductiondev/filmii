@@ -13,8 +13,8 @@
  *  3. "Your details": name, email, city (all required).
  *  4. Two buttons: CALL TO BOOK and WHATSAPP.
  *     Whichever is pressed, the details + gear list are first
- *     emailed to the studio (Netlify Forms), then the phone
- *     dialer / WhatsApp opens.
+ *     saved as an order (shown in the admin panel → Orders),
+ *     then the phone dialer / WhatsApp opens.
  *
  * Rendered into <body> (portal) so it always opens on top, even
  * over the gear viewer.
@@ -44,7 +44,7 @@ import { createPortal } from "react-dom";
 import { MAX_DAYS, MAX_QTY, useCart, type CartItem } from "@/context/CartContext";
 import { useSound } from "@/components/fx/SoundProvider";
 import { CALL_LINES, STUDIO_NAME, WHATSAPP_NUMBER } from "@/lib/contact-config";
-import { sendLead } from "@/lib/send-lead";
+import { sendEnquiry } from "@/lib/send-lead";
 import { lockScroll } from "@/lib/scroll-lock";
 
 type Method = "call" | "whatsapp";
@@ -129,14 +129,13 @@ function Drawer({ onClose, empty }: { onClose: () => void; empty: boolean }) {
 
     playShutterSound();
 
-    // 1. Email the lead to the studio (runs in the background)
-    void sendLead({
+    // 1. Save the order for the studio (runs in the background)
+    void sendEnquiry({
       name,
       email,
       city,
-      contact_method: method === "call" ? "Phone call" : "WhatsApp",
-      item_count: String(totalItems),
-      items,
+      method,
+      items: cart.map((i) => ({ gearId: i.id, quantity: i.quantity, days: i.days })),
     });
 
     // 2. Open the dialer / WhatsApp (must happen right away, inside the click)

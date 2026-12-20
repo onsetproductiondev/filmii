@@ -1,14 +1,17 @@
 /* =============================================================
  * PUBLIC WORKER — onsetproduction.filmss.workers.dev
  *
- * READ-ONLY by design. Nothing here can change the database or
- * the uploaded files; all writes go through the separate admin
- * Worker, which needs the admin login.
+ * Mostly READ-ONLY. Visitors can't change gear, prices or files;
+ * all of that goes through the separate admin Worker, which needs
+ * the admin login. The only writes allowed here are the two small,
+ * validated ones in public-writes.ts (cart enquiry + visit counter).
  *
- *   GET /api/health        → { ok: true }
- *   GET /api/content       → gear, work, settings (live site data)
- *   GET /media/<key>       → a photo uploaded from the admin panel (KV)
- *   everything else        → the static site in /out (unchanged)
+ *   GET  /api/health        → { ok: true }
+ *   GET  /api/content       → gear, work, settings (live site data)
+ *   POST /api/enquiries     → save a rental cart enquiry (an order)
+ *   POST /api/track         → count a page view / "Rent to cart" press
+ *   GET  /media/<key>       → a photo or video uploaded from the admin panel
+ *   everything else         → the static site in /out (unchanged)
  *
  * Only /api/* and /media/* reach this code (see "run_worker_first"
  * in wrangler.jsonc); the site's pages are served straight from
@@ -19,11 +22,12 @@ import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../db/schema";
 import { ContentError, loadContentSnapshot } from "../db/content";
 import { serveMedia } from "../db/media-store";
+import { assertFromThisSite, createEnquiry, PublicError, track } from "./public-writes";
 
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
-  /** Uploaded photos (same KV namespace the admin Worker writes to). */
+  /** Uploaded photos and videos (same KV namespace the admin Worker writes to). */
   MEDIA_KV: KVNamespace;
 }
 
@@ -69,10 +73,30 @@ async function handleContent(env: Env): Promise<Response> {
 
 /* ---------- /media/<key> ---------- */
 
-async function handleMedia(env: Env, key: string): Promise<Response> {
+async function handleMedia(request: Request, env: Env, key: string): Promise<Response> {
   // serveMedia checks the key format and returns null for bad or missing keys
-  const response = await serveMedia(env.MEDIA_KV, key, SECURITY_HEADERS);
+  const response = await serveMedia(env.MEDIA_KV, key, SECURITY_HEADERS, request);
   return response ?? notFound();
+}
+
+/* ---------- Writes (POST) ---------- */
+
+async function handlePost(request: Request, env: Env, url: URL): Promise<Response> {
+  const { pathname } = url;
+  if (pathname !== "/api/enquiries" && pathname !== "/api/track") {
+    return json({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD" });
+  }
+
+  assertFromThisSite(request, url);
+  const db = drizzle(env.DB, { schema });
+
+  if (pathname === "/api/enquiries") {
+    const { id } = await createEnquiry(db, env.DB, request);
+    return json({ ok: true, id }, 201);
+  }
+
+  await track(db, env.DB, request);
+  return new Response(null, { status: 204, headers: SECURITY_HEADERS });
 }
 
 /* ---------- Router ---------- */
@@ -86,12 +110,13 @@ export default {
 
     if (!isApi && !isMedia) return env.ASSETS.fetch(request);
 
-    // Read-only Worker: refuse every method that could change something
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return json({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD" });
-    }
-
     try {
+      if (request.method === "POST" && isApi) return await handlePost(request, env, url);
+
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return json({ error: "Method not allowed" }, 405, { Allow: "GET, HEAD" });
+      }
+
       if (pathname === "/api/health") return json({ ok: true });
       if (pathname === "/api/content") return await handleContent(env);
       if (isMedia) {
@@ -101,10 +126,13 @@ export default {
         } catch {
           return notFound(); // malformed %-encoding
         }
-        return await handleMedia(env, key);
+        return await handleMedia(request, env, key);
       }
       return notFound();
     } catch (err) {
+      if (err instanceof PublicError) {
+        return json({ error: err.message, ...(err.fields ? { fields: err.fields } : {}) }, err.status);
+      }
       // Never leak stack traces to visitors; the full error is in the Worker logs
       console.error("Unhandled error", pathname, err);
       return json({ error: "Something went wrong" }, 500);

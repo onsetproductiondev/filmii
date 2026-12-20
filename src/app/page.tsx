@@ -15,6 +15,7 @@ import HeroSection from "@/components/sections/HeroSection";
 // import ServicesSection from "@/components/sections/ServicesSection";
 import PortfolioSection from "@/components/sections/PortfolioSection";
 import ScrollToHash from "@/components/ui/scroll-to-hash";
+import SiteAnalytics from "@/components/fx/SiteAnalytics";
 
 // Sections above "Our work" are imported normally so page height is final on the first render
 // (needed to return to the right scroll position without a visible scroll).
@@ -41,6 +42,8 @@ export default function Home() {
         {/* Initial Film Slate Loader */}
         <LoadingScreen onComplete={handleIntroDone} />
         <ScrollToHash />
+        {/* Counts visits + "Rent to cart" presses for the admin dashboard */}
+        <SiteAnalytics />
         {/* Heavy, weighted smooth scrolling (desktop wheel) */}
         <SmoothScroll />
 

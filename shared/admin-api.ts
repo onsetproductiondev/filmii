@@ -7,7 +7,7 @@
  * ============================================================= */
 
 import { z } from "zod";
-import { AssetPathSchema, GearSchema } from "./schemas";
+import { AssetPathSchema, GearSchema, RateCardSchema } from "./schemas";
 
 /** Creating gear: every field, including the id (used in URLs and bookings). */
 export const GearCreateSchema = GearSchema;
@@ -41,6 +41,30 @@ export const UploadResponseSchema = z.object({
 });
 export type UploadResponse = z.infer<typeof UploadResponseSchema>;
 
+/* ---------- Uploaded files (videos page) ---------- */
+
+export const MediaKindSchema = z.enum(["image", "video"]);
+export type MediaKind = z.infer<typeof MediaKindSchema>;
+
+export const MediaItemSchema = z.object({
+  key: z.string(),
+  /** Use this on the website, e.g. "/media/video/9b1c….mp4" */
+  path: z.string(),
+  kind: MediaKindSchema,
+  contentType: z.string(),
+  bytes: z.number().int().nonnegative(),
+  name: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type MediaItem = z.infer<typeof MediaItemSchema>;
+
+export const MediaListResponseSchema = z.object({ items: z.array(MediaItemSchema) });
+export const MediaItemResponseSchema = z.object({ item: MediaItemSchema });
+
+/* ---------- Rates ---------- */
+
+export const RateCardResponseSchema = z.object({ rateCard: RateCardSchema });
+
 /** Every error from the admin API has this shape. `fields` maps a form field to its message. */
 export const ApiErrorSchema = z.object({
   error: z.string(),
@@ -52,3 +76,5 @@ export type ApiErrorBody = z.infer<typeof ApiErrorSchema>;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 /** Longest side of an uploaded photo, in pixels. */
 export const MAX_IMAGE_SIDE = 1600;
+/** Largest video: Cloudflare KV stores at most 25 MiB per file. */
+export const MAX_VIDEO_BYTES = 25 * 1024 * 1024;

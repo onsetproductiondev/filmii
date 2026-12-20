@@ -17,6 +17,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { WorkStat, SiteSettings } from "../shared/schemas";
 import { GEAR_CATEGORIES, BOOKING_STATUSES } from "../shared/schemas";
+import { CONTACT_METHODS, ENQUIRY_STATUSES, STAT_METRICS } from "../shared/enquiries";
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "));
@@ -151,15 +152,15 @@ export const bookingItems = sqliteTable(
   ],
 );
 
-/* ---------- Uploaded files in R2 ----------
- * Keeps track of every upload so storage use (10 GB free) can be
- * shown in the admin panel and unused files can be cleaned up.
+/* ---------- Uploaded files (KV now, R2 later) ----------
+ * Keeps track of every upload so storage use can be shown in the
+ * admin panel and unused files can be cleaned up.
  */
 
 export const media = sqliteTable(
   "media",
   {
-    key: text("key").primaryKey(), // R2 object key, e.g. "gear/3f2a9c.webp"
+    key: text("key").primaryKey(), // storage key, e.g. "gear/3f2a9c.webp" or "video/9b1c.mp4"
     kind: text("kind", { enum: ["image", "video"] }).notNull(),
     contentType: text("content_type").notNull(),
     bytes: integer("bytes").notNull(),
@@ -187,7 +188,108 @@ export const loginAttempts = sqliteTable(
   (t) => [check("login_attempts_failures_ck", sql`${t.failures} >= 0`)],
 );
 
+/* ---------- Rental enquiries (orders from the website cart) ----------
+ * One enquiry = one visitor's cart. Prices are copied in when it
+ * arrives, so later price changes don't rewrite old orders.
+ * Gear lines keep the gear's name, so deleting gear later is fine.
+ */
+
+export const enquiries = sqliteTable(
+  "enquiries",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    status: text("status", { enum: ENQUIRY_STATUSES }).notNull().default("new"),
+    customerName: text("customer_name").notNull(),
+    customerEmail: text("customer_email").notNull(),
+    customerCity: text("customer_city").notNull(),
+    customerPhone: text("customer_phone"),
+    contactMethod: text("contact_method", { enum: CONTACT_METHODS }).notNull(),
+    /** Total units across all lines */
+    itemCount: integer("item_count").notNull().default(0),
+    /** Σ price per day × days × quantity (gear with no price counts as 0) */
+    quotedTotal: integer("quoted_total").notNull().default(0),
+    adminNotes: text("admin_notes"),
+    createdAt: text("created_at").notNull().default(now),
+    updatedAt: text("updated_at").notNull().default(now),
+  },
+  (t) => [
+    check("enquiries_status_ck", sql`${t.status} IN (${inList(ENQUIRY_STATUSES)})`),
+    check("enquiries_method_ck", sql`${t.contactMethod} IN (${inList(CONTACT_METHODS)})`),
+    check("enquiries_total_ck", sql`${t.quotedTotal} >= 0`),
+    index("enquiries_created_idx").on(t.createdAt),
+    index("enquiries_status_idx").on(t.status),
+  ],
+);
+
+export const enquiryItems = sqliteTable(
+  "enquiry_items",
+  {
+    enquiryId: integer("enquiry_id")
+      .notNull()
+      .references(() => enquiries.id, { onDelete: "cascade" }),
+    gearId: text("gear_id").notNull(),
+    gearName: text("gear_name").notNull(),
+    category: text("category", { enum: GEAR_CATEGORIES }).notNull(),
+    quantity: integer("quantity").notNull(),
+    days: integer("days").notNull(),
+    pricePerDay: integer("price_per_day").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.enquiryId, t.gearId] }),
+    check("enquiry_items_quantity_ck", sql`${t.quantity} BETWEEN 1 AND 99`),
+    check("enquiry_items_days_ck", sql`${t.days} BETWEEN 1 AND 365`),
+    check("enquiry_items_price_ck", sql`${t.pricePerDay} >= 0`),
+    index("enquiry_items_gear_idx").on(t.gearId),
+  ],
+);
+
+/* ---------- Analytics: daily counters ----------
+ * One row per day + metric (+ gear for "cart_add"). No cookies and
+ * no personal data: just counts.
+ *   view      → a page load
+ *   visitor   → first visit of a browser that day (see daily_visitors)
+ *   cart_add  → "Rent to cart" pressed (gear_id says which)
+ */
+
+export const dailyStats = sqliteTable(
+  "daily_stats",
+  {
+    day: text("day").notNull(), // "YYYY-MM-DD", India time
+    metric: text("metric", { enum: STAT_METRICS }).notNull(),
+    gearId: text("gear_id").notNull().default(""),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.metric, t.gearId] }),
+    check("daily_stats_metric_ck", sql`${t.metric} IN (${inList(STAT_METRICS)})`),
+    check("daily_stats_count_ck", sql`${t.count} >= 0`),
+  ],
+);
+
+/**
+ * Unique visitors: a one-way hash of (day + IP + browser). The IP
+ * itself is never stored, and rows older than 2 days are deleted.
+ */
+export const dailyVisitors = sqliteTable(
+  "daily_visitors",
+  {
+    day: text("day").notNull(),
+    hash: text("hash").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.hash] })],
+);
+
+/* ---------- Rate limits for the public website forms ---------- */
+
+export const rateLimits = sqliteTable("rate_limits", {
+  key: text("key").primaryKey(), // e.g. "enquiry:<hash>"
+  count: integer("count").notNull().default(0),
+  windowStart: integer("window_start").notNull(), // unix ms
+});
+
 export type GearRow = typeof gear.$inferSelect;
+export type EnquiryRow = typeof enquiries.$inferSelect;
+export type EnquiryItemRow = typeof enquiryItems.$inferSelect;
 export type WorkCategoryRow = typeof workCategories.$inferSelect;
 export type WorkItemRow = typeof workItems.$inferSelect;
 export type BookingRow = typeof bookings.$inferSelect;

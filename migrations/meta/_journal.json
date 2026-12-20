@@ -15,6 +15,13 @@
       "when": 1797745207551,
       "tag": "0001_login_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797756946892,
+      "tag": "0002_orders_analytics",
+      "breakpoints": true
     }
   ]
 }

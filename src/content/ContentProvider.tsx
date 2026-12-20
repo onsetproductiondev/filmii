@@ -16,7 +16,7 @@
  * ============================================================= */
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ContentSnapshotSchema, type ContentSnapshot, type Gear } from "../../shared/schemas";
+import { ContentSnapshotSchema, type ContentSnapshot, type Gear, type RateCard } from "../../shared/schemas";
 import savedContent from "@/generated/content.json";
 
 /** A piece of rental gear as the site shows it. */
@@ -97,6 +97,12 @@ export function useGear(): RentalEquipment[] {
 export function useGearInCategory(category: string | null): RentalEquipment[] {
   const gear = useGear();
   return useMemo(() => gear.filter((g) => g.category === category), [gear, category]);
+}
+
+/** Prices for the "Plan your production" calculator (edited in the admin panel). */
+export function useRateCard(): RateCard {
+  const { content } = useContent();
+  return content.settings.rateCard;
 }
 
 /** "₹2,500" (Indian digit grouping). */

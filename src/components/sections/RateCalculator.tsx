@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { RevealDiv } from "@/components/ui/reveal";
 import { ArrowRight } from "lucide-react";
 import { useSound } from "@/components/fx/SoundProvider";
+import { useRateCard } from "@/content/ContentProvider";
 
 /* Option buttons.
    Phones / tablets: selected = solid red tile, others = dark tiles (inside the options box).
@@ -28,27 +29,20 @@ export default function RateCalculator() {
   const [cameraTier, setCameraTier] = useState<"fx9" | "red" | "arri">("arri");
   const [vfxTier, setVfxTier] = useState<boolean>(true);
 
-  // Price calculation: recomputed only when an input actually changes
+  // Prices come from the database (admin panel → Production rates), updated live
+  const rates = useRateCard();
+
+  // Price calculation: recomputed only when an input or a rate actually changes
   const estimatedTotal = useMemo(() => {
     // All prices are in INR (₹) per shoot day, except post production (one-time)
-    let base = 50000;
-    if (projectType === "ep") base = 85000;
-    if (projectType === "commercial") base = 110000;
-    if (projectType === "realestate") base = 30000;
-
-    let crewCost = 18000;
-    if (crewTier === "standard") crewCost = 35000;
-    if (crewTier === "full") crewCost = 70000;
-
-    let cameraCost = 10000;
-    if (cameraTier === "red") cameraCost = 20000;
-    if (cameraTier === "arri") cameraCost = 30000;
-
-    const vfxCost = vfxTier ? 40000 : 0;
+    const base = rates.projectBase[projectType];
+    const crewCost = rates.crew[crewTier];
+    const cameraCost = rates.camera[cameraTier];
+    const vfxCost = vfxTier ? rates.vfx : 0;
 
     const totalPerDay = base + crewCost + cameraCost;
     return totalPerDay * days + vfxCost;
-  }, [days, projectType, crewTier, cameraTier, vfxTier]);
+  }, [rates, days, projectType, crewTier, cameraTier, vfxTier]);
 
   const handleApplyToQuote = () => {
     playShutterSound();

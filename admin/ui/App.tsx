@@ -1,13 +1,39 @@
 /* =============================================================
- * Admin panel shell: login state, top bar and messages.
- * More pages (Bookings, Work, Settings) are added in later steps.
+ * Admin panel shell:
+ *   - login state
+ *   - sidebar (desktop) / top bar + slide-in menu (tablet, phone)
+ *   - theme toggle (navy dark / soft white), remembered per browser
+ *   - simple page routing with the URL hash (#/orders, #/equipment …)
+ *   - toast messages
  * ============================================================= */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  AlertCircle,
+  Calculator,
+  CheckCircle2,
+  Clapperboard,
+  ExternalLink,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Package,
+  ShoppingBag,
+  Sun,
+  X,
+} from "lucide-react";
 import type { MeResponse } from "../../shared/admin-api";
 import { api, ApiError } from "./api";
-import GearPage from "./GearPage";
+import { useTheme } from "./theme";
+import { ThemeToggle } from "./components";
+import { readRoute, type Route, type ToastFn } from "./router";
 import LoginPage from "./LoginPage";
+import DashboardPage from "./DashboardPage";
+import OrdersPage from "./OrdersPage";
+import GearPage from "./GearPage";
+import VideosPage from "./VideosPage";
+import RatesPage from "./RatesPage";
 
 type Toast = { id: number; text: string; kind: "ok" | "error" };
 type State =
@@ -16,10 +42,58 @@ type State =
   | { kind: "ready"; me: MeResponse }
   | { kind: "error"; message: string };
 
+/* ---------- Routing ---------- */
+
+const NAV: { route: Route; label: string; icon: ReactNode }[] = [
+  { route: "dashboard", label: "Dashboard", icon: <LayoutDashboard /> },
+  { route: "orders", label: "Orders", icon: <ShoppingBag /> },
+  { route: "equipment", label: "Equipment", icon: <Package /> },
+  { route: "videos", label: "Videos", icon: <Clapperboard /> },
+  { route: "rates", label: "Production rates", icon: <Calculator /> },
+];
+
+function useRoute() {
+  const [current, setCurrent] = useState(readRoute);
+  useEffect(() => {
+    const onHash = () => {
+      setCurrent(readRoute());
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  return current;
+}
+
+function Brand({ studioName }: { studioName: string }) {
+  const initials = studioName
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2);
+  return (
+    <a className="brand" href="#/dashboard">
+      <span className="brand-mark" aria-hidden>
+        {initials || "OP"}
+      </span>
+      <span className="brand-text">
+        <strong>{studioName}</strong>
+        <span>Admin</span>
+      </span>
+    </a>
+  );
+}
+
+/* ---------- App ---------- */
+
 export default function App() {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [toast, setToast] = useState<Toast | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [newOrders, setNewOrders] = useState(0);
   const toastTimer = useRef<number | undefined>(undefined);
+  const { theme, setTheme } = useTheme();
+  const { route, param } = useRoute();
 
   const loadMe = useCallback(() => {
     api
@@ -36,6 +110,30 @@ export default function App() {
 
   useEffect(loadMe, [loadMe]);
 
+  // Close the phone menu whenever the page changes
+  useEffect(() => setMenuOpen(false), [route]);
+
+  // Count of new orders for the sidebar badge (refreshes every 2 minutes)
+  const refreshBadge = useCallback(() => {
+    api
+      .listEnquiries("new")
+      .then((list) => setNewOrders(list.length))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (state.kind !== "ready") return;
+    refreshBadge();
+    const timer = window.setInterval(refreshBadge, 120_000);
+    return () => window.clearInterval(timer);
+  }, [state.kind, refreshBadge]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
   const showToast = useCallback((text: string, kind: "ok" | "error" = "ok") => {
     window.clearTimeout(toastTimer.current);
     setToast({ id: Date.now(), text, kind });
@@ -43,8 +141,8 @@ export default function App() {
   }, []);
 
   /* When any request finds the session expired, go back to the login screen */
-  const onToast = useCallback(
-    (text: string, kind: "ok" | "error" = "ok") => {
+  const onToast: ToastFn = useCallback(
+    (text, kind = "ok") => {
       if (kind === "error" && /log in again|expired|Not logged in/i.test(text)) {
         setState({ kind: "login", notice: "Your login has expired. Please log in again." });
         return;
@@ -62,14 +160,14 @@ export default function App() {
     }
   }
 
-  if (state.kind === "loading") return <main className="center muted">Loading…</main>;
-  if (state.kind === "login") return <LoginPage notice={state.notice} onLoggedIn={loadMe} />;
+  if (state.kind === "loading") return <main className="center">Loading…</main>;
+  if (state.kind === "login") return <LoginPage notice={state.notice} onLoggedIn={loadMe} theme={theme} setTheme={setTheme} />;
   if (state.kind === "error") {
     return (
-      <main className="center">
-        <div className="card">
+      <main className="login-screen">
+        <div className="card login-card">
           <h1>Admin</h1>
-          <p>{state.message}</p>
+          <p className="muted">{state.message}</p>
           <button className="btn primary" onClick={() => window.location.reload()}>
             Reload
           </button>
@@ -79,32 +177,100 @@ export default function App() {
   }
 
   const { me } = state;
+  const current = NAV.find((n) => n.route === route) ?? NAV[0]!;
+
+  let page: ReactNode;
+  switch (route) {
+    case "orders":
+      page = <OrdersPage openId={param ? Number(param) : null} onToast={onToast} onChanged={refreshBadge} />;
+      break;
+    case "equipment":
+      page = <GearPage publicSiteUrl={me.publicSiteUrl} onToast={onToast} />;
+      break;
+    case "videos":
+      page = <VideosPage onToast={onToast} />;
+      break;
+    case "rates":
+      page = <RatesPage onToast={onToast} />;
+      break;
+    default:
+      page = <DashboardPage publicSiteUrl={me.publicSiteUrl} onToast={onToast} />;
+  }
+
   return (
-    <>
+    <div className="shell">
+      {/* Tablet / phone top bar */}
       <header className="topbar">
-        <div className="brand">
-          {me.studioName} <span className="muted">Admin</span>
-        </div>
-        <nav className="tabs">
-          <span className="tab active">Gear</span>
-        </nav>
-        <div className="who">
-          <span className="muted">{me.email}</span>
-          <button className="btn ghost" onClick={() => void logout()}>
-            Log out
-          </button>
-        </div>
+        <button className="btn icon ghost" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="sidebar">
+          <Menu />
+        </button>
+        <span className="topbar-title">{current.label}</span>
+        <button
+          className="btn icon ghost"
+          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to navy theme"}
+        >
+          {theme === "dark" ? <Sun /> : <Moon />}
+        </button>
       </header>
 
-      <main className="page">
-        <GearPage publicSiteUrl={me.publicSiteUrl} onToast={onToast} />
-      </main>
+      <div className={`scrim ${menuOpen ? "open" : ""}`} onClick={() => setMenuOpen(false)} aria-hidden />
+
+      <aside id="sidebar" className={`sidebar ${menuOpen ? "open" : ""}`} aria-label="Main menu">
+        <div className="sidebar-head">
+          <Brand studioName={me.studioName} />
+          <button className="btn icon ghost sidebar-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">
+            <X />
+          </button>
+        </div>
+
+        <nav className="nav">
+          <div className="nav-label">Manage</div>
+          {NAV.map((item) => (
+            <a key={item.route} href={`#/${item.route}`} className={`nav-link ${route === item.route ? "active" : ""}`} aria-current={route === item.route ? "page" : undefined}>
+              {item.icon}
+              {item.label}
+              {item.route === "orders" && newOrders > 0 && (
+                <span className="nav-badge" aria-label={`${newOrders} new`}>
+                  {newOrders > 99 ? "99+" : newOrders}
+                </span>
+              )}
+            </a>
+          ))}
+          <div className="nav-label">Website</div>
+          <a className="nav-link" href={me.publicSiteUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink />
+            View website
+          </a>
+        </nav>
+
+        <div className="sidebar-foot">
+          <ThemeToggle theme={theme} setTheme={setTheme} />
+          <div className="account">
+            <span className="avatar" aria-hidden>
+              {me.email.slice(0, 1)}
+            </span>
+            <span className="account-text">
+              <strong>Admin</strong>
+              <span title={me.email}>{me.email}</span>
+            </span>
+            <button className="btn icon ghost sm" onClick={() => void logout()} aria-label="Log out" title="Log out">
+              <LogOut />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div className="main">
+        <main className="content">{page}</main>
+      </div>
 
       {toast && (
         <div key={toast.id} className={`toast ${toast.kind}`} role="status">
+          {toast.kind === "ok" ? <CheckCircle2 /> : <AlertCircle />}
           {toast.text}
         </div>
       )}
-    </>
+    </div>
   );
 }

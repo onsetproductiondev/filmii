@@ -1,26 +1,24 @@
 /* =============================================================
- * Add / edit one gear item.
+ * Add / edit one piece of equipment (side drawer).
  * The form is checked with the SAME schema the server uses, so
  * mistakes show next to the field before anything is sent.
  * ============================================================= */
 
 import { useState, type FormEvent } from "react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { GEAR_CATEGORIES, type Gear, type GearCategory } from "../../shared/schemas";
 import { GearCreateSchema, GearUpdateSchema } from "../../shared/admin-api";
 import { api, ApiError } from "./api";
+import { ConfirmDialog, Drawer, Field, Select, Switch, type ConfirmRequest, type Option } from "./components";
+import { CATEGORY_LABELS } from "./format";
 import { assetUrl, prepareImage, slugify } from "./image";
 
-const CATEGORY_LABELS: Record<GearCategory, string> = {
-  cameras: "Cameras",
-  lenses: "Lenses",
-  lighting: "Lighting",
-  tripods: "Tripods",
-  grip: "Grip",
-};
+const CATEGORY_OPTIONS: Option<GearCategory>[] = GEAR_CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }));
 
 type Props = {
   /** undefined = adding new gear */
   initial?: Gear;
+  defaultCategory: GearCategory;
   nextSortOrder: number;
   publicSiteUrl: string;
   onSaved: (gear: Gear) => void;
@@ -43,12 +41,12 @@ type FormState = {
   visible: boolean;
 };
 
-function toForm(g: Gear | undefined, nextSortOrder: number): FormState {
+function toForm(g: Gear | undefined, nextSortOrder: number, defaultCategory: GearCategory): FormState {
   return {
     id: g?.id ?? "",
     name: g?.name ?? "",
     family: g?.family ?? "",
-    category: g?.category ?? "cameras",
+    category: g?.category ?? defaultCategory,
     shortSpec: g?.shortSpec ?? "",
     description: g?.description ?? "",
     image: g?.image ?? "",
@@ -62,13 +60,14 @@ function toForm(g: Gear | undefined, nextSortOrder: number): FormState {
 /** "2,500" or "2500" → 2500. Empty or invalid → NaN (the schema then reports it). */
 const toInt = (text: string) => (text.trim() === "" ? Number.NaN : Number(text.replaceAll(",", "").trim()));
 
-export default function GearForm({ initial, nextSortOrder, publicSiteUrl, onSaved, onDeleted, onClose }: Props) {
+export default function GearForm({ initial, defaultCategory, nextSortOrder, publicSiteUrl, onSaved, onDeleted, onClose }: Props) {
   const isNew = !initial;
-  const [form, setForm] = useState<FormState>(() => toForm(initial, nextSortOrder));
+  const [form, setForm] = useState<FormState>(() => toForm(initial, nextSortOrder, defaultCategory));
   const [idTouched, setIdTouched] = useState(!isNew);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<"saving" | "uploading" | "deleting" | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => {
@@ -123,6 +122,7 @@ export default function GearForm({ initial, nextSortOrder, publicSiteUrl, onSave
     if (!check.success) {
       const next: Record<string, string> = {};
       for (const issue of check.error.issues) next[String(issue.path[0] ?? "_")] ??= issue.message;
+      if (next.image) next.image = "Upload a photo";
       setErrors(next);
       setMessage("Please fix the highlighted fields.");
       return;
@@ -146,156 +146,53 @@ export default function GearForm({ initial, nextSortOrder, publicSiteUrl, onSave
     }
   }
 
-  async function onDelete() {
+  function askDelete() {
     if (!initial) return;
-    if (!window.confirm(`Delete "${initial.name}" for good?\n\nIf you only want it off the website, untick "Show on website" instead.`)) return;
-    setBusy("deleting");
-    setMessage(null);
-    try {
-      await api.deleteGear(initial.id);
-      onDeleted(initial.id);
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Delete failed");
-    } finally {
-      setBusy(null);
-    }
+    setConfirm({
+      title: `Delete ${initial.name}?`,
+      message: 'This removes it for good. To only take it off the website, switch "Show on website" off instead.',
+      confirmLabel: "Delete",
+      danger: true,
+      onConfirm: async () => {
+        setBusy("deleting");
+        setMessage(null);
+        try {
+          await api.deleteGear(initial.id);
+          onDeleted(initial.id);
+        } catch (err) {
+          setMessage(err instanceof Error ? err.message : "Delete failed");
+        } finally {
+          setBusy(null);
+        }
+      },
+    });
   }
 
-  const field = (key: keyof FormState) => ({
+  const inputProps = (key: keyof FormState) => ({
+    id: `gear-${key}`,
+    className: "input",
     "aria-invalid": errors[key] ? true : undefined,
-    "aria-describedby": errors[key] ? `${key}-error` : undefined,
   });
-  const fieldError = (name: keyof FormState) =>
-    errors[name] ? (
-      <p className="field-error" id={`${name}-error`}>
-        {errors[name]}
-      </p>
-    ) : null;
 
   return (
-    <div className="sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
-      <form className="sheet" onSubmit={onSubmit} noValidate>
-        <header className="sheet-head">
-          <h2>{isNew ? "Add gear" : `Edit ${initial.name}`}</h2>
-          <button type="button" className="btn ghost" onClick={onClose} disabled={!!busy}>
-            Close
-          </button>
-        </header>
-
-        <div className="sheet-body">
-          {/* Photo */}
-          <div className="photo-row">
-            <div className="photo-preview">
-              {form.image ? <img src={assetUrl(form.image, publicSiteUrl)} alt="" /> : <span>No photo</span>}
-            </div>
-            <div>
-              <label className="btn" aria-disabled={!!busy}>
-                {busy === "uploading" ? "Uploading…" : form.image ? "Change photo" : "Upload photo"}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  hidden
-                  disabled={!!busy}
-                  onChange={(e) => {
-                    void onPickImage(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <p className="hint">PNG with a transparent background looks best. It&apos;s shrunk automatically.</p>
-              {fieldError("image")}
-            </div>
-          </div>
-
-          <div className="grid-2">
-            <label>
-              Name
-              <input value={form.name} onChange={(e) => set("name", e.target.value)} {...field("name")} />
-              {fieldError("name")}
-            </label>
-            <label>
-              Category
-              <select value={form.category} onChange={(e) => set("category", e.target.value as GearCategory)}>
-                {GEAR_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="grid-3">
-            <label>
-              Price per day (₹)
-              <input
-                inputMode="numeric"
-                value={form.pricePerDay}
-                onChange={(e) => set("pricePerDay", e.target.value)}
-                {...field("pricePerDay")}
-              />
-              <span className="hint">0 shows &quot;Price on request&quot;. No GST.</span>
-              {fieldError("pricePerDay")}
-            </label>
-            <label>
-              Units owned
-              <input inputMode="numeric" value={form.quantity} onChange={(e) => set("quantity", e.target.value)} {...field("quantity")} />
-              {fieldError("quantity")}
-            </label>
-            <label>
-              Order
-              <input inputMode="numeric" value={form.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} {...field("sortOrder")} />
-              <span className="hint">Lower shows first</span>
-              {fieldError("sortOrder")}
-            </label>
-          </div>
-
-          <div className="grid-2">
-            <label>
-              Type
-              <input placeholder="Cinema camera" value={form.family} onChange={(e) => set("family", e.target.value)} {...field("family")} />
-              {fieldError("family")}
-            </label>
-            <label>
-              Short spec
-              <input placeholder="Full frame · 4K 120p" value={form.shortSpec} onChange={(e) => set("shortSpec", e.target.value)} {...field("shortSpec")} />
-              {fieldError("shortSpec")}
-            </label>
-          </div>
-
-          <label>
-            Description
-            <textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} {...field("description")} />
-            {fieldError("description")}
-          </label>
-
-          {isNew && (
-            <label>
-              ID (used in links, can&apos;t be changed later)
-              <input
-                value={form.id}
-                onChange={(e) => {
-                  setIdTouched(true);
-                  set("id", e.target.value.toLowerCase());
-                }}
-                {...field("id")}
-              />
-              {fieldError("id")}
-            </label>
-          )}
-
-          <label className="check">
-            <input type="checkbox" checked={form.visible} onChange={(e) => set("visible", e.target.checked)} />
-            Show on website
-          </label>
-        </div>
-
-        <footer className="sheet-foot">
-          {message && <p className="form-message" role="alert">{message}</p>}
-          <div className="sheet-actions">
+    <>
+      <Drawer
+        as="form"
+        onSubmit={onSubmit}
+        title={isNew ? "Add equipment" : `Edit ${initial.name}`}
+        subtitle={isNew ? "It shows on the website right after saving." : `ID: ${initial.id}`}
+        onClose={onClose}
+        locked={!!busy}
+        footer={
+          <>
+            {message && (
+              <p className="form-message" role="alert">
+                {message}
+              </p>
+            )}
             {!isNew && (
-              <button type="button" className="btn danger" onClick={onDelete} disabled={!!busy}>
-                {busy === "deleting" ? "Deleting…" : "Delete"}
+              <button type="button" className="btn danger" onClick={askDelete} disabled={!!busy}>
+                <Trash2 /> {busy === "deleting" ? "Deleting…" : "Delete"}
               </button>
             )}
             <span className="spacer" />
@@ -303,11 +200,96 @@ export default function GearForm({ initial, nextSortOrder, publicSiteUrl, onSave
               Cancel
             </button>
             <button type="submit" className="btn primary" disabled={!!busy}>
-              {busy === "saving" ? "Saving…" : isNew ? "Add gear" : "Save changes"}
+              {busy === "saving" ? "Saving…" : isNew ? "Add equipment" : "Save changes"}
             </button>
+          </>
+        }
+      >
+        {/* Photo */}
+        <div className="photo-row">
+          <div className="photo-preview" style={errors.image ? { borderColor: "var(--danger)" } : undefined}>
+            {form.image ? <img src={assetUrl(form.image, publicSiteUrl)} alt="" /> : <span>No photo</span>}
           </div>
-        </footer>
-      </form>
-    </div>
+          <div className="actions">
+            <label className="btn" aria-disabled={!!busy}>
+              <ImagePlus />
+              {busy === "uploading" ? "Uploading…" : form.image ? "Change photo" : "Upload photo"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                disabled={!!busy}
+                onChange={(e) => {
+                  void onPickImage(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <p className="hint">PNG with a transparent background looks best. Shrunk automatically.</p>
+            {errors.image && <p className="field-error">{errors.image}</p>}
+          </div>
+        </div>
+
+        <div className="section-title">Details</div>
+        <div className="form-grid two">
+          <Field label="Name" error={errors.name} htmlFor="gear-name">
+            <input {...inputProps("name")} placeholder="Sony FX3" value={form.name} onChange={(e) => set("name", e.target.value)} />
+          </Field>
+          <Field label="Category" htmlFor="gear-category">
+            <Select id="gear-category" value={form.category} options={CATEGORY_OPTIONS} onChange={(v) => set("category", v)} label="Category" />
+          </Field>
+          <Field label="Type" error={errors.family} htmlFor="gear-family">
+            <input {...inputProps("family")} placeholder="Cinema camera" value={form.family} onChange={(e) => set("family", e.target.value)} />
+          </Field>
+          <Field label="Short spec" error={errors.shortSpec} htmlFor="gear-shortSpec">
+            <input {...inputProps("shortSpec")} placeholder="Full frame · 4K 120p" value={form.shortSpec} onChange={(e) => set("shortSpec", e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Description" error={errors.description} htmlFor="gear-description">
+          <textarea
+            {...inputProps("description")}
+            className="textarea"
+            rows={3}
+            value={form.description}
+            onChange={(e) => set("description", e.target.value)}
+          />
+        </Field>
+
+        <div className="divider" />
+        <div className="section-title">Rental</div>
+        <div className="form-grid three">
+          <Field label="Price per day" error={errors.pricePerDay} hint='0 = "On request". No GST.' htmlFor="gear-pricePerDay">
+            <div className="affix">
+              <span className="affix-icon">₹</span>
+              <input {...inputProps("pricePerDay")} inputMode="numeric" value={form.pricePerDay} onChange={(e) => set("pricePerDay", e.target.value)} />
+            </div>
+          </Field>
+          <Field label="Units owned" error={errors.quantity} htmlFor="gear-quantity">
+            <input {...inputProps("quantity")} inputMode="numeric" value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />
+          </Field>
+          <Field label="Order" error={errors.sortOrder} hint="Lower shows first" htmlFor="gear-sortOrder">
+            <input {...inputProps("sortOrder")} inputMode="numeric" value={form.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} />
+          </Field>
+        </div>
+
+        {isNew && (
+          <Field label="ID (used in links, can't be changed later)" error={errors.id} htmlFor="gear-id">
+            <input
+              {...inputProps("id")}
+              className="input mono"
+              value={form.id}
+              onChange={(e) => {
+                setIdTouched(true);
+                set("id", e.target.value.toLowerCase());
+              }}
+            />
+          </Field>
+        )}
+
+        <div className="divider" />
+        <Switch checked={form.visible} onChange={(v) => set("visible", v)} label="Show on website" />
+      </Drawer>
+      {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
+    </>
   );
 }

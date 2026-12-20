@@ -1,33 +1,45 @@
 /* =============================================================
- * Sends a rental lead (name, email, city, gear list) to Netlify
- * Forms. Netlify then emails it to you (set up once in the Netlify
- * dashboard: Forms → Form notifications → Email notification).
+ * Sends what the visitor does to the studio's own database
+ * (public Worker → Cloudflare D1). Nothing goes to a third party.
  *
- * No database: nothing is stored on this site. When a database is
- * added later, save the lead here as well.
+ *   sendEnquiry()  → the rental cart becomes an order in the
+ *                    admin panel (Orders), with name, email,
+ *                    city and the gear list. Prices are added by
+ *                    the server from the database.
+ *   trackEvent()   → counts a page view or a "Rent to cart" press
+ *                    for the dashboard. No cookies, no personal data.
  *
  * `keepalive` lets the request finish even while the browser is
  * switching to the phone dialer or WhatsApp.
+ * On `npm run dev` there's no Worker, so these just fail quietly.
  * ============================================================= */
 
-import { LEAD_FORM_NAME } from "@/lib/contact-config";
+import type { EnquiryRequest, TrackEvent } from "../../shared/enquiries";
 
-export function sendLead(fields: Record<string, string>) {
-  const body = new URLSearchParams({ "form-name": LEAD_FORM_NAME, ...fields }).toString();
-
-  return fetch("/__forms.html", {
+export function sendEnquiry(enquiry: EnquiryRequest): Promise<boolean> {
+  return fetch("/api/enquiries", {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(enquiry),
     keepalive: true,
   })
     .then((res) => {
-      // On `npm run dev` this fails (Netlify Forms only works on the live site); that's expected
-      if (!res.ok) console.warn(`[lead] Form not sent (${res.status}). Netlify Forms only works on the deployed site.`);
+      if (!res.ok) console.warn(`[order] Not saved (${res.status})`);
       return res.ok;
     })
     .catch((err) => {
-      console.warn("[lead] Form not sent", err);
+      console.warn("[order] Not saved", err);
       return false;
     });
+}
+
+export function trackEvent(event: TrackEvent): void {
+  void fetch("/api/track", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(event),
+    keepalive: true,
+  }).catch(() => {
+    // Analytics must never break the page
+  });
 }
