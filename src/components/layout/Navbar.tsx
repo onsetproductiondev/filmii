@@ -167,7 +167,7 @@ export default function Navbar({ hidden = false }: NavbarProps) {
                 setMenuOpen(true);
               }}
               onMouseEnter={playHoverSound}
-              className="group ml-1 flex h-12 w-12 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-full bg-[linear-gradient(140deg,#ff4d57_0%,#ff1f2d_45%,#E1000F_100%)] shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_10px_34px_rgba(255,31,45,0.55)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_0_1px_rgba(255,255,255,0.2)_inset,0_12px_44px_rgba(255,31,45,0.75)] sm:ml-3 sm:h-[66px] sm:w-[66px] sm:gap-[6px]"
+              className="group ml-1 flex h-12 w-12 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-full bg-[linear-gradient(145deg,#C8000E_0%,#A3000B_55%,#76000A_100%)] shadow-[0_0_0_1px_rgba(255,255,255,0.08)_inset,0_4px_14px_rgba(0,0,0,0.85),0_0_22px_rgba(225,0,15,0.22)] transition-all duration-300 hover:scale-105 hover:bg-[linear-gradient(145deg,#D6000F_0%,#B0000C_55%,#82000B_100%)] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_6px_18px_rgba(0,0,0,0.9),0_0_26px_rgba(225,0,15,0.3)] sm:ml-3 sm:h-[66px] sm:w-[66px] sm:gap-[6px]"
               aria-label="Open menu"
               aria-expanded={isOpen}
             >

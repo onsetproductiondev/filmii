@@ -79,9 +79,6 @@ export default function CartPopup({ hidden = false }: { hidden?: boolean }) {
             transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
             className="relative"
           >
-            {/* Soft pulse ring */}
-            <span className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#E1000F]/35 [animation-duration:2s]" />
-
             <motion.button
               type="button"
               // Re-mounts on every add, so it wiggles each time
@@ -97,7 +94,8 @@ export default function CartPopup({ hidden = false }: { hidden?: boolean }) {
                 setIsCartOpen(true);
               }}
               aria-label={`Open rental cart, ${totalItems} item${totalItems === 1 ? "" : "s"}`}
-              className="relative flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-[#E1000F] text-white md:h-16 md:w-16"
+              // Deep red like the logo: dark drop shadow + faint red glow (no pulsing light)
+              className="relative flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-[linear-gradient(145deg,#C8000E_0%,#A3000B_55%,#76000A_100%)] text-white shadow-[0_0_0_1px_rgba(255,255,255,0.08)_inset,0_4px_14px_rgba(0,0,0,0.85),0_0_22px_rgba(225,0,15,0.22)] md:h-16 md:w-16"
             >
               <ShoppingBag className="h-6 w-6 md:h-7 md:w-7" />
 

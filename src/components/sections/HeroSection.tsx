@@ -81,6 +81,8 @@ type HeroCard = {
   width: string;
   /* phones: null = hidden */
   mobile: { left: string; top: string; width: string } | null;
+  /* phones: only when the screen is tall enough (≥ 700px), so it never covers the text */
+  tallOnly?: boolean;
   tilt: number; // resting rotation (deg)
   depth: number; // how far it follows the mouse (px)
   opacity?: number;
@@ -108,7 +110,9 @@ const HERO_CARDS: HeroCard[] = [
   {
     title: "Made to be seen", src: PHOTOS.lens,
     left: "22%", top: "73%", width: "clamp(118px, 8.2vw, 195px)",
-    mobile: null,
+    // Phones: fills the empty bottom corner (hidden on short phones, see tallOnly)
+    mobile: { left: "14%", top: "79%", width: "84px" },
+    tallOnly: true,
     tilt: 8, depth: 14, z: 4, scatter: { x: "-70vw", y: "85vh", rotate: -85 },
   },
   {
@@ -126,7 +130,8 @@ const HERO_CARDS: HeroCard[] = [
   {
     title: "The tools. The craft.", src: PHOTOS.lighting,
     left: "80%", top: "75%", width: "clamp(122px, 8.5vw, 200px)",
-    mobile: null,
+    mobile: { left: "87%", top: "80%", width: "84px" },
+    tallOnly: true,
     tilt: -7, depth: -16, z: 4, scatter: { x: "80vw", y: "85vh", rotate: 95 },
   },
 ];
@@ -280,6 +285,10 @@ export default function HeroSection({
   const sectionRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  // True while the video file is unloaded (see stopVideo)
+  const releasedRef = useRef(false);
+  // Latest video file (so playVideo can put it back after an unload)
+  const srcRef = useRef<string | undefined>(undefined);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const [layoutState, setLayoutState] = useState<Layout | null>(null);
@@ -414,6 +423,11 @@ export default function HeroSection({
   const playVideo = (withSound: boolean) => {
     const video = videoRef.current;
     if (!video) return;
+    // Put the file back if stopVideo() unloaded it
+    if (releasedRef.current && srcRef.current) {
+      releasedRef.current = false;
+      video.src = srcRef.current;
+    }
 
     video.muted = !withSound;
     if (withSound) video.volume = 1;
@@ -428,12 +442,21 @@ export default function HeroSection({
     });
   };
 
+  /* Off screen: pause AND unload the file. On Android, a video that has
+     played with sound leaves a player in the notification bar until the
+     page lets go of it; unloading removes that player. It reloads (from
+     the browser cache) as soon as the showreel is back on screen. */
   const stopVideo = () => {
     const video = videoRef.current;
     if (!video) return;
     video.pause();
     video.muted = true;
     setMuted(true);
+    if (!releasedRef.current && video.currentSrc) {
+      releasedRef.current = true;
+      video.removeAttribute("src");
+      video.load();
+    }
   };
 
   const syncPlayback = () => {
@@ -638,6 +661,10 @@ export default function HeroSection({
   // Wait for the first measure so phones never download the desktop file
   const src = !layoutState ? undefined : portrait && mobileVideoSrc ? mobileVideoSrc : videoSrc;
   const poster = portrait && mobilePosterSrc ? mobilePosterSrc : posterSrc;
+  useEffect(() => {
+    srcRef.current = src;
+    releasedRef.current = false;
+  }, [src]);
 
   // Entrance animation helper
   const enter = (delay: number, from: { y?: number | string; scale?: number } = { y: 40 }) => ({
@@ -705,7 +732,7 @@ export default function HeroSection({
         ref={stickyRef}
         onPointerMove={moveCards}
         onPointerLeave={resetCards}
-        className="sticky top-0 h-svh w-full select-none overflow-hidden"
+        className="sticky top-0 h-svh w-full select-none overflow-hidden supports-[height:100dvh]:h-dvh"
       >
         {/* ---------- NOISE BACKGROUND (drifts with scroll) ---------- */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#0B0A0A]" aria-hidden>
@@ -780,15 +807,6 @@ export default function HeroSection({
           }`}
         >
           <div ref={contentRef} className="flex w-full flex-col items-center">
-            {/* Eyebrow */}
-            <motion.p
-              {...enter(0.05, { y: 16 })}
-              className="mb-5 flex items-center justify-center gap-2.5 font-mono text-[8px] uppercase tracking-[0.22em] text-white/60 sm:text-[10px] md:mb-7 md:text-[11px] md:tracking-[0.28em]"
-            >
-              <span className="h-[5px] w-[5px] rounded-full bg-[#E1000F] shadow-[0_0_12px_#E1000F]" />
-              {/* {EYEBROW} */}
-            </motion.p>
-
             {/* Simple, clean Cabinet Grotesk: medium weight, tight tracking,
                 only "expensive." keeps the red serif italic accent */}
             <h1
@@ -1175,7 +1193,7 @@ const LanyardCard = forwardRef<HTMLDivElement, LanyardCardProps>(function Lanyar
       ref={ref}
       style={vars}
       className={`absolute left-[var(--ml)] top-[var(--mt)] w-[var(--mw)] -translate-x-1/2 -translate-y-1/2 md:left-[var(--l)] md:top-[var(--t)] md:w-[var(--w)] ${
-        card.mobile ? "" : "hidden md:block"
+        !card.mobile ? "hidden md:block" : card.tallOnly ? "max-md:[@media(max-height:699px)]:hidden" : ""
       }`}
     >
       <div

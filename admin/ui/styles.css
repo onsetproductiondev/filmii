@@ -932,3 +932,11 @@ em, i { font-style: normal; }
   .kpi-value { font-size: 1.45rem; }
   .kv { grid-template-columns: 104px minmax(0, 1fr); }
 }
+
+/* ---------- Hidden scrollbars in boxes that open (drawers, popups, dropdown lists) ----------
+   They still scroll with the wheel, touch and keyboard; only the bar is hidden. */
+.drawer-body, .modal-body, .select-menu {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.drawer-body::-webkit-scrollbar, .modal-body::-webkit-scrollbar, .select-menu::-webkit-scrollbar { display: none; width: 0; height: 0; }
