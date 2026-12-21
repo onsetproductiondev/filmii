@@ -481,8 +481,15 @@ function KitCard({
       <span className="relative px-1.5 pt-2.5 font-display text-lg leading-tight sm:px-2 sm:pt-2 sm:text-3xl">{gear.name}</span>
       <span className="relative mx-1.5 mb-1 mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px] font-medium text-white/60 sm:mx-2 sm:mt-3 sm:pt-3 sm:text-xs">
         <span className="truncate">{gear.family}</span>
-        <span className="shrink-0 whitespace-nowrap font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#E1000F] sm:text-[10px] sm:tracking-[0.18em]">
-          {hasPrice(gear) ? `${formatRupees(gear.pricePerDay)}/day` : "Enquire"}
+        <span className="shrink-0 whitespace-nowrap font-display text-[13px] font-bold text-white sm:text-[15px]">
+          {hasPrice(gear) ? (
+            <>
+              {formatRupees(gear.pricePerDay)}
+              <span className="ml-0.5 font-medium text-white/60">/day</span>
+            </>
+          ) : (
+            "Enquire"
+          )}
         </span>
       </span>
     </motion.button>
