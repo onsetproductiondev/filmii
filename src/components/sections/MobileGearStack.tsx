@@ -42,31 +42,31 @@ const CARDS: StackCard[] = [
   {
     name: "Cameras",
     category: "cameras",
-    img: "https://images.unsplash.com/photo-1612548403247-aa2873e9422d?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1612548403247-aa2873e9422d?q=75&w=720&auto=format&fit=crop",
     tagline: "Cinema & mirrorless bodies",
   },
   {
     name: "Lenses",
     category: "lenses",
-    img: "https://images.unsplash.com/photo-1582994254571-52c62d96ebab?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1582994254571-52c62d96ebab?q=75&w=720&auto=format&fit=crop",
     tagline: "Primes, zooms & anamorphic",
   },
   {
     name: "Lights",
     category: "lighting",
-    img: "https://images.unsplash.com/photo-1471341971476-ae15ff5dd4ea?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1471341971476-ae15ff5dd4ea?q=75&w=720&auto=format&fit=crop",
     tagline: "COB lights & softboxes",
   },
   {
     name: "Tripods",
     category: "tripods",
-    img: "https://images.unsplash.com/photo-1545254000-6c843440c5cd?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1545254000-6c843440c5cd?q=75&w=720&auto=format&fit=crop",
     tagline: "Fluid heads & support",
   },
   {
     name: "More gear",
     category: "more",
-    img: "https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?q=75&w=720&auto=format&fit=crop",
     tagline: "Need something else? Ask us",
   },
 ];

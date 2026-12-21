@@ -45,27 +45,27 @@ export const ARC_ITEMS: ArcItem[] = [
   {
     name: "More gear",
     category: "more",
-    img: "https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?q=75&w=720&auto=format&fit=crop",
   },
   {
     name: "Lenses",
     category: "lenses",
-    img: "https://images.unsplash.com/photo-1582994254571-52c62d96ebab?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1582994254571-52c62d96ebab?q=75&w=720&auto=format&fit=crop",
   },
   {
     name: "Cameras",
     category: "cameras",
-    img: "https://images.unsplash.com/photo-1612548403247-aa2873e9422d?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1612548403247-aa2873e9422d?q=75&w=720&auto=format&fit=crop",
   },
   {
     name: "Lights",
     category: "lighting",
-    img: "https://images.unsplash.com/photo-1471341971476-ae15ff5dd4ea?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1471341971476-ae15ff5dd4ea?q=75&w=720&auto=format&fit=crop",
   },
   {
     name: "Tripods",
     category: "tripods",
-    img: "https://images.unsplash.com/photo-1545254000-6c843440c5cd?q=80&w=1000&auto=format&fit=crop",
+    img: "https://images.unsplash.com/photo-1545254000-6c843440c5cd?q=75&w=720&auto=format&fit=crop",
   },
 ];
 
@@ -191,9 +191,13 @@ export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
 
   // Finishes once the whole wheel is on screen
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 90, damping: 22, restDelta: 0.001 });
+  // Settles quickly once scrolling stops, so the wheel isn't still redrawing for seconds afterwards
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.004, restSpeed: 0.01 });
   const titleY = useTransform(progress, [0, 1], [80, 0]);
-  const hubScale = useTransform(progress, [0.15, 1], [0.5, 1]);
+  // Hub rises into place (a move, not a resize: resizing the big grain circle
+  // forced the browser to repaint it on every frame and caused the scroll lag)
+  const hubY = useTransform(progress, [0.15, 1], [cfg.hubR * 0.35, 0]);
+  const hubOpacity = useTransform(progress, [0.1, 0.6], [0, 1]);
 
   /* ---------- Mobile: swipe to spin the wheel ---------- */
   const spin = useMotionValue(0); // extra rotation in degrees
@@ -266,7 +270,7 @@ export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
           />
         ))}
 
-        <Hub r={cfg.hubR} drop={cfg.hubDrop} scale={hubScale} />
+        <Hub r={cfg.hubR} drop={cfg.hubDrop} y={hubY} opacity={hubOpacity} />
       </motion.div>
 
       {/* Mobile hint */}
@@ -284,7 +288,7 @@ export default function EquipmentArc({ onOpen }: EquipmentArcProps) {
  * Uses the site's noise background (.bg-grain).
  * A label sits at the top with a slowly turning ring of text.
  * --------------------------------------------------------- */
-function Hub({ r, drop, scale }: { r: number; drop: number; scale: MotionValue<number> }) {
+function Hub({ r, drop, y, opacity }: { r: number; drop: number; y: MotionValue<number>; opacity: MotionValue<number> }) {
   const ringR = Math.max(20, r - 22);
   const circumference = 2 * Math.PI * ringR;
   // Repeat the ring text enough times to go all the way round
@@ -293,7 +297,7 @@ function Hub({ r, drop, scale }: { r: number; drop: number; scale: MotionValue<n
 
   return (
     <motion.div
-      style={{ width: r * 2, height: r * 2, marginLeft: -r, bottom: -r - drop, scale }}
+      style={{ width: r * 2, height: r * 2, marginLeft: -r, bottom: -r - drop, y, opacity, willChange: "transform, opacity" }}
       className="bg-grain pointer-events-none absolute left-1/2 z-[60] rounded-full border border-white/10"
     >
       {/* Ring turns with a CSS animation (runs on the GPU, not in JavaScript) */}
