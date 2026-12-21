@@ -885,8 +885,9 @@ export default function HeroSection({
             >
               <span className="block overflow-hidden pb-[0.06em]">
                 <motion.span className="block text-[#EDE6DA]" {...enter(0.15, { y: "105%" })}>
-                  {/* White: light "We make", heavy "stories" */}
-                  <span className="font-normal text-white">We make</span>{" "}
+                  {/* White: bold "W", light "e make", heavy "stories" */}
+                  <span className="font-bold text-white">W</span>
+                  <span className="font-normal text-white">e make</span>{" "}
                   <span className="font-bold text-white">stories</span>
                 </motion.span>
               </span>
