@@ -190,7 +190,7 @@ function LookWord() {
   }, []);
 
   return (
-    <span className="font-normal text-[#EDE6DA]/70">
+    <span className="font-normal text-white">
       <span className="sr-only">look</span>
       <span aria-hidden>
         l
@@ -885,11 +885,9 @@ export default function HeroSection({
             >
               <span className="block overflow-hidden pb-[0.06em]">
                 <motion.span className="block text-[#EDE6DA]" {...enter(0.15, { y: "105%" })}>
-                  {/* Hollow W with a projector light running through it,
-                      light "e make", heavy "stories" */}
-                  <span className="hero-w">W</span>
-                  <span className="font-normal text-[#EDE6DA]/85">e make</span>{" "}
-                  <span className="font-bold">stories</span>
+                  {/* White: light "We make", heavy "stories" */}
+                  <span className="font-normal text-white">We make</span>{" "}
+                  <span className="font-bold text-white">stories</span>
                 </motion.span>
               </span>
               <span className="block overflow-hidden pb-[0.1em]">
