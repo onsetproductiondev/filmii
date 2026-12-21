@@ -23,62 +23,62 @@ export default function Footer() {
               <span className="font-logo uppercase text-xl sm:text-3xl text-white block whitespace-nowrap">
                 Onset <span className="text-[#E1000F]">Production</span>
               </span>
-              <p className="text-neutral-400 font-sans text-sm sm:text-base max-w-md font-light leading-relaxed">
+              <p className="text-neutral-400 font-sans text-sm sm:text-base max-w-md font-normal leading-relaxed">
                 Premium film production studio & cinema equipment rental platform for music videos, EP visualizers, and commercial crewing worldwide.
               </p>
             </div>
 
             {/* Navigation Links */}
-            <div className="md:col-span-3 font-mono text-[11px] sm:text-[13px] space-y-3">
-              <span className="text-[#E1000F] font-bold block uppercase tracking-widest">
-                NAVIGATION
+            <div className="md:col-span-3 font-sans text-[14px] sm:text-[15px] space-y-3">
+              <span className="text-[#E1000F] font-bold block text-[15px] sm:text-[16px] tracking-tight">
+                Navigation
               </span>
               <ul className="space-y-2 text-neutral-400">
                 <li>
                   <a href="#work" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                    SELECTED WORK
+                    Selected work
                   </a>
                 </li>
                 {/* <li>
                   <a href="#services" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                    STUDIO SERVICES
+                    Studio services
                   </a>
                 </li> */}
                 <li>
                   <a href="#equipment" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                    EQUIPMENT RENTALS
+                    Equipment rentals
                   </a>
                 </li>
                 <li>
                   <a href="#calculator" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                    RATE CALCULATOR
+                    Rate calculator
                   </a>
                 </li>
                 <li>
                   <a href="#about" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                    STUDIO MANIFESTO
+                    Studio manifesto
                   </a>
                 </li>
               </ul>
             </div>
 
             {/* Socials & Dispatch Hubs */}
-            <div className="md:col-span-3 font-mono text-[11px] sm:text-[13px] space-y-3">
-              <span className="text-[#E1000F] font-bold block uppercase tracking-widest">
-                STUDIO HUBS
+            <div className="md:col-span-3 font-sans text-[14px] sm:text-[15px] space-y-3">
+              <span className="text-[#E1000F] font-bold block text-[15px] sm:text-[16px] tracking-tight">
+                Studio hubs
               </span>
-              <p className="text-neutral-400">LOS ANGELES • NEW YORK • LONDON</p>
+              <p className="text-neutral-400">Los Angeles • New York • London</p>
               <p className="text-neutral-400">create@onsetproduction.com</p>
 
               <div className="pt-2 flex flex-wrap gap-x-4 gap-y-2 text-neutral-400">
                 <a href="#" aria-label="Onset Production on Instagram" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                  INSTAGRAM
+                  Instagram
                 </a>
                 <a href="#" aria-label="Onset Production on YouTube" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                  YOUTUBE
+                  YouTube
                 </a>
                 <a href="#" aria-label="Onset Production on Vimeo" onMouseEnter={playHoverSound} className="hover:text-white transition-colors">
-                  VIMEO
+                  Vimeo
                 </a>
               </div>
             </div>
@@ -107,9 +107,9 @@ export default function Footer() {
           </div>
 
           {/* Bottom Bar & Scroll Back to Top */}
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4 text-center sm:text-left font-mono text-[11px] sm:text-[13px] text-neutral-400">
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4 text-center sm:text-left font-sans text-[13px] sm:text-[14px] text-neutral-400">
             <div>
-              © {new Date().getFullYear()} ONSETPRODUCTION. ALL RIGHTS RESERVED.
+              © {new Date().getFullYear()} Onset Production. All rights reserved.
             </div>
 
             <button
@@ -118,7 +118,7 @@ export default function Footer() {
               aria-label="Scroll back to top of page"
               className="flex items-center gap-2 text-neutral-400 hover:text-white transition-colors py-2 px-4 rounded-full bg-white/5 border border-white/10 cursor-pointer"
             >
-              <span>BACK TO TOP</span>
+              <span className="font-medium">Back to top</span>
               <ArrowUp className="w-3.5 h-3.5" />
             </button>
           </div>
