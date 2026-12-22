@@ -205,7 +205,7 @@ export default function App() {
       page = <GearPage publicSiteUrl={me.publicSiteUrl} onToast={onToast} />;
       break;
     case "videos":
-      page = <VideosPage onToast={onToast} />;
+      page = <VideosPage publicSiteUrl={me.publicSiteUrl} onToast={onToast} />;
       break;
     case "rates":
       page = <RatesPage onToast={onToast} />;

@@ -7,7 +7,7 @@
  * ============================================================= */
 
 import { z } from "zod";
-import { AssetPathSchema, GearSchema, RateCardSchema } from "./schemas";
+import { AssetPathSchema, GearSchema, RateCardSchema, WorkCategorySchema, WorkItemSchema } from "./schemas";
 
 /** Creating gear: every field, including the id (used in URLs and bookings). */
 export const GearCreateSchema = GearSchema;
@@ -60,6 +60,19 @@ export type MediaItem = z.infer<typeof MediaItemSchema>;
 
 export const MediaListResponseSchema = z.object({ items: z.array(MediaItemSchema) });
 export const MediaItemResponseSchema = z.object({ item: MediaItemSchema });
+
+/* ---------- Work cards (projects on the /work pages) ---------- */
+
+/** Adding or editing a card. The id is made by the server and never changes. */
+export const WorkInputSchema = WorkItemSchema.omit({ id: true });
+export type WorkInput = z.infer<typeof WorkInputSchema>;
+
+export const WorkListResponseSchema = z.object({
+  categories: z.array(WorkCategorySchema),
+  items: z.array(WorkItemSchema),
+});
+export type WorkList = z.infer<typeof WorkListResponseSchema>;
+export const WorkItemResponseSchema = z.object({ item: WorkItemSchema });
 
 /* ---------- Rates ---------- */
 

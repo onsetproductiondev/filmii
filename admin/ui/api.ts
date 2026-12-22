@@ -16,10 +16,13 @@ import {
   OkResponseSchema,
   RateCardResponseSchema,
   UploadResponseSchema,
+  WorkItemResponseSchema,
+  WorkListResponseSchema,
   type GearCreate,
   type GearUpdate,
   type LoginRequest,
   type MediaItem,
+  type WorkInput,
 } from "../../shared/admin-api";
 import {
   DashboardSchema,
@@ -165,11 +168,18 @@ export const api = {
   getRates: async () => (await call(RateCardResponseSchema, "/api/rates")).rateCard,
   saveRates: async (rateCard: RateCard) => (await call(RateCardResponseSchema, "/api/rates", jsonBody("PUT", rateCard))).rateCard,
 
+  /* Work cards */
+  listWork: () => call(WorkListResponseSchema, "/api/work"),
+  createWork: async (input: WorkInput) => (await call(WorkItemResponseSchema, "/api/work", jsonBody("POST", input))).item,
+  updateWork: async (id: string, input: WorkInput) =>
+    (await call(WorkItemResponseSchema, `/api/work/${encodeURIComponent(id)}`, jsonBody("PUT", input))).item,
+  deleteWork: (id: string) => call(OkResponseSchema, `/api/work/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
   /* Uploads */
-  uploadImage: (blob: Blob, fileName: string) => {
+  uploadImage: (blob: Blob, fileName: string, folder: "gear" | "work" = "gear") => {
     const form = new FormData();
     form.append("file", blob, fileName);
-    return call(UploadResponseSchema, "/api/uploads/image", { method: "POST", body: form });
+    return call(UploadResponseSchema, `/api/uploads/image?folder=${folder}`, { method: "POST", body: form });
   },
   uploadVideo: async (file: File, title: string, onProgress?: (fraction: number) => void): Promise<MediaItem> => {
     const form = new FormData();

@@ -1,5 +1,5 @@
-// Turns a work category (src/data/work.ts) into the cards shown in the Vortex.
-// Edit projects in src/data/work.ts, not here.
+// Turns a work category into the cards shown in the Vortex.
+// Projects are edited in the admin panel (Videos → Work cards), not here.
 import type { WorkCategory, WorkItem } from "@/data/work";
 
 export type CardLayout = "band" | "side" | "full";

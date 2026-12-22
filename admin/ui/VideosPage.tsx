@@ -1,20 +1,32 @@
 /* =============================================================
- * VIDEOS — upload clips (MP4 / WebM, max 25 MB each for now),
- * preview them, copy the link for the website, delete.
+ * VIDEOS
+ *   Work cards → the projects on the website and their videos
+ *   Upload     → clips (MP4 / WebM, max 25 MB each for now)
+ *   Library    → preview, put on a work card, copy link, delete
  * Stored in Cloudflare KV until R2 is turned on.
  * ============================================================= */
 
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { Clapperboard, Copy, Info, Trash2, UploadCloud } from "lucide-react";
-import { MAX_VIDEO_BYTES, type MediaItem } from "../../shared/admin-api";
+import { Clapperboard, Copy, Info, Plus, Trash2, UploadCloud } from "lucide-react";
+import { MAX_VIDEO_BYTES, type MediaItem, type WorkList } from "../../shared/admin-api";
+import type { WorkItem } from "../../shared/schemas";
 import { api } from "./api";
 import { ConfirmDialog, EmptyState, Field, type ConfirmRequest } from "./components";
 import { bytes, dateTime, plural } from "./format";
 import type { ToastFn } from "./router";
+import { checkVideoFile, VIDEO_ACCEPT } from "./video";
+import WorkCards from "./WorkCards";
+import WorkForm from "./WorkForm";
 
-const ACCEPT = "video/mp4,video/webm,video/quicktime";
+/** What the side drawer is showing */
+type Editing = { item?: WorkItem; video?: MediaItem };
 
-export default function VideosPage({ onToast }: { onToast: ToastFn }) {
+export default function VideosPage({ publicSiteUrl, onToast }: { publicSiteUrl: string; onToast: ToastFn }) {
+  const [work, setWork] = useState<WorkList | null>(null);
+  const [workError, setWorkError] = useState<string | null>(null);
+  const [category, setCategory] = useState("all");
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -30,22 +42,41 @@ export default function VideosPage({ onToast }: { onToast: ToastFn }) {
       .listVideos()
       .then((list) => !cancelled && setItems(list))
       .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : "Couldn't load videos"));
+    api
+      .listWork()
+      .then((list) => !cancelled && setWork(list))
+      .catch((err: unknown) => !cancelled && setWorkError(err instanceof Error ? err.message : "Couldn't load work cards"));
     return () => {
       cancelled = true;
     };
   }, []);
+
+  /** Adds or replaces one card in the list */
+  const putCard = (saved: WorkItem) =>
+    setWork((w) => (w ? { ...w, items: [...w.items.filter((i) => i.id !== saved.id), saved] } : w));
+
+  async function toggleCard(item: WorkItem) {
+    setTogglingId(item.id);
+    try {
+      const { id, ...rest } = item;
+      const saved = await api.updateWork(id, { ...rest, visible: !item.visible });
+      putCard(saved);
+      onToast(saved.visible ? `${saved.title} is shown on the website` : `${saved.title} is hidden from the website`);
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : "Couldn't update", "error");
+    } finally {
+      setTogglingId(null);
+    }
+  }
 
   const uploading = progress !== null;
 
   async function upload(file: File | undefined) {
     if (!file || uploading) return;
     setUploadError(null);
-    if (!/^video\/(mp4|webm|quicktime)$/.test(file.type) && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) {
-      setUploadError("Choose an MP4 or WebM video.");
-      return;
-    }
-    if (file.size > MAX_VIDEO_BYTES) {
-      setUploadError(`This video is ${bytes(file.size)}. The limit is ${bytes(MAX_VIDEO_BYTES)} for now. Export a shorter or smaller version (e.g. 1080p, H.264).`);
+    const problem = checkVideoFile(file);
+    if (problem) {
+      setUploadError(problem);
       return;
     }
     setProgress(0);
@@ -90,6 +121,18 @@ export default function VideosPage({ onToast }: { onToast: ToastFn }) {
       </div>
 
       <div className="stack">
+        <WorkCards
+          work={work}
+          error={workError}
+          category={category}
+          onCategory={setCategory}
+          publicSiteUrl={publicSiteUrl}
+          togglingId={togglingId}
+          onToggle={(item) => void toggleCard(item)}
+          onEdit={(item) => setEditing({ item })}
+          onAdd={() => setEditing({})}
+        />
+
         <section className="card">
           <div className="card-head">
             <div>
@@ -134,7 +177,7 @@ export default function VideosPage({ onToast }: { onToast: ToastFn }) {
               <input
                 ref={inputRef}
                 type="file"
-                accept={ACCEPT}
+                accept={VIDEO_ACCEPT}
                 hidden
                 onChange={(e) => {
                   void upload(e.target.files?.[0]);
@@ -190,7 +233,9 @@ export default function VideosPage({ onToast }: { onToast: ToastFn }) {
             </EmptyState>
           ) : (
             <div className="card-body video-grid">
-              {items.map((item) => (
+              {items.map((item) => {
+                const usedOn = (work?.items ?? []).filter((w) => w.videoSrc === item.path);
+                return (
                 <article key={item.key} className="card video-card">
                   <video src={item.path} controls preload="metadata" playsInline />
                   <div className="vc-body">
@@ -200,13 +245,14 @@ export default function VideosPage({ onToast }: { onToast: ToastFn }) {
                     <div className="vc-meta">
                       {bytes(item.bytes)} · {item.contentType === "video/webm" ? "WebM" : "MP4"} · {dateTime(item.createdAt)}
                     </div>
-                    <div className="vc-path" title={item.path}>
-                      {item.path}
-                    </div>
+                    <div className="vc-meta">{usedOn.length ? `On card: ${usedOn.map((w) => w.title).join(", ")}` : "Not on a card yet"}</div>
                   </div>
                   <div className="vc-actions">
-                    <button className="btn sm" onClick={() => void copyLink(item)}>
-                      <Copy /> Copy link
+                    <button className="btn sm" onClick={() => setEditing({ video: item })} disabled={!work}>
+                      <Plus /> Add to a card
+                    </button>
+                    <button className="btn sm icon" onClick={() => void copyLink(item)} aria-label="Copy link" title="Copy link">
+                      <Copy />
                     </button>
                     <button
                       className="btn sm icon danger"
@@ -233,12 +279,36 @@ export default function VideosPage({ onToast }: { onToast: ToastFn }) {
                     </button>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
       </div>
 
+      {editing && work && (
+        <WorkForm
+          initial={editing.item}
+          startVideo={editing.video}
+          defaultCategory={category !== "all" ? category : (work.categories[0]?.slug ?? "")}
+          categories={work.categories}
+          items={work.items}
+          videos={items ?? []}
+          publicSiteUrl={publicSiteUrl}
+          onVideoUploaded={(video) => setItems((list) => [video, ...(list ?? [])])}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => {
+            putCard(saved);
+            setEditing(null);
+            onToast(`Saved ${saved.title}`);
+          }}
+          onDeleted={(id) => {
+            setWork((w) => (w ? { ...w, items: w.items.filter((i) => i.id !== id) } : w));
+            setEditing(null);
+            onToast("Card deleted");
+          }}
+        />
+      )}
       {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
     </>
   );

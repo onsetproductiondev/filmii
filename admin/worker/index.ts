@@ -25,6 +25,10 @@
  *   GET    /api/messages          → Inbox: website form messages   (messages.ts)
  *   PATCH  /api/messages/:id      → change a message's status / notes
  *   DELETE /api/messages/:id      → delete a message
+ *   GET    /api/work              → work cards + categories         (work.ts)
+ *   POST   /api/work              → add a work card
+ *   PUT    /api/work/:id          → edit a work card
+ *   DELETE /api/work/:id          → delete a work card
  *   GET    /api/rates             → "Plan your production" rates    (rates.ts)
  *   PUT    /api/rates             → save the rates
  *   POST   /api/uploads/image     → upload a photo                   (media.ts)
@@ -50,6 +54,7 @@ import { deleteMediaFile, listMedia, uploadImage, uploadVideo } from "./media";
 import { handleRates } from "./rates";
 import { handleReservations } from "./reservations";
 import { handleMessages } from "./messages";
+import { handleWork } from "./work";
 
 export interface Env extends AuthEnv {
   ASSETS: Fetcher;
@@ -191,9 +196,12 @@ async function handleApi(request: Request, env: Env, url: URL, admin: Admin): Pr
   const inbox = await handleMessages(db, request, url);
   if (inbox) return inbox;
 
+  const work = await handleWork(db, request, url);
+  if (work) return work;
+
   if (path === "/api/rates") return handleRates(db, request);
 
-  if (path === "/api/uploads/image" && method === "POST") return uploadImage(db, env.MEDIA_KV, request);
+  if (path === "/api/uploads/image" && method === "POST") return uploadImage(db, env.MEDIA_KV, request, url);
   if (path === "/api/uploads/video" && method === "POST") return uploadVideo(db, env.MEDIA_KV, request);
   if (path === "/api/media" && method === "GET") return listMedia(db, url);
   if (path.startsWith("/api/media/") && method === "DELETE") {

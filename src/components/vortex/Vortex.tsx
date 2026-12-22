@@ -547,6 +547,18 @@ export default function Vortex({ category }: { category: WorkCategory }) {
               // eslint-disable-next-line @next/next/no-img-element -- data: URL painted on a canvas
               <img src={flat[shownCase]} alt="" className="size-full object-contain opacity-0 transition-opacity duration-300 group-data-[case=true]/vx:opacity-100" />
             )}
+            {isCase && playing !== shownCase && sc.video && (
+              <button
+                type="button"
+                onClick={() => setPlaying(shownCase)}
+                aria-label={`Play ${sc.brand}`}
+                className="absolute inset-0 m-auto grid size-[72px] place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-[10px] transition-[background,transform] duration-200 ease-[var(--ease)] hover:scale-105 hover:bg-black/75 active:scale-95 animate-[vx-in_0.5s_var(--ease)_0.6s_backwards] max-[760px]:size-[56px]"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true" className="size-6 translate-x-[1px] fill-current">
+                  <path d="M5 3v10l8-5z" />
+                </svg>
+              </button>
+            )}
             {playing === shownCase && sc.video && (
               <video
                 key={sc.video + shownCase}
@@ -555,7 +567,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                 autoPlay
                 controls
                 playsInline
-                className="absolute inset-0 m-auto aspect-[1.6] max-h-full max-w-full rounded-[18px] bg-black object-cover shadow-[var(--shadow)] animate-[vx-rise_0.5s_var(--ease)_backwards]"
+                className="absolute inset-0 m-auto aspect-[1.6] max-h-full max-w-full rounded-[18px] bg-black object-contain shadow-[var(--shadow)] animate-[vx-rise_0.5s_var(--ease)_backwards]"
               />
             )}
           </div>
@@ -611,7 +623,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
               ))}
             </dl>
             <div style={{ "--i": 6 } as Vars} className={`mt-6 flex items-center justify-between gap-3 ${rise}`}>
-              {sc.link ? (
+              {sc.link && !sc.video ? (
                 <a
                   href={sc.link}
                   target="_blank"
@@ -638,6 +650,13 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                 <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--mute)]">Film coming soon</span>
               )}
               <div className="flex gap-1.5">
+                {sc.link && sc.video && (
+                  <a href={sc.link} target="_blank" rel="noreferrer" aria-label="Watch the full film (new tab)" title="Watch the full film" className={roundBtn}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true" className={icon}>
+                      <path d="M5 11 11 5M6 5h5v5" />
+                    </svg>
+                  </a>
+                )}
                 <button type="button" aria-label="Previous project" onClick={() => step(-1)} className={roundBtn}>
                   <svg viewBox="0 0 16 16" aria-hidden="true" className={icon}>
                     <path d="M10 3.5 5.5 8l4.5 4.5" />

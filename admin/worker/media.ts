@@ -1,7 +1,7 @@
 /* =============================================================
  * UPLOADS (photos + videos, stored in Cloudflare KV for now)
  *
- *   POST   /api/uploads/image     → gear photo (multipart, field "file")
+ *   POST   /api/uploads/image     → gear photo, or a work cover with ?folder=work (field "file")
  *   POST   /api/uploads/video     → video, max 25 MB (KV's limit)
  *   GET    /api/media?kind=video  → uploaded files, newest first
  *   DELETE /api/media/<key>       → delete a file (refused while in use)
@@ -48,13 +48,13 @@ function toItem(row: typeof schema.media.$inferSelect): MediaItem {
   };
 }
 
-export async function uploadImage(db: DB, kv: KVNamespace, request: Request): Promise<Response> {
+export async function uploadImage(db: DB, kv: KVNamespace, request: Request, url: URL): Promise<Response> {
   const { file, bytes } = await readUpload(request, MAX_IMAGE_BYTES);
   // Trust the file's own bytes, not its name or the browser's label
   const type = sniffImage(new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)));
   if (!type) throw new HttpError(415, "Only WebP, PNG or JPEG photos are allowed");
 
-  const key = newMediaKey("gear", type.ext);
+  const key = newMediaKey(url.searchParams.get("folder") === "work" ? "work" : "gear", type.ext);
   await putMedia(kv, key, bytes, type.contentType);
   await db.insert(schema.media).values({
     key,
@@ -108,7 +108,7 @@ export async function deleteMediaFile(db: DB, kv: KVNamespace, key: string): Pro
       .limit(1),
   ]);
   if (usedByGear[0]) throw new HttpError(409, `"${usedByGear[0].name}" still uses this file. Change its photo first.`);
-  if (usedByWork[0]) throw new HttpError(409, `"${usedByWork[0].title}" still uses this file.`);
+  if (usedByWork[0]) throw new HttpError(409, `"${usedByWork[0].title}" still uses this file. Change that work card first.`);
 
   await deleteMedia(kv, key);
   await db.delete(schema.media).where(eq(schema.media.key, key));

@@ -16,7 +16,7 @@
  * ============================================================= */
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ContentSnapshotSchema, type ContentSnapshot, type Gear, type RateCard } from "../../shared/schemas";
+import { ContentSnapshotSchema, type ContentSnapshot, type Gear, type PublicWorkCategory, type RateCard } from "../../shared/schemas";
 import savedContent from "@/generated/content.json";
 
 /** A piece of rental gear as the site shows it. */
@@ -97,6 +97,17 @@ export function useGear(): RentalEquipment[] {
 export function useGearInCategory(category: string | null): RentalEquipment[] {
   const gear = useGear();
   return useMemo(() => gear.filter((g) => g.category === category), [gear, category]);
+}
+
+/**
+ * Work categories with their cards (edited in the admin panel → Videos).
+ * Keeps the same object until something really changed, so the 3D work
+ * page isn't rebuilt every time the content is checked again.
+ */
+export function useWorkCategories(): PublicWorkCategory[] {
+  const { content } = useContent();
+  const text = JSON.stringify(content.workCategories);
+  return useMemo(() => JSON.parse(text) as PublicWorkCategory[], [text]);
 }
 
 /** Prices for the "Plan your production" calculator (edited in the admin panel). */

@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CATEGORIES } from "@/data/work";
+import { useWorkCategories } from "@/content/ContentProvider";
 
 /* ---------------------------------------------------------------------------
  * CIRCULAR INFINITY WHEEL  ("Our work, step by step")
@@ -497,6 +498,7 @@ export default function WorkTimeline() {
     scrollToCard(current + d);
   };
 
+  const liveWork = useWorkCategories(); // for the project counts
   const activeCategory = CATEGORIES[active];
 
   return (
@@ -530,7 +532,7 @@ export default function WorkTimeline() {
             const i = k % N;
             const category = CATEGORIES[i];
             const tone = TONES[toneForSlot(k, centreSlot)];
-            const projects = category.items.length;
+            const projects = liveWork.find((c) => c.slug === category.slug)?.items.length ?? 0;
 
             return (
               <div
