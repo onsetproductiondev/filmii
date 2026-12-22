@@ -6,7 +6,7 @@
  * Opened from "Check availability" in the gear viewer and the cart.
  *   - Category tabs on top (All gear, Cameras, Lenses, Lighting…);
  *     inside a category, pills for each item in it
- *   - Month grid. Under each date:
+ *   - Month grid of separate rounded day boxes. Under each date:
  *       one item → Free / "Booked 10 AM–2 PM" / Booked
  *       all gear → names of the gear that's booked that day
  *     (phones show coloured dots; details sit under the grid)
@@ -230,17 +230,17 @@ function CalendarDialog({ onClose, initialGearId }: { onClose: () => void; initi
                 </button>
               </div>
 
-              <div className="grid grid-cols-7" role="grid" aria-label={monthTitle(year, month)}>
+              <div className="grid grid-cols-7 gap-[3px] p-1.5 md:gap-1 md:p-2.5" role="grid" aria-label={monthTitle(year, month)}>
                 {WEEKDAYS.map((w) => (
                   <div
                     key={w}
                     role="columnheader"
-                    className="border-b border-white/[0.12] bg-white/[0.03] py-2.5 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75 md:text-left md:pl-3"
+                    className="py-2 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75 md:text-left md:pl-3"
                   >
                     {w}
                   </div>
                 ))}
-                {grid.map((day, i) => {
+                {grid.map((day) => {
                   const outside = Number(day.slice(5, 7)) !== month;
                   const past = day < today;
                   const info = single ? infoFor(single, day) : null;
@@ -255,11 +255,10 @@ function CalendarDialog({ onClose, initialGearId }: { onClose: () => void; initi
                       aria-selected={day === selected}
                       onClick={() => setSelected(day)}
                       className={[
-                        "relative flex min-h-[62px] flex-col items-center gap-1 border-b border-white/[0.11] p-1.5 text-left transition-colors md:min-h-[96px] md:items-stretch md:p-2.5",
-                        (i + 1) % 7 !== 0 ? "border-r border-r-white/[0.11]" : "",
+                        "relative flex min-h-[62px] flex-col items-center gap-1 rounded-[10px] border border-white/[0.09] p-1.5 text-left transition-colors md:min-h-[96px] md:items-stretch md:rounded-[14px] md:p-2.5",
                         outside ? "opacity-50" : "",
                         past ? "cursor-default opacity-50" : "hover:bg-white/[0.08]",
-                        style && !past ? style.cell : "",
+                        style && !past ? style.cell : "bg-white/[0.035]",
                         day === selected ? "!bg-[#EDE6DA]/[0.14] shadow-[inset_0_0_0_2px_#EDE6DA]" : "",
                       ].join(" ")}
                     >
