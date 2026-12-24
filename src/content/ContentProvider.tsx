@@ -36,6 +36,9 @@ type ContentContextValue = {
   checked: boolean;
 };
 
+/** Newest data fetched in this visit. The next page starts with it right away instead of waiting for the database again. */
+let latestContent: ContentSnapshot | null = null;
+
 const ContentContext = createContext<ContentContextValue | null>(null);
 
 async function fetchLatest(signal: AbortSignal): Promise<ContentSnapshot | null> {
@@ -55,7 +58,11 @@ async function fetchLatest(signal: AbortSignal): Promise<ContentSnapshot | null>
 }
 
 export function ContentProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<ContentContextValue>({ content: BUILD_CONTENT, source: "saved", checked: false });
+  const [state, setState] = useState<ContentContextValue>(() =>
+    latestContent
+      ? { content: latestContent, source: "live", checked: true }
+      : { content: BUILD_CONTENT, source: "saved", checked: false },
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,8 +71,10 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     const refresh = () => {
       lastFetch = Date.now();
       void fetchLatest(controller.signal).then((latest) => {
-        if (latest) setState({ content: latest, source: "live", checked: true });
-        else if (!controller.signal.aborted) setState((s) => (s.checked ? s : { ...s, checked: true }));
+        if (latest) {
+          latestContent = latest;
+          setState({ content: latest, source: "live", checked: true });
+        } else if (!controller.signal.aborted) setState((s) => (s.checked ? s : { ...s, checked: true }));
       });
     };
 

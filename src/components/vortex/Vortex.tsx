@@ -135,8 +135,8 @@ function CountUp({ value, run, reduced }: { value: string; run: boolean; reduced
   return <>{animate && frame !== null ? frame : value}</>;
 }
 
-/** The category whose fly-in was just shown: if newer cards arrive late, the scene is rebuilt without flying in again. */
-let flewIn = { slug: "", at: -Infinity };
+/** How far the last fly-in got: if newer cards arrive late, the rebuilt scene carries on from there instead of jumping. */
+let flyIn = { slug: "", at: -Infinity, done: 0 };
 
 /** `ready` = the newest cards are here, the 3D scene can be built. */
 export default function Vortex({ category, ready }: { category: WorkCategory; ready: boolean }) {
@@ -200,7 +200,7 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
         colors: CARDS.map((c) => c.color),
         dark: rootRef.current?.getAttribute("data-theme") !== "light",
         reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
-        intro: !(flewIn.slug === category.slug && performance.now() - flewIn.at < 10_000),
+        intro: flyIn.slug === category.slug && performance.now() - flyIn.at < 1000 ? flyIn.done : 0,
         onFrame: (d) => {
           if (barRef.current) barRef.current.style.transform = `scaleX(${clamp(d / (N - 1), 0, 1)})`;
           const i = Math.round(clamp(d, 0, N - 1));
@@ -243,12 +243,12 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
     let wait = 0;
     void Promise.race([Promise.all(painted), new Promise((done) => (wait = window.setTimeout(done, 2500)))]).then(() => {
       if (dead) return;
-      flewIn = { slug: category.slug, at: performance.now() };
       eng?.start();
     });
     return () => {
       dead = true;
       clearTimeout(wait);
+      if (eng?.started) flyIn = { slug: category.slug, at: performance.now(), done: eng.intro };
       eng?.dispose();
       engineRef.current = null;
     };
@@ -293,6 +293,21 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
       clearTimeout(t);
     };
   }, [progress, measure, goTo, open, indexOpen]);
+
+  // Leftover scrolling from the page before (trackpad glide, one more wheel notch) must not push the ring
+  useEffect(() => {
+    const born = performance.now();
+    let last = born;
+    const block = (e: Event) => {
+      const now = performance.now();
+      const sameGlide = now - last < 200 && now - born < 3000; // no pause yet = still the old scroll
+      last = now;
+      if (now - born < 800 || sameGlide) e.preventDefault();
+      else removeEventListener("wheel", block);
+    };
+    addEventListener("wheel", block, { passive: false });
+    return () => removeEventListener("wheel", block);
+  }, []);
 
   // lock page scroll while a case or the index is open
   useEffect(() => {

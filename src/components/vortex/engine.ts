@@ -12,6 +12,7 @@ const sstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
+const easeInOutSine = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const hex = (h: string) => {
   const n = parseInt(h.slice(1), 16);
@@ -143,8 +144,11 @@ interface Rig {
 }
 
 /* The opening: once every card is painted, the scene fades in and drifts forward to the first card. */
-const INTRO_CARDS = 1.5; // how far back it starts (in cards)
-const INTRO_SECONDS = 2.6; // higher = calmer
+const INTRO_CARDS = 0.9; // how far back it starts (in cards)
+const INTRO_SECONDS = 3.2; // higher = calmer
+/* Top speed of the ring in cards per second, whatever the mouse wheel or trackpad does. */
+const MAX_SPEED_INTRO = 0.6;
+const MAX_SPEED = 2.2;
 const SWAY = 0.06; // how far the ring rocks from side to side (radians)
 
 export interface VortexOptions {
@@ -152,8 +156,8 @@ export interface VortexOptions {
   colors: string[];
   dark: boolean;
   reduced: boolean;
-  /** Play the slow fly-in (false = start on the first card right away). */
-  intro: boolean;
+  /** Where the slow fly-in begins: 0 = from the start, 1 = skip it, in between = carry on from there. */
+  intro: number;
   onFrame?: (disp: number) => void;
 }
 
@@ -227,9 +231,9 @@ export class VortexEngine {
     this.dark = o.dark;
     this.reduced = o.reduced;
     this.onFrame = o.onFrame;
-    this.intro = o.intro && !o.reduced ? 0 : 1;
+    this.intro = o.reduced ? 1 : o.intro;
     this.renderer.domElement.style.opacity = "0";
-    this.renderer.domElement.style.transition = `opacity ${this.intro ? 0.3 : 1.2}s ease-out`;
+    this.renderer.domElement.style.transition = `opacity ${this.intro > 0 ? 0.3 : 1.2}s ease-out`;
     this.colors = o.colors.map(hex);
 
     const tri = new THREE.BufferGeometry();
@@ -297,10 +301,15 @@ export class VortexEngine {
     const p = this.rig;
     const red = this.reduced;
     const prev = this.pos;
-    this.pos += (this.target - this.pos) * (1 - Math.exp(-dt * (red ? 40 : 6)));
+    if (!this.started) this.pos = this.target; // nobody sees it yet: be there already
+    else {
+      const move = (this.target - this.pos) * (1 - Math.exp(-dt * (red ? 40 : 6)));
+      const most = red ? Infinity : (this.intro < 1 ? MAX_SPEED_INTRO : MAX_SPEED) * dt;
+      this.pos += clamp(move, -most, most);
+    }
     const speed = dt > 0 ? (this.pos - prev) / dt : 0;
     if (this.started && this.intro < 1) this.intro = Math.min(1, this.intro + Math.min(dt, 0.034) / INTRO_SECONDS);
-    this.disp = this.pos - INTRO_CARDS * (1 - easeInOutCubic(this.intro));
+    this.disp = this.pos - INTRO_CARDS * (1 - easeInOutSine(this.intro));
     const warpTo = red ? 0 : clamp(Math.abs(speed) * 0.32, 0, 1.3);
     this.warp += (warpTo - this.warp) * (1 - Math.exp(-dt * 5));
     if (!red) this.spin += dt * 0.03 * (1 - this.openAny * 0.7);
