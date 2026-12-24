@@ -12,7 +12,15 @@ const sstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
-const easeInOutSine = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+/** 0 → 1: speeds up softly, keeps one steady pace, lands softly. */
+const roll = (t: number) => {
+  const a = INTRO_RAMP_IN;
+  const b = INTRO_RAMP_OUT;
+  const v = 1 / (1 - (a + b) / 2);
+  if (t < a) return (v * t * t) / (2 * a);
+  if (t > 1 - b) return 1 - (v * (1 - t) * (1 - t)) / (2 * b);
+  return v * (t - a / 2);
+};
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const hex = (h: string) => {
   const n = parseInt(h.slice(1), 16);
@@ -143,11 +151,12 @@ interface Rig {
   fov: number;
 }
 
-/* The opening: once every card is painted, the scene fades in and drifts forward to the first card. */
-const INTRO_CARDS = 0.9; // how far back it starts (in cards)
-const INTRO_SECONDS = 3.2; // higher = calmer
+/* The opening: once every card is painted, the scene fades in on the LAST card and the ring rolls
+ * slowly through all of them to the first one. Scrolling, a click or a key takes over at any moment. */
+const INTRO_SECONDS_PER_CARD = 0.7; // higher = slower
+const INTRO_RAMP_IN = 0.12; // part of the opening spent speeding up
+const INTRO_RAMP_OUT = 0.3; // part spent slowing down onto the first card
 /* Top speed of the ring in cards per second, whatever the mouse wheel or trackpad does. */
-const MAX_SPEED_INTRO = 0.6;
 const MAX_SPEED = 2.2;
 const SWAY = 0.06; // how far the ring rocks from side to side (radians)
 
@@ -176,7 +185,7 @@ export class VortexEngine {
   rig: Rig = { axis: new THREE.Vector2(), r: 3, step: 1, dz: 2, z0: -5, tilt: 0.8, theta0: 2.2, fov: 52 };
   target = 0;
   disp = 0;
-  /** where the scroll has brought the camera (disp = this minus what is left of the intro) */
+  /** where the scroll has brought the camera (disp = this plus what is left of the opening) */
   pos = 0;
   /** 0 → 1 through the intro, only moves after start() */
   intro = 1;
@@ -304,12 +313,12 @@ export class VortexEngine {
     if (!this.started) this.pos = this.target; // nobody sees it yet: be there already
     else {
       const move = (this.target - this.pos) * (1 - Math.exp(-dt * (red ? 40 : 6)));
-      const most = red ? Infinity : (this.intro < 1 ? MAX_SPEED_INTRO : MAX_SPEED) * dt;
+      const most = red ? Infinity : MAX_SPEED * dt;
       this.pos += clamp(move, -most, most);
     }
     const speed = dt > 0 ? (this.pos - prev) / dt : 0;
-    if (this.started && this.intro < 1) this.intro = Math.min(1, this.intro + Math.min(dt, 0.034) / INTRO_SECONDS);
-    this.disp = this.pos - INTRO_CARDS * (1 - easeInOutSine(this.intro));
+    if (this.started && this.intro < 1) this.intro = Math.min(1, this.intro + dt / (INTRO_SECONDS_PER_CARD * Math.max(1, n - 1)));
+    this.disp = this.pos + (n - 1) * (1 - roll(this.intro));
     const warpTo = red ? 0 : clamp(Math.abs(speed) * 0.32, 0, 1.3);
     this.warp += (warpTo - this.warp) * (1 - Math.exp(-dt * 5));
     if (!red) this.spin += dt * 0.03 * (1 - this.openAny * 0.7);
@@ -460,6 +469,15 @@ export class VortexEngine {
     if (this.started) return;
     this.started = true;
     this.renderer.domElement.style.opacity = "1";
+  }
+
+  /** The visitor takes over during the opening: stay exactly where the ring is now. Returns that spot, or null if it was over. */
+  skipIntro(): number | null {
+    if (!this.started || this.intro >= 1) return null;
+    this.intro = 1;
+    this.pos = this.disp;
+    this.target = this.disp;
+    return this.disp;
   }
 
   /** Under ~38 fps for a second: draw fewer pixels, so weak computers stay smooth. */

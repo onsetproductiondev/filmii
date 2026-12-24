@@ -183,10 +183,22 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
   const goTo = useCallback(
     (i: number, behavior: ScrollBehavior = "smooth") => {
       const { span, top } = measure();
-      window.scrollTo({ top: top + (clamp(i, 0, N - 1) / (N - 1)) * span, behavior: reduced ? "instant" : behavior });
+      const jump = (k: number, how: ScrollBehavior) => window.scrollTo({ top: top + (clamp(k, 0, N - 1) / (N - 1)) * span, behavior: how });
+      // Still in the opening roll: first bring the page to the card on screen, so the ring moves on from there
+      const at = engineRef.current?.skipIntro() ?? null;
+      if (at !== null) jump(at, "instant");
+      jump(i, reduced ? "instant" : behavior);
     },
     [measure, reduced, N],
   );
+
+  /** The visitor scrolls or touches during the opening roll: the page takes over from the card on screen. */
+  const takeOver = useCallback(() => {
+    const at = engineRef.current?.skipIntro() ?? null;
+    if (at === null) return;
+    const { span, top } = measure();
+    window.scrollTo({ top: top + (clamp(at, 0, N - 1) / (N - 1)) * span, behavior: "instant" });
+  }, [measure, N]);
 
   // build the engine once per category
   useEffect(() => {
@@ -276,6 +288,8 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
     let t = 0;
     const onScroll = () => {
       const p = progress();
+      // moved with the scrollbar during the opening: follow it
+      if (p > 0.02) engineRef.current?.skipIntro();
       engineRef.current?.setTarget(p);
       clearTimeout(t);
       t = window.setTimeout(() => {
@@ -303,11 +317,14 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
       const sameGlide = now - last < 200 && now - born < 3000; // no pause yet = still the old scroll
       last = now;
       if (now - born < 800 || sameGlide) e.preventDefault();
-      else removeEventListener("wheel", block);
+      else {
+        takeOver();
+        removeEventListener("wheel", block);
+      }
     };
     addEventListener("wheel", block, { passive: false });
     return () => removeEventListener("wheel", block);
-  }, []);
+  }, [takeOver]);
 
   // lock page scroll while a case or the index is open
   useEffect(() => {
@@ -389,6 +406,7 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
     engineRef.current?.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
   };
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    takeOver();
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
     if (e.pointerType === "mouse") e.currentTarget.setPointerCapture(e.pointerId);
   };

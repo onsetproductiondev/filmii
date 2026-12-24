@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24T14:42:10.952Z",
+  "generatedAt": "2026-12-24T17:08:04.457Z",
   "gear": [
     {
       "id": "sony-fx3",
@@ -316,70 +316,6 @@
           "accent": "#5B21B6",
           "sortOrder": 100,
           "visible": true
-        },
-        {
-          "id": "sample-10",
-          "categorySlug": "music-video",
-          "title": "Drop In",
-          "subtitle": "Conformity · 2025",
-          "videoSrc": "/showcase_video.mp4",
-          "posterSrc": "/work/sample-10.jpg",
-          "headline": "Commit to the line",
-          "year": "2025",
-          "description": "A sequence from the Conformity showreel.",
-          "role": "DOP, Edit",
-          "channels": "Showreel",
-          "accent": "#D92323",
-          "sortOrder": 110,
-          "visible": true
-        },
-        {
-          "id": "sample-11",
-          "categorySlug": "music-video",
-          "title": "Shatter",
-          "subtitle": "Conformity · 2025",
-          "videoSrc": "/showcase_video.mp4",
-          "posterSrc": "/work/sample-11.jpg",
-          "headline": "And colour fades into grey",
-          "year": "2025",
-          "description": "A sequence from the Conformity showreel.",
-          "role": "VFX, Grade",
-          "channels": "Showreel",
-          "accent": "#EFECE6",
-          "sortOrder": 120,
-          "visible": true
-        },
-        {
-          "id": "sample-12",
-          "categorySlug": "music-video",
-          "title": "Big Air",
-          "subtitle": "Conformity · 2025",
-          "videoSrc": "/showcase_video.mp4",
-          "posterSrc": "/work/sample-12.jpg",
-          "headline": "Hang time",
-          "year": "2025",
-          "description": "A sequence from the Conformity showreel.",
-          "role": "Edit, Sound",
-          "channels": "Showreel",
-          "accent": "#15803D",
-          "sortOrder": 130,
-          "visible": true
-        },
-        {
-          "id": "sample-13",
-          "categorySlug": "music-video",
-          "title": "White Out",
-          "subtitle": "Conformity · 2025",
-          "videoSrc": "/showcase_video.mp4",
-          "posterSrc": "/work/sample-13.jpg",
-          "headline": "An invisible force",
-          "year": "2025",
-          "description": "A sequence from the Conformity showreel.",
-          "role": "Grade, Sound",
-          "channels": "Showreel",
-          "accent": "#1D4ED8",
-          "sortOrder": 140,
-          "visible": true
         }
       ]
     },
@@ -388,35 +324,14 @@
       "title": "Film",
       "tagline": "Short films and cinematic storytelling, from script to screen.",
       "sortOrder": 20,
-      "items": [
-        {
-          "id": "midnight-drive-912f5e",
-          "categorySlug": "film",
-          "title": "Midnight Drive",
-          "subtitle": "Film · 2026",
-          "year": "2026",
-          "sortOrder": 10,
-          "visible": true
-        }
-      ]
+      "items": []
     },
     {
       "slug": "ep-visualization",
       "title": "EP Visualization",
       "tagline": "Visual worlds built around an artist's EP release.",
       "sortOrder": 30,
-      "items": [
-        {
-          "id": "ep-1",
-          "categorySlug": "ep-visualization",
-          "title": "Client Project 02",
-          "subtitle": "EP Visualizer · 2025",
-          "year": "2025",
-          "role": "Concept, Visuals, Edit",
-          "sortOrder": 10,
-          "visible": true
-        }
-      ]
+      "items": []
     },
     {
       "slug": "brand-story",
