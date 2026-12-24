@@ -6,13 +6,20 @@ export type CardLayout = "band" | "side" | "full";
 
 export interface Campaign {
   id: string;
+  /** Project name (the part before "|" when the title is "Song | Artist"). */
   brand: string;
+  /** Artist / client, "" when there is none. */
+  artist: string;
   title: string;
+  /** Short line under the name, only when one was written in the admin panel. */
+  headline: string;
   /** Text printed on the card; "\n" breaks lines. */
   line: string;
   year: string;
   role: string;
   channels: string;
+  /** Where it was released, only when filled in. */
+  released: string;
   text: string;
   stats: [string, string][];
   color: string;
@@ -72,14 +79,33 @@ function twoLines(s: string) {
   return `${words.slice(0, best).join(" ")}\n${words.slice(best).join(" ")}`;
 }
 
+/**
+ * "MADIRA | Devraj Beliyakhedawala" -> name "MADIRA", artist "Devraj Beliyakhedawala".
+ * The admin's own "Artist / client" field wins over what comes after the "|".
+ */
+function splitTitle(title: string, client: string | undefined) {
+  const [first = "", ...rest] = title.split("|").map((s) => s.trim()).filter(Boolean);
+  const after = rest.join(" · ");
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const own = client && !same(client, title.trim()) && !same(client, first) ? client : "";
+  if (!after) return { name: first || title, artist: own };
+  // A different client AND text after the "|": keep the full title so nothing gets lost
+  if (own && !same(own, after)) return { name: title, artist: own };
+  return { name: first, artist: own || after };
+}
+
 function fromItem(it: WorkItem, i: number, category: WorkCategory): Campaign {
   const color = it.accent ?? PALETTE[i % PALETTE.length]!;
   const year = it.year ?? it.subtitle.match(/\b(19|20)\d{2}\b/)?.[0] ?? "";
+  const { name, artist } = splitTitle(it.title, it.client);
   return {
     id: it.id,
-    brand: it.client ?? it.title,
+    brand: name,
+    artist,
+    headline: it.headline ?? "",
+    released: it.channels ?? "",
     title: it.headline ?? it.subtitle,
-    line: twoLines(it.title),
+    line: twoLines(name),
     year,
     role: it.role ?? "Production",
     channels: it.channels ?? category.title,
@@ -99,6 +125,9 @@ function ghost(i: number): Campaign {
   return {
     id: `ghost-${i}`,
     brand: "Coming soon",
+    artist: "",
+    headline: "",
+    released: "",
     title: "New work in the edit",
     line: "Coming\nsoon",
     year: "",

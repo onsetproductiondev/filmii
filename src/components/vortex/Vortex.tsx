@@ -6,6 +6,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,12 +14,14 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  Fragment,
 } from "react";
 import Link from "next/link";
 import CustomCursor from "@/components/fx/CustomCursor";
 import type { WorkCategory } from "@/data/work";
+import Logo from "@/components/layout/Logo";
 import { STUDIO, campaignsFor } from "./data";
-import { paintCard, siteFonts } from "./cardCanvas";
+import { filmFrame, paintCard, siteFonts } from "./cardCanvas";
 import { VortexEngine } from "./engine";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -27,7 +30,7 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 /* shared Tailwind class strings */
 const glassBtn =
-  "h-[38px] rounded-full border border-[var(--line)] bg-[var(--glass)] px-4 font-mono text-[11px] uppercase tracking-[0.18em] backdrop-blur-[14px] backdrop-saturate-[1.4] transition-[background,transform] duration-200 ease-[var(--ease)] hover:bg-[var(--glass-h)] active:scale-95 aria-expanded:bg-[var(--glass-h)] max-[760px]:h-9 max-[760px]:px-3 max-[760px]:text-[10px] max-[520px]:px-2.5 max-[520px]:tracking-[0.12em]";
+  "h-[44px] rounded-full border border-[var(--line)] bg-[var(--glass)] px-5 text-[15px] leading-none font-bold backdrop-blur-[14px] backdrop-saturate-[1.4] transition-[background,transform] duration-200 ease-[var(--ease)] hover:bg-[var(--glass-h)] active:scale-95 aria-expanded:bg-[var(--glass-h)] max-[760px]:h-10 max-[760px]:px-4 max-[760px]:text-sm";
 const roundBtn =
   "grid size-[46px] place-items-center rounded-full border border-[var(--line)] bg-[var(--glass)] p-0 transition-[background,transform] duration-200 ease-[var(--ease)] hover:bg-[var(--glass-h)] active:scale-[0.92]";
 const icon = "size-4 fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.6]";
@@ -47,6 +50,60 @@ function useMedia(q: string) {
 }
 
 
+
+/**
+ * A heading that always fits: starts at the size in `className` and shrinks until the longest
+ * word fits the width and the text takes `lines` lines at most.
+ */
+function FitTitle({ text, lines, className, id }: { text: string; lines: number; className: string; id?: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let width = -1;
+    const fit = () => {
+      width = el.clientWidth;
+      if (!width) return;
+      el.style.fontSize = "";
+      el.style.overflowWrap = "normal";
+      el.style.whiteSpace = lines === 1 ? "nowrap" : "";
+      const css = getComputedStyle(el);
+      const max = parseFloat(css.fontSize);
+      const lh = parseFloat(css.lineHeight) / max;
+      const fits = (size: number) => {
+        el.style.fontSize = `${size}px`;
+        return el.scrollWidth <= width + 1 && el.offsetHeight <= size * lh * lines + 2;
+      };
+      if (fits(max)) return;
+      let lo = 22;
+      let hi = max;
+      while (hi - lo > 0.5) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid)) lo = mid;
+        else hi = mid;
+      }
+      // Extremely long even at the smallest size: break inside the word instead of running off the screen
+      if (!fits(lo)) {
+        el.style.whiteSpace = "";
+        el.style.overflowWrap = "anywhere";
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(() => el.clientWidth !== width && fit());
+    ro.observe(el);
+    let dead = false;
+    void document.fonts.ready.then(() => !dead && fit());
+    return () => {
+      dead = true;
+      ro.disconnect();
+    };
+  }, [text, lines]);
+  return (
+    <h2 ref={ref} id={id} className={className}>
+      {text}
+    </h2>
+  );
+}
 
 /** Counts a stat like "+38%" up from 0 when the case opens. */
 function CountUp({ value, run, reduced }: { value: string; run: boolean; reduced: boolean }) {
@@ -78,7 +135,11 @@ function CountUp({ value, run, reduced }: { value: string; run: boolean; reduced
   return <>{animate && frame !== null ? frame : value}</>;
 }
 
-export default function Vortex({ category }: { category: WorkCategory }) {
+/** The category whose fly-in was just shown: if newer cards arrive late, the scene is rebuilt without flying in again. */
+let flewIn = { slug: "", at: -Infinity };
+
+/** `ready` = the newest cards are here, the 3D scene can be built. */
+export default function Vortex({ category, ready }: { category: WorkCategory; ready: boolean }) {
   const CARDS = useMemo(() => campaignsFor(category), [category]);
   const N = CARDS.length;
   const REAL = useMemo(() => CARDS.map((c, i) => (c.ghost ? -1 : i)).filter((i) => i >= 0), [CARDS]);
@@ -91,6 +152,8 @@ export default function Vortex({ category }: { category: WorkCategory }) {
   const barRef = useRef<HTMLSpanElement>(null);
   const engineRef = useRef<VortexEngine | null>(null);
   const canvases = useRef<HTMLCanvasElement[]>([]);
+  const images = useRef<(HTMLImageElement | null)[]>([]);
+  const glueRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ id: -1, x: 0, y: 0, moved: false });
   const curRef = useRef(0);
 
@@ -103,8 +166,9 @@ export default function Vortex({ category }: { category: WorkCategory }) {
   const [shownCase, setShownCase] = useState(0);
   const [hover, setHover] = useState(-1);
   const [indexOpen, setIndexOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [playing, setPlaying] = useState<number | null>(null);
+  /** width / height of the film that is playing */
+  const [ratio, setRatio] = useState(16 / 9);
   const [flat, setFlat] = useState<string[] | null>(null);
 
   const measure = useCallback(() => {
@@ -126,6 +190,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
 
   // build the engine once per category
   useEffect(() => {
+    if (!ready) return;
     const host = stageRef.current!;
     canvases.current = CARDS.map((c) => paintCard(c, null));
     let eng: VortexEngine | null = null;
@@ -135,6 +200,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
         colors: CARDS.map((c) => c.color),
         dark: rootRef.current?.getAttribute("data-theme") !== "light",
         reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        intro: !(flewIn.slug === category.slug && performance.now() - flewIn.at < 10_000),
         onFrame: (d) => {
           if (barRef.current) barRef.current.style.transform = `scaleX(${clamp(d / (N - 1), 0, 1)})`;
           const i = Math.round(clamp(d, 0, N - 1));
@@ -146,40 +212,64 @@ export default function Vortex({ category }: { category: WorkCategory }) {
       });
       engineRef.current = eng;
       eng.setSlot(slotRef.current);
+      eng.setOverlay(glueRef.current);
       eng.setTarget(progress());
     } catch {
       eng = null; // no WebGL: fall back to a flat strip of the painted cards
     }
     let dead = false;
     const f = siteFonts();
-    const fonts = Promise.all([document.fonts.load(`64px ${f.display}`), document.fonts.load(`500 20px ${f.mono}`)]).catch(
+    const fonts = Promise.all([document.fonts.load(`500 64px ${f.display}`), document.fonts.load(`500 20px ${f.mono}`)]).catch(
       () => undefined,
     );
     const flatten = () => setFlat(canvases.current.map((x) => x.toDataURL("image/webp", 0.8)));
-    CARDS.forEach((c, i) => {
+    const painted = CARDS.map((c, i) => {
       const im = c.img ? new Image() : null;
       if (im) {
         im.decoding = "async";
         im.src = c.img;
       }
-      void Promise.all([im ? im.decode().catch(() => undefined) : undefined, fonts]).then(() => {
+      return Promise.all([im ? im.decode().catch(() => undefined) : undefined, fonts]).then(() => {
         if (dead) return;
         const cv = canvases.current[i];
-        if (cv) paintCard(c, im && im.naturalWidth ? im : null, cv);
+        images.current[i] = im && im.naturalWidth ? im : null;
+        if (cv) paintCard(c, images.current[i], cv);
         eng?.refresh(i);
         if (!eng) flatten();
       });
     });
     if (!eng) flatten();
+    // Fly in only when every card is painted (or after 2.5 s on a slow connection), so nothing pops or stutters
+    let wait = 0;
+    void Promise.race([Promise.all(painted), new Promise((done) => (wait = window.setTimeout(done, 2500)))]).then(() => {
+      if (dead) return;
+      flewIn = { slug: category.slug, at: performance.now() };
+      eng?.start();
+    });
     return () => {
       dead = true;
+      clearTimeout(wait);
       eng?.dispose();
       engineRef.current = null;
     };
-  }, [CARDS, N, progress]);
+  }, [CARDS, N, progress, ready, category.slug]);
 
   useEffect(() => engineRef.current?.setTheme(dark), [dark]);
   useEffect(() => engineRef.current?.setReduced(reduced), [reduced]);
+
+  // Film on: the card drops its text and becomes a frame for the film. Film off: the text comes back.
+  useEffect(() => {
+    const c = playing === null ? undefined : CARDS[playing];
+    const cv = playing === null ? undefined : canvases.current[playing];
+    if (playing === null || !c || !cv) return;
+    const im = images.current[playing] ?? null;
+    paintCard(c, im, cv, ratio);
+    engineRef.current?.refresh(playing);
+    return () => {
+      paintCard(c, im, cv);
+      engineRef.current?.refresh(playing);
+    };
+  }, [playing, ratio, CARDS]);
 
   // scroll drives the camera; settle on the nearest card when scrolling stops
   useEffect(() => {
@@ -187,7 +277,6 @@ export default function Vortex({ category }: { category: WorkCategory }) {
     const onScroll = () => {
       const p = progress();
       engineRef.current?.setTarget(p);
-      if (p > 0.05) setScrolled(true);
       clearTimeout(t);
       t = window.setTimeout(() => {
         if (open !== null || indexOpen) return;
@@ -332,6 +421,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
     e.preventDefault();
   };
   const onCaseKey = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.target instanceof HTMLVideoElement) return; // arrows seek / change volume in the film
     if (e.key === "ArrowRight" || e.key === "ArrowDown") step(1);
     else if (e.key === "ArrowLeft" || e.key === "ArrowUp") step(-1);
     else return;
@@ -341,6 +431,46 @@ export default function Vortex({ category }: { category: WorkCategory }) {
   const cc = CARDS[cur]!;
   const hc = CARDS[Math.max(0, hover)]!;
   const isCase = open !== null;
+  const togglePlay = () => {
+    setRatio(16 / 9);
+    setPlaying((p) => (p === shownCase ? null : shownCase));
+  };
+  const box = filmFrame(ratio);
+  const pct = (v: number) => `${v * 100}%`;
+  const film = !isCase || !sc.video ? null : playing === shownCase ? (
+    <video
+      key={sc.video + shownCase}
+      src={sc.video}
+      poster={sc.img || undefined}
+      autoPlay
+      controls
+      playsInline
+      onLoadedMetadata={(e) => {
+        const { videoWidth: w, videoHeight: h } = e.currentTarget;
+        if (w && h) setRatio(w / h);
+      }}
+      onEnded={(e) => {
+        if (document.fullscreenElement === e.currentTarget) void document.exitFullscreen();
+        setPlaying(null);
+      }}
+      style={flat ? undefined : { left: pct(box.x), top: pct(box.y), width: pct(box.w), height: pct(box.h) }}
+      className={`absolute bg-black animate-[vx-fade_0.35s_var(--ease)_backwards] ${
+        flat ? "inset-0 m-auto aspect-[1.6] max-h-full max-w-full rounded-[18px] object-contain" : "rounded-[2.15cqw] object-cover"
+      }`}
+    />
+  ) : (
+    <button
+      key={`play-${shownCase}`}
+      type="button"
+      onClick={togglePlay}
+      aria-label={`Play ${sc.brand}`}
+      className="absolute inset-0 m-auto grid size-[72px] place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-[10px] transition-[background,transform] duration-200 ease-[var(--ease)] hover:scale-105 hover:bg-black/75 active:scale-95 animate-[vx-fade_0.5s_var(--ease)_0.7s_backwards] max-[760px]:size-[56px]"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" className="size-6 translate-x-[1px] fill-current">
+        <path d="M5 3v10l8-5z" />
+      </svg>
+    </button>
+  );
 
   return (
     <main
@@ -393,21 +523,17 @@ export default function Vortex({ category }: { category: WorkCategory }) {
           <Link
             href="/"
             aria-label={`${STUDIO}, home`}
-            className="pointer-events-auto justify-self-start font-logo uppercase text-[30px] leading-none animate-[vx-in_0.9s_var(--ease)_backwards] max-[760px]:text-[24px]"
+            className="pointer-events-auto justify-self-start animate-[vx-in_0.9s_var(--ease)_backwards]"
           >
-            <span className="max-[520px]:hidden">
-              Onset <span className="text-[var(--accent)]">Production</span>
-            </span>
-            <span className="min-[521px]:hidden">Onset</span>
-            <sup className="ml-0.5 align-[1.25em] font-sans text-[0.36em] font-semibold">®</sup>
+            <Logo />
           </Link>
           <nav
             aria-label="Studio"
             className="pointer-events-auto col-start-2 row-start-1 flex gap-1.5 max-[520px]:gap-1 transition-[opacity,transform] duration-300 ease-[var(--ease)] animate-[vx-in_0.9s_var(--ease)_0.16s_backwards] group-data-[case=true]/vx:pointer-events-none group-data-[case=true]/vx:-translate-y-2 group-data-[case=true]/vx:opacity-0"
           >
-            <Link href="/#work" className={`${glassBtn} inline-flex items-center gap-1.5 max-[520px]:w-9 max-[520px]:justify-center max-[520px]:!px-0`}>
+            <Link href={`/#work-${category.slug}`} scroll={false} className={`${glassBtn} inline-flex items-center gap-2 max-[520px]:w-10 max-[520px]:justify-center max-[520px]:!px-0`}>
               <span aria-hidden="true">←</span>
-              <span className="max-[520px]:sr-only">Back to Site</span>
+              <span className="max-[520px]:sr-only">Back to site</span>
             </Link>
             <button
               type="button"
@@ -418,24 +544,63 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                         }}
               className={`${glassBtn} disabled:opacity-40`}
             >
-              Index <sup className="ml-px text-[9px] tabular-nums text-[var(--mute)]">{REAL.length}</sup>
+              Index <span className="ml-1 font-medium tabular-nums text-[var(--mute)]">{REAL.length}</span>
             </button>
           </nav>
         </header>
 
-        {/* Caption: rolling counter + big name */}
+        {/* Keeps the text readable when a card passes behind it */}
         <div
-          aria-live="polite"
-          className="pointer-events-none absolute bottom-[clamp(22px,4.5vh,44px)] left-[var(--gut)] z-[2] w-[min(680px,62vw)] transition-[opacity,transform] duration-[400ms] ease-[var(--ease)] group-data-[case=true]/vx:translate-y-2 group-data-[case=true]/vx:opacity-0 group-data-[index=true]/vx:translate-y-2 group-data-[index=true]/vx:opacity-0 max-[760px]:bottom-[46px] max-[760px]:w-[calc(100%-var(--gut)*2)]"
-        >
-          <p className="mb-2 flex gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] tabular-nums text-[var(--mute)] animate-[vx-in_1s_var(--ease)_0.35s_backwards]">
-            <span className="text-[var(--accent)]">{category.title}</span>
-            <span aria-hidden="true">·</span>
-            <span aria-hidden="true" className="inline-block h-[1.3em] overflow-hidden leading-[1.3em] text-[var(--fg)]">
-              <span
-                className="flex flex-col transition-transform duration-[550ms] ease-[var(--ease)]"
-                style={{ transform: `translateY(${-cur * 1.3}em)` }}
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[62%] w-[min(900px,72vw)] bg-[radial-gradient(farthest-side_at_0%_100%,color-mix(in_srgb,var(--bg)_92%,transparent)_25%,transparent)] transition-opacity duration-500 ease-[var(--ease)] group-data-[case=true]/vx:opacity-0 max-[760px]:h-[44%] max-[760px]:w-full max-[760px]:bg-[linear-gradient(to_top,var(--bg)_45%,transparent)]"
+        />
+
+        {/* The project in front: tags, name, artist, short line (same style as the opened card) */}
+        <div className="pointer-events-none absolute bottom-[clamp(28px,5.5vh,56px)] left-[var(--gut)] z-[2] w-[min(560px,46vw)] transition-[opacity,transform] duration-[400ms] ease-[var(--ease)] group-data-[case=true]/vx:translate-y-2 group-data-[case=true]/vx:opacity-0 group-data-[index=true]/vx:translate-y-2 group-data-[index=true]/vx:opacity-0 max-[760px]:bottom-[46px] max-[760px]:w-[calc(100%-var(--gut)*2)]">
+          <p aria-live="polite" className="sr-only">
+            Project {cur + 1} of {N}: {cc.brand}
+            {cc.artist && ` by ${cc.artist}`}
+          </p>
+          <div aria-hidden="true" className={`relative ${ready ? "animate-[vx-in_1s_var(--ease)_0.35s_backwards]" : "opacity-0"}`}>
+            {CARDS.map((c, i) => (
+              <div
+                key={c.id}
+                className={`absolute bottom-0 left-0 w-full transition-[opacity,transform] duration-[600ms] ease-[var(--ease)] ${
+                  i === cur ? "translate-y-0 opacity-100 delay-[60ms]" : i < cur ? "-translate-y-6 opacity-0" : "translate-y-6 opacity-0"
+                }`}
               >
+                <p className="m-0 flex flex-wrap gap-2 text-[13px] leading-none font-bold">
+                  <span className="rounded-full px-3.5 py-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" style={{ background: c.color, color: c.ink }}>
+                    {category.title}
+                  </span>
+                  {c.year && <span className="rounded-full px-3.5 py-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28)]">{c.year}</span>}
+                </p>
+                <FitTitle
+                  text={c.brand}
+                  lines={2}
+                  className="mt-5 mb-0 font-display text-[length:var(--brand)] leading-[0.92] uppercase max-[760px]:mt-4"
+                />
+                {c.artist && (
+                  <p className="mt-2.5 text-[clamp(16px,1.35vw,20px)] leading-[1.15] font-medium uppercase [overflow-wrap:anywhere]">
+                    <span className="serif-em mr-[0.3em]">by</span>
+                    {c.artist}
+                  </p>
+                )}
+                {(c.ghost || c.headline) && (
+                  <p className="mt-3 line-clamp-2 text-[17px] leading-[1.35] text-[var(--soft)] max-[760px]:mt-2 max-[760px]:text-base">
+                    {c.ghost ? c.title : c.headline}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Ticks + progress bar */}
+        <div className="absolute right-[var(--gut)] bottom-[clamp(22px,4.5vh,44px)] z-[2] flex flex-col items-end gap-2.5 transition-[opacity,transform] duration-[400ms] ease-[var(--ease)] animate-[vx-in_1s_var(--ease)_0.45s_backwards] group-data-[case=true]/vx:pointer-events-none group-data-[case=true]/vx:translate-y-2 group-data-[case=true]/vx:opacity-0 max-[760px]:right-[var(--gut)] max-[760px]:bottom-[22px] max-[760px]:left-[var(--gut)] max-[760px]:items-stretch">
+          <p aria-hidden="true" className="m-0 flex text-xl leading-[1.3] font-medium tabular-nums max-[760px]:hidden">
+            <span className="inline-block h-[1.3em] overflow-hidden">
+              <span className="flex flex-col transition-transform duration-[550ms] ease-[var(--ease)]" style={{ transform: `translateY(${-cur * 1.3}em)` }}>
                 {CARDS.map((c, i) => (
                   <span key={c.id} className="h-[1.3em]">
                     {pad(i + 1)}
@@ -443,52 +608,8 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                 ))}
               </span>
             </span>
-            <span aria-hidden="true" className="leading-[1.3em]">
-              / {pad(N)}
-            </span>
-            <span className="sr-only">
-              Project {cur + 1} of {N}: {cc.brand}, {cc.title}
-            </span>
+            <span className="ml-[0.35em] text-[var(--mute)]">/ {pad(N)}</span>
           </p>
-          <div aria-hidden="true" className="relative h-[calc(var(--brand)*0.92+34px)] animate-[vx-in_1s_var(--ease)_0.35s_backwards] max-[760px]:h-[calc(var(--brand)*0.92+52px)]">
-            {CARDS.map((c, i) => (
-              <div
-                key={c.id}
-                className={`absolute top-0 left-0 transition-[opacity,transform] duration-[600ms] ease-[var(--ease)] ${
-                  i === cur ? "translate-y-0 opacity-100 delay-[60ms]" : i < cur ? "-translate-y-[42%] opacity-0" : "translate-y-[42%] opacity-0"
-                }`}
-              >
-                <h2 className="m-0 flex items-center gap-[0.14em] whitespace-nowrap font-display text-[length:var(--brand)] leading-[0.92] [text-shadow:0_2px_30px_color-mix(in_srgb,var(--bg)_70%,transparent)]">
-                  <i
-                    className="mb-[0.08em] size-[0.17em] flex-none rounded-full shadow-[0_0_0_0.05em_color-mix(in_srgb,var(--fg)_14%,transparent)]"
-                    style={{ background: c.color }}
-                  />
-                  {c.brand}
-                </h2>
-                <p className="mt-2.5 whitespace-nowrap text-[15px] font-medium max-[760px]:whitespace-normal max-[760px]:text-sm">
-                  {c.title}{" "}
-                  {!c.ghost && (
-                    <span className="font-normal text-[var(--mute)]">
-                      · {c.channels}
-                      {c.year && ` · ${c.year}`}
-                    </span>
-                  )}
-                </p>
-              </div>
-            ))}
-          </div>
-          <p
-            className={`mt-[18px] flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--mute)] transition-opacity duration-500 ease-[var(--ease)] animate-[vx-in_1s_var(--ease)_0.35s_backwards] max-[760px]:hidden ${
-              scrolled ? "opacity-0" : ""
-            }`}
-          >
-            <span aria-hidden="true" className="vx-scan relative h-px w-7 overflow-hidden bg-[var(--line)]" />
-            Scroll to travel · click a card to open
-          </p>
-        </div>
-
-        {/* Ticks + progress bar */}
-        <div className="absolute right-[var(--gut)] bottom-[clamp(22px,4.5vh,44px)] z-[2] flex flex-col items-end gap-2.5 transition-[opacity,transform] duration-[400ms] ease-[var(--ease)] animate-[vx-in_1s_var(--ease)_0.45s_backwards] group-data-[case=true]/vx:pointer-events-none group-data-[case=true]/vx:translate-y-2 group-data-[case=true]/vx:opacity-0 max-[760px]:right-[var(--gut)] max-[760px]:bottom-[22px] max-[760px]:left-[var(--gut)] max-[760px]:items-stretch">
           <ol className="m-0 flex list-none p-0 max-[760px]:hidden">
             {CARDS.map((c, i) => (
               <li key={c.id}>
@@ -500,7 +621,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                   onClick={() => goTo(i)}
                   className="group/tick relative block h-[30px] w-3.5 border-0 bg-transparent p-0 before:absolute before:bottom-0 before:left-1.5 before:h-3 before:w-0.5 before:origin-bottom before:rounded-sm before:bg-[var(--fg)] before:opacity-25 before:transition-[transform,opacity,background] before:duration-300 before:ease-[var(--spring)] before:content-[''] hover:before:scale-y-[1.45] hover:before:opacity-60 aria-[current=true]:before:scale-y-[2.2] aria-[current=true]:before:bg-[var(--c)] aria-[current=true]:before:opacity-100 focus-visible:rounded focus-visible:outline-offset-0"
                 >
-                  <span className="pointer-events-none absolute bottom-[calc(100%+6px)] left-[7px] -translate-x-1/2 translate-y-1 scale-[0.92] whitespace-nowrap rounded-lg bg-[var(--fg)] px-[9px] py-[5px] font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--bg)] opacity-0 transition-[opacity,transform] duration-200 ease-[var(--ease)] group-hover/tick:translate-y-0 group-hover/tick:scale-100 group-hover/tick:opacity-100 group-focus-visible/tick:translate-y-0 group-focus-visible/tick:scale-100 group-focus-visible/tick:opacity-100">
+                  <span className="pointer-events-none absolute bottom-[calc(100%+6px)] left-[7px] -translate-x-1/2 translate-y-1 scale-[0.92] whitespace-nowrap rounded-lg bg-[var(--fg)] px-2.5 py-1.5 text-[13px] leading-none font-bold text-[var(--bg)] opacity-0 transition-[opacity,transform] duration-200 ease-[var(--ease)] group-hover/tick:translate-y-0 group-hover/tick:scale-100 group-hover/tick:opacity-100 group-focus-visible/tick:translate-y-0 group-focus-visible/tick:scale-100 group-focus-visible/tick:opacity-100">
                     {c.brand}
                   </span>
                 </button>
@@ -516,13 +637,13 @@ export default function Vortex({ category }: { category: WorkCategory }) {
         <div aria-hidden="true" className="pointer-events-none fixed top-0 left-0 z-[6] [@media(hover:none)]:hidden">
           <div ref={cursorRef} className="absolute top-0 left-0">
             <span
-              className={`inline-flex origin-top-left items-center gap-2 whitespace-nowrap rounded-full bg-[var(--fg)] py-2 pr-[13px] pl-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--bg)] shadow-[var(--shadow)] transition-[opacity,transform] ease-[var(--spring)] [transition-duration:160ms,240ms] ${
+              className={`inline-flex origin-top-left items-center gap-2 whitespace-nowrap rounded-full bg-[var(--fg)] py-2 pr-[13px] pl-2.5 text-sm leading-none font-bold text-[var(--bg)] shadow-[var(--shadow)] transition-[opacity,transform] ease-[var(--spring)] [transition-duration:160ms,240ms] ${
                 hover >= 0 && !isCase ? "translate-x-[18px] translate-y-[18px] scale-100 opacity-100" : "translate-x-[18px] translate-y-[18px] scale-[0.6] opacity-0"
               }`}
             >
               <i className="size-2 rounded-full shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--bg)_40%,transparent)]" style={{ background: hc.color }} />
               {hc.brand}
-              <b className="font-normal opacity-55">{hc.ghost ? "Soon" : "View"}</b>
+              <b className="font-medium opacity-60">{hc.ghost ? "Soon" : "View"}</b>
             </span>
           </div>
         </div>
@@ -541,61 +662,64 @@ export default function Vortex({ category }: { category: WorkCategory }) {
         >
           <div
             ref={slotRef}
-            className="vx-slot pointer-events-none absolute top-[104px] right-[calc(min(420px,34vw)+var(--gut)+clamp(24px,4vw,72px))] bottom-20 left-[clamp(16px,4vw,72px)] grid place-items-center group-data-[case=true]/vx:pointer-events-auto max-[760px]:top-[72px] max-[760px]:right-[var(--gut)] max-[760px]:bottom-auto max-[760px]:left-[var(--gut)] max-[760px]:h-[calc((100vw-var(--gut)*2)/1.6)]"
+            className="vx-slot pointer-events-none absolute top-[116px] right-[calc(min(420px,34vw)+var(--gut)+clamp(24px,4vw,72px))] bottom-20 left-[clamp(16px,4vw,72px)] grid place-items-center group-data-[case=true]/vx:pointer-events-auto max-[760px]:top-[72px] max-[760px]:right-[var(--gut)] max-[760px]:bottom-auto max-[760px]:left-[var(--gut)] max-[760px]:h-[calc((100vw-var(--gut)*2)/1.6)]"
           >
             {flat && (
               // eslint-disable-next-line @next/next/no-img-element -- data: URL painted on a canvas
               <img src={flat[shownCase]} alt="" className="size-full object-contain opacity-0 transition-opacity duration-300 group-data-[case=true]/vx:opacity-100" />
             )}
-            {isCase && playing !== shownCase && sc.video && (
-              <button
-                type="button"
-                onClick={() => setPlaying(shownCase)}
-                aria-label={`Play ${sc.brand}`}
-                className="absolute inset-0 m-auto grid size-[72px] place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-[10px] transition-[background,transform] duration-200 ease-[var(--ease)] hover:scale-105 hover:bg-black/75 active:scale-95 animate-[vx-in_0.5s_var(--ease)_0.6s_backwards] max-[760px]:size-[56px]"
-              >
-                <svg viewBox="0 0 16 16" aria-hidden="true" className="size-6 translate-x-[1px] fill-current">
-                  <path d="M5 3v10l8-5z" />
-                </svg>
-              </button>
-            )}
-            {playing === shownCase && sc.video && (
-              <video
-                key={sc.video + shownCase}
-                src={sc.video}
-                poster={sc.img || undefined}
-                autoPlay
-                controls
-                playsInline
-                className="absolute inset-0 m-auto aspect-[1.6] max-h-full max-w-full rounded-[18px] bg-black object-contain shadow-[var(--shadow)] animate-[vx-rise_0.5s_var(--ease)_backwards]"
-              />
-            )}
+            {flat && film}
           </div>
+
+          {/* Glued to the 3D card by the engine: the play button and the film tilt with it */}
+          {!flat && (
+            <div
+              ref={glueRef}
+              className="pointer-events-none absolute top-0 left-0 origin-top-left [container-type:size] group-data-[case=true]/vx:pointer-events-auto"
+            >
+              {film}
+            </div>
+          )}
+
+          {/* Darkens the tunnel behind the text so it stays easy to read */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-[calc(min(420px,34vw)+var(--gut)+clamp(12px,2vw,36px))] bg-[linear-gradient(to_left,var(--bg)_85%,transparent)] opacity-0 transition-opacity duration-500 ease-[var(--ease)] group-data-[case=true]/vx:opacity-90 max-[760px]:inset-x-0 max-[760px]:top-[calc(72px+(100vw-var(--gut)*2)/1.6+10px)] max-[760px]:w-auto max-[760px]:bg-[linear-gradient(to_top,var(--bg)_96%,transparent)]"
+          />
 
           <article
             key={shownCase}
             data-vx-scroll
             style={{ "--c": sc.color } as Vars}
-            className="absolute top-[104px] right-[var(--gut)] bottom-20 flex w-[min(420px,34vw)] flex-col justify-center opacity-0 transition-opacity duration-200 ease-[var(--ease)] group-data-[case=true]/vx:opacity-100 max-[760px]:top-[calc(72px+(100vw-var(--gut)*2)/1.6+12px)] max-[760px]:bottom-0 max-[760px]:left-[var(--gut)] max-[760px]:w-auto max-[760px]:justify-start max-[760px]:overflow-y-auto max-[760px]:overscroll-contain max-[760px]:pt-2 max-[760px]:pb-8"
+            className="absolute top-[88px] right-[var(--gut)] bottom-14 flex w-[min(420px,34vw)] flex-col overflow-y-auto overscroll-contain opacity-0 transition-opacity duration-200 ease-[var(--ease)] [scrollbar-width:none] group-data-[case=true]/vx:opacity-100 max-[760px]:top-[calc(72px+(100vw-var(--gut)*2)/1.6+12px)] max-[760px]:bottom-0 max-[760px]:left-[var(--gut)] max-[760px]:w-auto max-[760px]:pt-3 max-[760px]:pb-8"
           >
-            <p style={{ "--i": 0 } as Vars} className={`m-0 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] tabular-nums text-[var(--mute)] ${rise}`}>
-              <i className="size-2 rounded-full bg-[var(--c)] shadow-[0_0_0_1px_var(--line)]" />
-              {category.title} · {pad(REAL.indexOf(shownCase) + 1)} / {pad(REAL.length)}
-              {sc.year && ` · ${sc.year}`}
-            </p>
-            <h2
-              id="vx-case-title"
-              style={{ "--i": 1 } as Vars}
-              className={`mt-3.5 mb-1 font-display text-[clamp(46px,5.2vw,84px)] leading-[0.92] tracking-[0.01em] max-[760px]:mt-2.5 max-[760px]:text-[48px] ${rise}`}
-            >
-              {sc.brand}
-            </h2>
-            <p style={{ "--i": 2 } as Vars} className={`m-0 text-xl font-medium tracking-[-0.01em] max-[760px]:text-[17px] ${rise}`}>
-              {sc.title}
-            </p>
-            <p style={{ "--i": 3 } as Vars} className={`mt-[18px] max-w-[40ch] text-[15px] leading-[1.55] text-[var(--soft)] max-[760px]:mt-3 max-[760px]:text-sm ${rise}`}>
-              {sc.text}
-            </p>
+            <div className="my-auto w-full max-[760px]:my-0">
+            <ul style={{ "--i": 0 } as Vars} aria-label="Category and year" className={`m-0 flex list-none flex-wrap gap-2 p-0 text-[13px] leading-none font-bold ${rise}`}>
+              <li className="rounded-full px-3.5 py-2" style={{ background: sc.color, color: sc.ink }}>
+                {category.title}
+              </li>
+              {sc.year && <li className="rounded-full px-3.5 py-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28)]">{sc.year}</li>}
+            </ul>
+            <div style={{ "--i": 1 } as Vars} className={`mt-6 max-[760px]:mt-4 ${rise}`}>
+              <FitTitle
+                id="vx-case-title"
+                text={sc.brand}
+                lines={3}
+                className="m-0 font-display text-[clamp(52px,5.6vw,92px)] leading-[0.9] uppercase max-[760px]:text-[56px]"
+              />
+              {sc.artist && (
+                <p className="mt-3 text-[clamp(17px,1.45vw,22px)] leading-[1.15] font-medium uppercase [overflow-wrap:anywhere]">
+                  <span className="serif-em mr-[0.3em]">by</span>
+                  {sc.artist}
+                </p>
+              )}
+            </div>
+            {(sc.headline || sc.text) && (
+              <div style={{ "--i": 2 } as Vars} className={`mt-6 max-[760px]:mt-4 ${rise}`}>
+                {sc.headline && <p className="m-0 text-[19px] leading-[1.3] font-medium">{sc.headline}</p>}
+                {sc.text && <p className="mt-2 max-w-[42ch] text-base leading-[1.5] text-[var(--soft)]">{sc.text}</p>}
+              </div>
+            )}
             {sc.stats.length > 0 && (
               <ul
                 style={{ "--i": 4 } as Vars}
@@ -611,24 +735,39 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                 ))}
               </ul>
             )}
-            <dl style={{ "--i": 5 } as Vars} className={`mt-[22px] grid ${rise}`}>
+            {/* Credits, set like the end titles of a film: what on the left, who / where on the right */}
+            <dl
+              style={{ "--i": 5 } as Vars}
+              className={`mt-7 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-7 gap-y-3.5 border-t border-[var(--line)] pt-6 max-[760px]:mt-5 max-[760px]:pt-5 ${rise}`}
+            >
               {[
                 ["Role", sc.role],
-                ["Channels", sc.channels],
-              ].map(([dt, dd]) => (
-                <div key={dt} className="flex justify-between gap-4 border-t border-[var(--line)] py-2.5 text-sm">
-                  <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--mute)]">{dt}</dt>
-                  <dd className="m-0 text-right font-medium">{dd}</dd>
-                </div>
-              ))}
+                ["Released on", sc.released],
+              ]
+                .filter(([, dd]) => dd)
+                .map(([dt, dd]) => (
+                  <Fragment key={dt}>
+                    <dt className="text-[15px] text-[var(--mute)]">{dt}</dt>
+                    <dd className="m-0 text-[17px] leading-[1.35] font-medium">
+                      {(dd ?? "")
+                        .split(/\s*[,·]\s*/)
+                        .filter(Boolean)
+                        .map((part) => (
+                          <span key={part} className="block">
+                            {part}
+                          </span>
+                        ))}
+                    </dd>
+                  </Fragment>
+                ))}
             </dl>
-            <div style={{ "--i": 6 } as Vars} className={`mt-6 flex items-center justify-between gap-3 ${rise}`}>
+            <div style={{ "--i": 6 } as Vars} className={`mt-8 max-[760px]:mt-6 flex items-center justify-between gap-3 ${rise}`}>
               {sc.link && !sc.video ? (
                 <a
                   href={sc.link}
                   target="_blank"
                   rel="noreferrer"
-                  className="group/cta inline-flex h-[46px] items-center gap-2 rounded-full bg-[var(--fg)] pr-5 pl-[22px] font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--bg)] transition-transform duration-200 active:scale-[0.96]"
+                  className="group/cta inline-flex h-[52px] items-center gap-2.5 rounded-full bg-[var(--fg)] pr-6 pl-7 text-base font-bold text-[var(--bg)] transition-[transform,background] duration-200 hover:bg-white active:scale-[0.96]"
                 >
                   Watch film
                   <svg viewBox="0 0 16 16" aria-hidden="true" className={`${icon} transition-transform duration-300 ease-[var(--spring)] group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5`}>
@@ -638,16 +777,16 @@ export default function Vortex({ category }: { category: WorkCategory }) {
               ) : sc.video ? (
                 <button
                   type="button"
-                  onClick={() => setPlaying((p) => (p === shownCase ? null : shownCase))}
-                  className="inline-flex h-[46px] items-center gap-2 rounded-full border-0 bg-[var(--fg)] pr-5 pl-[22px] font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--bg)] transition-transform duration-200 active:scale-[0.96]"
+                  onClick={togglePlay}
+                  className="inline-flex h-[52px] items-center gap-2.5 rounded-full border-0 bg-[var(--fg)] pr-6 pl-7 text-base font-bold text-[var(--bg)] transition-[transform,background] duration-200 hover:bg-white active:scale-[0.96]"
                 >
                   {playing === shownCase ? "Stop film" : "Play film"}
                   <svg viewBox="0 0 16 16" aria-hidden="true" className={icon}>
-                    {playing === shownCase ? <path d="M5.5 4v8M10.5 4v8" /> : <path d="M5.5 3.5v9l7-4.5z" />}
+                    {playing === shownCase ? <rect x="4" y="4" width="8" height="8" rx="1" className="fill-current" /> : <path d="M5 3.5v9l7.5-4.5z" className="fill-current" />}
                   </svg>
                 </button>
               ) : (
-                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--mute)]">Film coming soon</span>
+                <span className="text-base font-medium text-[var(--mute)]">Film coming soon</span>
               )}
               <div className="flex gap-1.5">
                 {sc.link && sc.video && (
@@ -668,6 +807,7 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                   </svg>
                 </button>
               </div>
+            </div>
             </div>
           </article>
 
@@ -707,20 +847,20 @@ export default function Vortex({ category }: { category: WorkCategory }) {
                     onClick={() => openCase(i)}
                     onPointerEnter={() => goTo(i)}
                     onFocus={() => goTo(i)}
-                    className={`group/row grid w-full grid-cols-[24px_9px_auto_1fr_auto] items-center gap-3 border-0 bg-transparent py-[11px] text-left text-base transition-colors hover:text-[var(--fg)] focus-visible:rounded-lg focus-visible:outline-offset-[-2px] max-[760px]:grid-cols-[22px_9px_1fr_auto] max-[760px]:text-[15px] ${
+                    className={`group/row grid w-full grid-cols-[24px_9px_minmax(0,auto)_minmax(0,1fr)_auto] items-center gap-3 border-0 bg-transparent py-[11px] text-left text-base transition-colors hover:text-[var(--fg)] focus-visible:rounded-lg focus-visible:outline-offset-[-2px] max-[760px]:grid-cols-[22px_9px_minmax(0,1fr)_auto] max-[760px]:text-[15px] ${
                       i === cur ? "text-[var(--fg)]" : "text-[var(--mute)]"
                     }`}
                   >
-                    <span className="font-mono text-[11px] tabular-nums text-[var(--mute)]">{pad(k + 1)}</span>
+                    <span className="text-sm font-medium tabular-nums text-[var(--mute)]">{pad(k + 1)}</span>
                     <i
                       className={`size-[9px] rounded-full shadow-[0_0_0_1px_var(--line)] transition-transform duration-300 ease-[var(--spring)] group-hover/row:scale-[1.35] ${i === cur ? "scale-[1.35]" : ""}`}
                       style={{ background: c.color }}
                     />
-                    <span className="font-display text-[22px] leading-none transition-transform duration-300 ease-[var(--ease)] group-hover/row:translate-x-1">
+                    <span className="font-display text-[20px] leading-none uppercase [overflow-wrap:anywhere] transition-transform duration-300 ease-[var(--ease)] group-hover/row:translate-x-1">
                       {c.brand}
                     </span>
                     <span className="truncate text-sm opacity-80 max-[760px]:hidden">{c.title}</span>
-                    <span className="font-mono text-[11px] tabular-nums">{c.year}</span>
+                    <span className="text-sm font-medium tabular-nums">{c.year}</span>
                   </button>
                 </li>
               );

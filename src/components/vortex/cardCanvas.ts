@@ -68,14 +68,34 @@ function fit(c: Ctx, lines: string[], max: number, width: number) {
   return s;
 }
 
-/** Brand name with a coloured dot. */
-function chip(c: Ctx, it: Campaign, x: number, y: number, size: number, ink: string, align: "left" | "right" = "right") {
+/**
+ * What the small label says and how big it can be inside `width` (dot included).
+ * null = no label: the project has no artist and repeating a long title would only crowd the card.
+ */
+function chipFor(c: Ctx, it: Campaign, max: number, min: number, width: number) {
+  let label = (it.artist || it.brand).toUpperCase();
+  if (!it.artist) width = Math.min(width, 360);
+  const wide = (size: number) => {
+    c.font = `500 ${size}px ${F.display}`;
+    return c.measureText(label).width + size * 0.84;
+  };
+  let size = max;
+  while (size > min && wide(size) > width) size -= 1;
+  if (!it.artist && size < max) return null;
+  if (wide(size) > width) {
+    while (label.length > 1 && wide(size) > width - size * 0.6) label = label.slice(0, -1).trimEnd();
+    label += "…";
+  }
+  return { label, size, width: wide(size) };
+}
+
+/** Artist (or project) name with a coloured dot. */
+function chip(c: Ctx, it: Campaign, label: string, x: number, y: number, size: number, ink: string, align: "left" | "right" = "right") {
   c.font = `500 ${size}px ${F.display}`;
   c.letterSpacing = `${size * -0.01}px`;
   c.textAlign = align;
   c.textBaseline = "middle";
   c.fillStyle = ink;
-  const label = it.brand.toUpperCase();
   const tw = c.measureText(label).width;
   const r = size * 0.3;
   const left = align === "right" ? x - tw : x;
@@ -91,7 +111,21 @@ function chip(c: Ctx, it: Campaign, x: number, y: number, size: number, ink: str
   c.letterSpacing = "0px";
 }
 
-export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTMLCanvasElement = document.createElement("canvas")) {
+/** Where the film plays on the card: the biggest box of the film's own shape, inside a thin coloured edge (0..1 of the card). */
+export function filmFrame(ratio: number) {
+  const edge = 18;
+  const w = Math.min(W - edge * 2, (H - edge * 2) * ratio);
+  const h = w / ratio;
+  return { x: (W - w) / 2 / W, y: (H - h) / 2 / H, w: w / W, h: h / H };
+}
+
+/** `film` = the film is playing on the card: no text, just the coloured edge around the film (value = its width / height). */
+export function paintCard(
+  it: Campaign,
+  im: HTMLImageElement | null,
+  canvas: HTMLCanvasElement = document.createElement("canvas"),
+  film?: number,
+) {
   F = siteFonts();
   canvas.width = W;
   canvas.height = H;
@@ -100,7 +134,17 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
   c.clearRect(0, 0, W, H);
   c.fillStyle = it.color;
   c.fillRect(0, 0, W, H);
+  if (film) {
+    const f = filmFrame(film);
+    c.save();
+    rrect(c, f.x * W, f.y * H, f.w * W, f.h * H, 22);
+    c.clip();
+    cover(c, im, it, f.x * W, f.y * H, f.w * W, f.h * H);
+    c.restore();
+    return canvas;
+  }
   const lines = it.line.toUpperCase().split("\n");
+  const one = lines.length === 1; // a short, one-word title can be bigger
   const m = 30;
   if (it.layout === "band") {
     c.save();
@@ -108,7 +152,9 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
     c.clip();
     cover(c, im, it, m, 168, W - m * 2, H - 168 - m);
     c.restore();
-    const s = fit(c, lines, 74, 620);
+    // the label gets its space first, the title takes the rest: they can never overlap
+    const tag = chipFor(c, it, 40, 24, 400);
+    const s = fit(c, lines, one ? 112 : 74, W - m * 2 - 22 - (tag ? tag.width + 36 : 0));
     c.fillStyle = it.ink;
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
@@ -117,7 +163,7 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
     const y0 = 168 / 2 - (lh * lines.length) / 2 + s * 0.78;
     lines.forEach((l, i) => c.fillText(l, m + 12, y0 + i * lh));
     c.letterSpacing = "0px";
-    chip(c, it, W - m - 10, 64, 40, it.ink);
+    if (tag) chip(c, it, tag.label, W - m - 10, one ? 84 : 64, tag.size, it.ink);
   } else if (it.layout === "side") {
     c.save();
     rrect(c, 250, m, W - 250 - m, H - m * 2, 20);
@@ -127,7 +173,7 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
     c.save();
     c.translate(m + 8, H - m - 4);
     c.rotate(-Math.PI / 2);
-    const s = fit(c, lines, 124, H - m * 2 - 96);
+    const s = fit(c, lines, one ? 170 : 124, H - m * 2 - 24);
     c.fillStyle = it.ink;
     c.textAlign = "left";
     c.textBaseline = "top";
@@ -136,7 +182,8 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
     lines.forEach((l, i) => c.fillText(l, 0, i * lh));
     c.restore();
     c.letterSpacing = "0px";
-    chip(c, it, W - m - 26, m + 44, 34, "#EDE6DA");
+    const tag = chipFor(c, it, 34, 22, W - 250 - m - 160);
+    if (tag) chip(c, it, tag.label, W - m - 26, m + 44, tag.size, "#EDE6DA");
   } else {
     c.save();
     rrect(c, 18, 18, W - 36, H - 36, 22);
@@ -148,7 +195,7 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
     c.restore();
-    const s = fit(c, lines, 84, 640);
+    const s = fit(c, lines, one ? 120 : 84, W - 116);
     c.fillStyle = "#EDE6DA";
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
@@ -156,14 +203,14 @@ export function paintCard(it: Campaign, im: HTMLImageElement | null, canvas: HTM
     const lh = s * 0.9;
     lines.forEach((l, i) => c.fillText(l, 58, H - 62 - (lines.length - 1 - i) * lh));
     c.letterSpacing = "0px";
-    c.font = `500 32px ${F.display}`;
-    c.letterSpacing = "1px";
-    const pw = c.measureText(it.brand.toUpperCase()).width + 74;
-    c.letterSpacing = "0px";
-    c.fillStyle = it.color;
-    rrect(c, W - 18 - pw - 22, 40, pw, 54, 27);
-    c.fill();
-    chip(c, it, W - 18 - 44, 67, 32, it.ink);
+    const tag = chipFor(c, it, 32, 22, W - 200);
+    if (tag) {
+      const pw = tag.width + 48;
+      c.fillStyle = it.color;
+      rrect(c, W - 18 - pw - 22, 40, pw, 54, 27);
+      c.fill();
+      chip(c, it, tag.label, W - 18 - 44, 67, tag.size, it.ink);
+    }
   }
   return canvas;
 }

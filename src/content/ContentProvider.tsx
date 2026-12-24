@@ -32,6 +32,8 @@ type ContentContextValue = {
   content: ContentSnapshot;
   /** "saved" until fresh data from the database has arrived */
   source: "saved" | "live";
+  /** true once the first check for fresh data is over (it worked or it failed) */
+  checked: boolean;
 };
 
 const ContentContext = createContext<ContentContextValue | null>(null);
@@ -53,7 +55,7 @@ async function fetchLatest(signal: AbortSignal): Promise<ContentSnapshot | null>
 }
 
 export function ContentProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<ContentContextValue>({ content: BUILD_CONTENT, source: "saved" });
+  const [state, setState] = useState<ContentContextValue>({ content: BUILD_CONTENT, source: "saved", checked: false });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -62,7 +64,8 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     const refresh = () => {
       lastFetch = Date.now();
       void fetchLatest(controller.signal).then((latest) => {
-        if (latest) setState({ content: latest, source: "live" });
+        if (latest) setState({ content: latest, source: "live", checked: true });
+        else if (!controller.signal.aborted) setState((s) => (s.checked ? s : { ...s, checked: true }));
       });
     };
 
@@ -108,6 +111,11 @@ export function useWorkCategories(): PublicWorkCategory[] {
   const { content } = useContent();
   const text = JSON.stringify(content.workCategories);
   return useMemo(() => JSON.parse(text) as PublicWorkCategory[], [text]);
+}
+
+/** False while the first check for fresh data is still running. */
+export function useContentChecked(): boolean {
+  return useContent().checked;
 }
 
 /** Prices for the "Plan your production" calculator (edited in the admin panel). */

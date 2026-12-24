@@ -505,6 +505,7 @@ export default function WorkTimeline() {
     <section
       ref={sectionRef}
       id="work-categories"
+      data-steps={SCROLL_STEPS} // read by scroll-to-hash.tsx
       aria-label="Our work, step by step"
       className="relative bg-grain"
       style={{ height: `${SECTION_HEIGHT_SVH}svh` }}

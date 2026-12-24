@@ -142,11 +142,18 @@ interface Rig {
   fov: number;
 }
 
+/* The opening: once every card is painted, the scene fades in and drifts forward to the first card. */
+const INTRO_CARDS = 1.5; // how far back it starts (in cards)
+const INTRO_SECONDS = 2.6; // higher = calmer
+const SWAY = 0.06; // how far the ring rocks from side to side (radians)
+
 export interface VortexOptions {
   canvases: HTMLCanvasElement[];
   colors: string[];
   dark: boolean;
   reduced: boolean;
+  /** Play the slow fly-in (false = start on the first card right away). */
+  intro: boolean;
   onFrame?: (disp: number) => void;
 }
 
@@ -164,7 +171,14 @@ export class VortexEngine {
   h = 1;
   rig: Rig = { axis: new THREE.Vector2(), r: 3, step: 1, dz: 2, z0: -5, tilt: 0.8, theta0: 2.2, fov: 52 };
   target = 0;
-  disp = -5.5;
+  disp = 0;
+  /** where the scroll has brought the camera (disp = this minus what is left of the intro) */
+  pos = 0;
+  /** 0 → 1 through the intro, only moves after start() */
+  intro = 1;
+  started = false;
+  sway = 0;
+  slow = 0; // seconds of low frame rate in a row
   warp = 0;
   spin = 0;
   travel = 0;
@@ -177,6 +191,11 @@ export class VortexEngine {
   openIdx: number | null = null;
   openAny = 0;
   slot: HTMLElement | null = null;
+  /** HTML layer glued to the open card (play button, film). */
+  overlay: HTMLElement | null = null;
+  overlayW = 0;
+  tilt = new THREE.Vector2();
+  mvp = new THREE.Matrix4();
   m4 = new THREE.Matrix4();
   v1 = new THREE.Vector3();
   v2 = new THREE.Vector3();
@@ -208,7 +227,9 @@ export class VortexEngine {
     this.dark = o.dark;
     this.reduced = o.reduced;
     this.onFrame = o.onFrame;
-    if (this.reduced) this.disp = 0;
+    this.intro = o.intro && !o.reduced ? 0 : 1;
+    this.renderer.domElement.style.opacity = "0";
+    this.renderer.domElement.style.transition = `opacity ${this.intro ? 0.3 : 1.2}s ease-out`;
     this.colors = o.colors.map(hex);
 
     const tri = new THREE.BufferGeometry();
@@ -266,18 +287,25 @@ export class VortexEngine {
   frame = (now: number) => {
     if (!this.running) return;
     this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const real = (now - this.last) / 1000;
+    // A slow computer gets a longer move, never a jump
+    const dt = Math.min(0.05, real);
     this.last = now;
+    this.keepSmooth(real);
     this.time += dt;
     const n = this.cards.length;
     const p = this.rig;
     const red = this.reduced;
-    const prev = this.disp;
-    this.disp += (this.target - this.disp) * (1 - Math.exp(-dt * (red ? 40 : 6)));
-    const speed = dt > 0 ? (this.disp - prev) / dt : 0;
+    const prev = this.pos;
+    this.pos += (this.target - this.pos) * (1 - Math.exp(-dt * (red ? 40 : 6)));
+    const speed = dt > 0 ? (this.pos - prev) / dt : 0;
+    if (this.started && this.intro < 1) this.intro = Math.min(1, this.intro + Math.min(dt, 0.034) / INTRO_SECONDS);
+    this.disp = this.pos - INTRO_CARDS * (1 - easeInOutCubic(this.intro));
     const warpTo = red ? 0 : clamp(Math.abs(speed) * 0.32, 0, 1.3);
     this.warp += (warpTo - this.warp) * (1 - Math.exp(-dt * 5));
     if (!red) this.spin += dt * 0.03 * (1 - this.openAny * 0.7);
+    // The ring rocks gently instead of turning, so the front card never drifts over the text
+    this.sway = red ? 0 : Math.sin(this.time * 0.35) * SWAY;
     this.travel = this.disp * 0.5 + (red ? 0 : this.time * 0.04);
     this.onFrame?.(this.disp);
     const openTo = this.openIdx === null ? 0 : 1;
@@ -285,6 +313,9 @@ export class VortexEngine {
     const lk = red ? 0 : 1;
     this.look.x += (this.pointer.x * lk - this.look.x) * (1 - Math.exp(-dt * 3));
     this.look.y += (this.pointer.y * lk - this.look.y) * (1 - Math.exp(-dt * 3));
+    // the open card leans towards the mouse, softly, so a film playing on it doesn't jitter
+    this.tilt.x += (this.pointer.x * lk - this.tilt.x) * (1 - Math.exp(-dt * 8));
+    this.tilt.y += (this.pointer.y * lk - this.tilt.y) * (1 - Math.exp(-dt * 8));
     this.camera.rotation.set(this.look.y * 0.035, -this.look.x * 0.05, 0);
     this.camera.updateMatrixWorld();
 
@@ -305,11 +336,13 @@ export class VortexEngine {
     let sx = 0;
     let sy = 0;
     let sd = 4;
+    let sw = 0; // its width in px
     if (this.slot && (this.openIdx !== null || this.openAny > 0.01)) {
       const hr = this.host.getBoundingClientRect();
       const r = this.slot.getBoundingClientRect();
       const px = Math.max(40, Math.min(r.width, r.height * 1.6));
       const tf = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+      sw = px;
       sd = (CW * this.h) / (2 * px * tf);
       const ppu = this.h / (2 * sd * tf);
       sx = (r.left - hr.left + r.width / 2 - this.w / 2) / ppu;
@@ -321,7 +354,7 @@ export class VortexEngine {
       const u = c.u;
       let X = (((j - this.disp) % n) + n) % n;
       if (X > n - 2.5) X -= n;
-      const th = p.theta0 + X * p.step * (1 - this.warp * 0.06) + this.spin;
+      const th = p.theta0 + X * p.step * (1 - this.warp * 0.06) + this.sway;
       const z = p.z0 - X * p.dz * (1 + this.warp * 0.2);
       const co = Math.cos(th);
       const si = Math.sin(th);
@@ -349,7 +382,7 @@ export class VortexEngine {
       }
       if (ov > 1e-4) {
         this.v2.set(sx, sy, -sd).applyMatrix4(this.camera.matrixWorld);
-        this.e1.set(this.pointer.y * 0.1 * (red ? 0 : 1), -this.pointer.x * 0.14 * (red ? 0 : 1), 0);
+        this.e1.set(this.tilt.y * 0.1, -this.tilt.x * 0.14, 0);
         this.q2.setFromEuler(this.e1).premultiply(this.camera.quaternion);
         this.v1.lerp(this.v2, ov);
         const arc = Math.sin(Math.PI * ov) * (red ? 0 : 1);
@@ -379,7 +412,57 @@ export class VortexEngine {
       c.mat.depthTest = ov < 0.02;
     }
     this.renderer.render(this.scene, this.camera);
+    const openCard = this.openIdx === null ? undefined : this.cards[this.openIdx];
+    if (this.overlay && openCard && sw) this.glue(this.overlay, openCard.mesh, Math.round(sw));
   };
+
+  /**
+   * Puts an HTML element exactly on a card, in the same perspective, with a CSS matrix3d.
+   * The element's own pixels are mapped: element -> card -> camera -> screen.
+   */
+  glue(el: HTMLElement, mesh: THREE.Mesh, w: number) {
+    if (w !== this.overlayW || !el.style.width) {
+      this.overlayW = w;
+      el.style.width = `${w}px`;
+      el.style.height = `${w / 1.6}px`;
+    }
+    mesh.updateMatrixWorld();
+    const e = this.mvp
+      .multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
+      .multiply(mesh.matrixWorld).elements;
+    const k = CW / w; // world units per CSS pixel
+    // clip-space x, y, w for: one px right, one px down, the top-left corner
+    const at = (r: number) => {
+      const x = (e[r] ?? 0) * k;
+      const y = -(e[4 + r] ?? 0) * k;
+      return [x, y, (e[r] ?? 0) * (-CW / 2) + (e[4 + r] ?? 0) * (CH / 2) + (e[12 + r] ?? 0)] as const;
+    };
+    const cx = at(0);
+    const cy = at(1);
+    const cw = at(3);
+    const n = cw[2] || 1;
+    const col = (i: 0 | 1 | 2) =>
+      `${(((cx[i] + cw[i]) / 2) * this.w) / n},${(((cw[i] - cy[i]) / 2) * this.h) / n},0,${cw[i] / n}`;
+    el.style.transform = `matrix3d(${col(0)},${col(1)},0,0,1,0,${col(2)})`;
+  }
+
+  /** Everything is painted: show the scene and begin the fly-in. */
+  start() {
+    if (this.started) return;
+    this.started = true;
+    this.renderer.domElement.style.opacity = "1";
+  }
+
+  /** Under ~38 fps for a second: draw fewer pixels, so weak computers stay smooth. */
+  keepSmooth(real: number) {
+    if (!this.started || real > 0.4) return; // a tab switch or one long hiccup says nothing
+    this.slow = real > 0.026 ? this.slow + real : Math.max(0, this.slow - real * 2);
+    const pr = this.renderer.getPixelRatio();
+    if (this.slow < 1 || pr <= 0.8) return;
+    this.slow = 0;
+    this.renderer.setPixelRatio(Math.max(0.8, pr * 0.75));
+    this.resize();
+  }
 
   get count() {
     return this.cards.length;
@@ -398,6 +481,10 @@ export class VortexEngine {
   }
   setSlot(el: HTMLElement | null) {
     this.slot = el;
+  }
+  setOverlay(el: HTMLElement | null) {
+    this.overlay = el;
+    this.overlayW = 0;
   }
   setReduced(r: boolean) {
     this.reduced = r;
@@ -451,7 +538,7 @@ export class VortexEngine {
     this.rig =
       a < 0.85
         ? { axis: new THREE.Vector2(0.25, -1), r: 2.45, step: 0.82, dz: 1.4, z0: -6.4, tilt: 0.9, theta0: 1.78, fov: 64 }
-        : { axis: new THREE.Vector2(1, -0.8), r: 3.3, step: 0.8, dz: 1.35, z0: -5.4, tilt: 0.7, theta0: 2.3, fov: 50 };
+        : { axis: new THREE.Vector2(1, -0.8), r: 3.3, step: 0.8, dz: 1.35, z0: -5.4, tilt: 0.7, theta0: 2.58, fov: 50 };
     this.camera.fov = this.rig.fov;
     this.camera.aspect = a;
     this.camera.updateProjectionMatrix();

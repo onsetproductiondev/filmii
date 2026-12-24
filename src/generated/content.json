@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T06:40:08.231Z",
+  "generatedAt": "2026-12-24T14:42:10.952Z",
   "gear": [
     {
       "id": "sony-fx3",
@@ -9,8 +9,10 @@
       "category": "cameras",
       "shortSpec": "Full frame · 4K 120p",
       "description": "A compact full-frame cinema camera with a top handle and XLR audio, ready for run-and-gun or rigged shoots.",
-      "image": "/images/gear/sony-fx3.png",
-      "pricePerDay": 0,
+      "image": "/media/gear/1bc85491c16f0e7a.webp",
+      "pricePerDay": 3500,
+      "pricePerHour": 800,
+      "minHours": 2,
       "quantity": 1,
       "sortOrder": 10,
       "visible": true
@@ -23,7 +25,9 @@
       "shortSpec": "Full frame · Low light",
       "description": "A full-frame mirrorless camera known for clean low-light video and reliable autofocus.",
       "image": "/images/gear/sony-a7s3.png",
-      "pricePerDay": 0,
+      "pricePerDay": 4000,
+      "pricePerHour": 750,
+      "minHours": 2,
       "quantity": 1,
       "sortOrder": 20,
       "visible": true
@@ -36,7 +40,9 @@
       "shortSpec": "Blackmagic · 6K RAW",
       "description": "Blackmagic's Pocket Cinema Camera with 6K Blackmagic RAW and a cinematic colour look straight out of the box.",
       "image": "/images/gear/bmpcc-6k-pro.png",
-      "pricePerDay": 0,
+      "pricePerDay": 3500,
+      "pricePerHour": 500,
+      "minHours": 2,
       "quantity": 1,
       "sortOrder": 30,
       "visible": true
@@ -49,7 +55,9 @@
       "shortSpec": "Full frame · 4K 60p",
       "description": "A versatile full-frame mirrorless camera with Canon colour and fast, dependable autofocus.",
       "image": "/images/gear/canon-r6-ii.png",
-      "pricePerDay": 0,
+      "pricePerDay": 3800,
+      "pricePerHour": 0,
+      "minHours": 2,
       "quantity": 1,
       "sortOrder": 40,
       "visible": true
@@ -62,7 +70,9 @@
       "shortSpec": "35mm · T1.5",
       "description": "A cinema prime with geared focus and iris rings for smooth, precise pulls.",
       "image": "/images/gear/lens-prime.png",
-      "pricePerDay": 0,
+      "pricePerDay": 4600,
+      "pricePerHour": 0,
+      "minHours": 2,
       "quantity": 1,
       "sortOrder": 50,
       "visible": true
@@ -75,7 +85,9 @@
       "shortSpec": "Zoom · Lens support",
       "description": "A cinema zoom with geared zoom, focus and iris rings and a lens support foot.",
       "image": "/images/gear/lens-zoom.png",
-      "pricePerDay": 0,
+      "pricePerDay": 4000,
+      "pricePerHour": 0,
+      "minHours": 2,
       "quantity": 1,
       "sortOrder": 60,
       "visible": true
@@ -88,7 +100,9 @@
       "shortSpec": "Widescreen · Blue flare",
       "description": "An anamorphic lens for the widescreen look, oval bokeh and streaky blue flares.",
       "image": "/images/gear/lens-anamorphic.png",
-      "pricePerDay": 0,
+      "pricePerDay": 5200,
+      "pricePerHour": 0,
+      "minHours": 2,
       "quantity": 1,
       "sortOrder": 70,
       "visible": true
@@ -101,7 +115,9 @@
       "shortSpec": "Rehoused · Warm look",
       "description": "A rehoused vintage lens with a soft, warm character that takes the digital edge off.",
       "image": "/images/gear/lens-vintage.png",
-      "pricePerDay": 0,
+      "pricePerDay": 6000,
+      "pricePerHour": 0,
+      "minHours": 2,
       "quantity": 1,
       "sortOrder": 80,
       "visible": true
@@ -115,8 +131,25 @@
       "description": "A compact daylight COB light with a Bowens mount for reflectors, softboxes and lantern modifiers.",
       "image": "/images/gear/amaran-200d.png",
       "pricePerDay": 5000,
+      "pricePerHour": 0,
+      "minHours": 2,
       "quantity": 1,
       "sortOrder": 90,
+      "visible": true
+    },
+    {
+      "id": "godox-sl60w",
+      "name": "Godox SL60W",
+      "family": "LED light + softbox",
+      "category": "lighting",
+      "shortSpec": "60W · Softbox",
+      "description": "A budget-friendly LED light with a square softbox for soft, flattering key and fill light.",
+      "image": "/images/gear/godox-sl60w.png",
+      "pricePerDay": 7500,
+      "pricePerHour": 0,
+      "minHours": 2,
+      "quantity": 1,
+      "sortOrder": 100,
       "visible": true
     }
   ],
@@ -128,30 +161,32 @@
       "sortOrder": 10,
       "items": [
         {
+          "id": "sample-1",
+          "categorySlug": "music-video",
+          "title": "MADIRA | DEVRAJ BELIYAKHEDAWALA",
+          "subtitle": "Conformity · 2025",
+          "videoSrc": "/media/video/84c08343cafeec97.mp4",
+          "posterSrc": "/media/work/87385c5510a65d6f.webp",
+          "headline": "Where the mountain breaks",
+          "year": "2026",
+          "description": "A sequence from the Conformity showreel.",
+          "role": "Direction, Edit, Grade",
+          "channels": "Showreel",
+          "accent": "#D92323",
+          "sortOrder": 1,
+          "visible": true
+        },
+        {
           "id": "mv-1",
           "categorySlug": "music-video",
           "title": "Client Project 01",
           "subtitle": "Music Video · 2025",
+          "videoSrc": "/media/video/955d15a436dde290.mp4",
+          "posterSrc": "/media/work/c5b354f2a4e9018b.webp",
           "year": "2025",
           "role": "Direction, DOP, Grade",
-          "accent": "#D92323",
-          "sortOrder": 10,
-          "visible": true
-        },
-        {
-          "id": "sample-1",
-          "categorySlug": "music-video",
-          "title": "Into the White",
-          "subtitle": "Conformity · 2025",
-          "videoSrc": "/showcase_video.mp4",
-          "posterSrc": "/work/sample-01.jpg",
-          "headline": "Where the mountain breaks",
-          "year": "2025",
-          "description": "A sequence from the Conformity showreel.",
-          "role": "Direction, Edit, Grade",
-          "channels": "Showreel",
           "accent": "#EFECE6",
-          "sortOrder": 20,
+          "sortOrder": 2,
           "visible": true
         },
         {
@@ -353,7 +388,17 @@
       "title": "Film",
       "tagline": "Short films and cinematic storytelling, from script to screen.",
       "sortOrder": 20,
-      "items": []
+      "items": [
+        {
+          "id": "midnight-drive-912f5e",
+          "categorySlug": "film",
+          "title": "Midnight Drive",
+          "subtitle": "Film · 2026",
+          "year": "2026",
+          "sortOrder": 10,
+          "visible": true
+        }
+      ]
     },
     {
       "slug": "ep-visualization",
@@ -395,8 +440,8 @@
       "projectBase": {
         "mv": 50000,
         "ep": 85000,
-        "commercial": 110000,
-        "realestate": 30000
+        "commercial": 70000,
+        "realestate": 15000
       },
       "crew": {
         "minimal": 18000,

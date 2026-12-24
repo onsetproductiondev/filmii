@@ -405,16 +405,11 @@ html {
   stroke-dashoffset: 0;
 }
 
-/* "scroll to travel" line */
-.vx-scan::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--fg);
-  transform-origin: left;
-  animation: vx-scan 1.8s var(--ease) infinite;
+@keyframes vx-fade {
+  0% {
+    opacity: 0;
+  }
 }
-
 @keyframes vx-in {
   0% {
     opacity: 0;
@@ -425,20 +420,6 @@ html {
   0% {
     opacity: 0;
     transform: translateY(16px);
-  }
-}
-@keyframes vx-scan {
-  0% {
-    transform: scaleX(0);
-    opacity: 1;
-  }
-  60% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-  to {
-    transform: scaleX(1);
-    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

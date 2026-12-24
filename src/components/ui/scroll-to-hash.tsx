@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useLayoutEffect } from "react";
+import { CATEGORIES } from "@/data/work";
 
 /**
  * Puts the home page at the right scroll position when you come back to it,
  * BEFORE the browser paints, so there is no visible scrolling at all.
  *
- *  - "/#work-categories" ("Back to work" link): jump to that section.
+ *  - "/#work-<category>" ("Back to site" on a work page): the work wheel fills the
+ *    screen with that category's card in the centre.
+ *  - "/#work" / "/#work-categories": the work wheel, first card in the centre.
  *  - Browser Back from a /work/<category> page: jump to the saved position.
  *
  * The sections above the target are bundled with the page, so its height is
  * already final on the first render and the jump lands in the right place.
  */
-const NAV_OFFSET = 120; // px kept free at the top for the fixed navbar
+const NAV_OFFSET = 120; // px kept free at the top for the fixed navbar (normal sections)
 const SAVED_KEY = "onset_home_scroll";
 
 // true once the user used the browser's back/forward buttons
@@ -33,6 +36,16 @@ function jumpTo(y: number) {
 }
 
 function targetTop(id: string) {
+  // The work wheel is a pinned full-screen section: it must start exactly at the top edge
+  if (id === "work" || id.startsWith("work-")) {
+    const wheel = document.getElementById("work-categories");
+    if (!wheel) return null;
+    const steps = Number(wheel.dataset.steps) || 1;
+    const card = Math.max(0, CATEGORIES.findIndex((c) => `work-${c.slug}` === id));
+    const rect = wheel.getBoundingClientRect();
+    const pinned = wheel.firstElementChild?.clientHeight ?? window.innerHeight;
+    return Math.ceil(rect.top + window.scrollY + (card / steps) * (rect.height - pinned));
+  }
   const el = document.getElementById(id);
   if (!el) return null;
   return Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - NAV_OFFSET));
