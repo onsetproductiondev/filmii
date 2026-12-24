@@ -1,5 +1,6 @@
 /* =============================================================
  * VIDEOS
+ *   Storage    → space used and the upload limits
  *   Work cards → the projects on the website and their videos
  *   Upload     → clips (MP4 / WebM, max 25 MB each for now)
  *   Library    → preview, put on a work card, copy link, delete
@@ -121,8 +122,31 @@ export default function VideosPage({ publicSiteUrl, onToast }: { publicSiteUrl: 
       </div>
 
       <div className="stack">
+        <section className="card" aria-label="Video storage">
+          <div className="card-body stack">
+            <div className="notice">
+              <Info />
+              <span>
+                Free storage allows {bytes(MAX_VIDEO_BYTES)} per video and about 1 GB in total. For a longer showreel, export it at
+                1080p (H.264) or upload it to YouTube / Vimeo. Bigger files will work once R2 storage is turned on.
+              </span>
+            </div>
+
+            <div className="usage">
+              <div className="usage-row">
+                <span>Storage used by videos</span>
+                <span className="num">{items ? `${bytes(totalBytes)} of ${bytes(quota)}` : error ? "Couldn't load" : "Loading…"}</span>
+              </div>
+              <div className="progress">
+                <div style={{ width: `${Math.min(100, (totalBytes / quota) * 100)}%` }} />
+              </div>
+            </div>
+          </div>
+        </section>
+
         <WorkCards
           work={work}
+          videos={items ?? []}
           error={workError}
           category={category}
           onCategory={setCategory}
@@ -190,26 +214,6 @@ export default function VideosPage({ publicSiteUrl, onToast }: { publicSiteUrl: 
                 {uploadError}
               </p>
             )}
-
-            <div className="notice">
-              <Info />
-              <span>
-                Free storage allows {bytes(MAX_VIDEO_BYTES)} per video and about 1 GB in total. For a longer showreel, export it at
-                1080p (H.264) or upload it to YouTube / Vimeo. Bigger files will work once R2 storage is turned on.
-              </span>
-            </div>
-
-            <div className="usage">
-              <div className="usage-row">
-                <span>Storage used by videos</span>
-                <span className="num">
-                  {bytes(totalBytes)} of {bytes(quota)}
-                </span>
-              </div>
-              <div className="progress">
-                <div style={{ width: `${Math.min(100, (totalBytes / quota) * 100)}%` }} />
-              </div>
-            </div>
           </div>
         </section>
 

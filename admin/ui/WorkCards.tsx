@@ -6,14 +6,19 @@
 
 import { useState } from "react";
 import { Film, Play, Plus } from "lucide-react";
-import type { WorkList } from "../../shared/admin-api";
+import type { MediaItem, WorkList } from "../../shared/admin-api";
 import type { WorkItem } from "../../shared/schemas";
 import { EmptyState, Select, Switch, type Option } from "./components";
 import { assetUrl } from "./image";
-import { plural } from "./format";
+import { bytes, plural } from "./format";
+
+/** Sizes of the videos that ship with the website (filled in by admin/vite.config.ts) */
+declare const __SITE_VIDEO_BYTES__: Record<string, number>;
 
 type Props = {
   work: WorkList | null;
+  /** The library, used to show each card's video size */
+  videos: MediaItem[];
   error: string | null;
   category: string;
   onCategory: (slug: string) => void;
@@ -24,7 +29,7 @@ type Props = {
   onAdd: () => void;
 };
 
-function Cover({ item, publicSiteUrl }: { item: WorkItem; publicSiteUrl: string }) {
+function Cover({ item, size, publicSiteUrl }: { item: WorkItem; size?: number; publicSiteUrl: string }) {
   const [broken, setBroken] = useState(false);
   return (
     <div className="wc-cover">
@@ -32,6 +37,11 @@ function Cover({ item, publicSiteUrl }: { item: WorkItem; publicSiteUrl: string 
         <img src={assetUrl(item.posterSrc, publicSiteUrl)} alt="" loading="lazy" onError={() => setBroken(true)} />
       ) : (
         <Film aria-hidden />
+      )}
+      {size !== undefined && (
+        <span className="wc-size" title="Video size">
+          {bytes(size)}
+        </span>
       )}
       {item.videoSrc && (
         <span className="wc-play" aria-hidden>
@@ -42,7 +52,7 @@ function Cover({ item, publicSiteUrl }: { item: WorkItem; publicSiteUrl: string 
   );
 }
 
-export default function WorkCards({ work, error, category, onCategory, publicSiteUrl, togglingId, onToggle, onEdit, onAdd }: Props) {
+export default function WorkCards({ work, videos, error, category, onCategory, publicSiteUrl, togglingId, onToggle, onEdit, onAdd }: Props) {
   const items = work?.items ?? [];
   const options: Option<string>[] = [
     { value: "all", label: "All categories", hint: String(items.length) },
@@ -59,6 +69,8 @@ export default function WorkCards({ work, error, category, onCategory, publicSit
       (a, b) =>
         (rank.get(a.categorySlug) ?? 0) - (rank.get(b.categorySlug) ?? 0) || a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
     );
+  const sizeOf = (src: string | undefined) =>
+    src ? (videos.find((v) => v.path === src)?.bytes ?? __SITE_VIDEO_BYTES__[src]) : undefined;
   const withVideo = shown.filter((i) => i.videoSrc).length;
 
   return (
@@ -96,7 +108,7 @@ export default function WorkCards({ work, error, category, onCategory, publicSit
         <div className="card-body video-grid">
           {shown.map((item) => (
             <article key={item.id} className={`card video-card ${item.visible ? "" : "wc-hidden"}`}>
-              <Cover key={item.posterSrc ?? ""} item={item} publicSiteUrl={publicSiteUrl} />
+              <Cover key={item.posterSrc ?? ""} item={item} size={sizeOf(item.videoSrc)} publicSiteUrl={publicSiteUrl} />
               <div className="vc-body">
                 <div className="vc-name" title={item.title}>
                   {item.title}
