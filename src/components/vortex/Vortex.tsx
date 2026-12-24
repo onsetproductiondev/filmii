@@ -169,10 +169,12 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
   const [playing, setPlaying] = useState<number | null>(null);
   /** width / height of the film that is playing */
   const [ratio, setRatio] = useState(16 / 9);
+  /** The ring is on screen: the text comes in together with it */
+  const [shown, setShown] = useState(false);
   const [flat, setFlat] = useState<string[] | null>(null);
 
   const measure = useCallback(() => {
-    const r = rootRef.current!.getBoundingClientRect();
+    const r = rootRef.current?.getBoundingClientRect() ?? new DOMRect();
     const span = Math.max(1, r.height - (pinRef.current?.clientHeight ?? innerHeight));
     return { r, span, top: scrollY + r.top };
   }, []);
@@ -235,10 +237,13 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
       () => undefined,
     );
     const flatten = () => setFlat(canvases.current.map((x) => x.toDataURL("image/webp", 0.8)));
+    // the cards on screen when the roll begins (it starts on the last one)
+    const firstSeen = new Set([N - 1, N - 2, 0, 1]);
     const painted = CARDS.map((c, i) => {
       const im = c.img ? new Image() : null;
       if (im) {
         im.decoding = "async";
+        im.fetchPriority = firstSeen.has(i) ? "high" : "low";
         im.src = c.img;
       }
       return Promise.all([im ? im.decode().catch(() => undefined) : undefined, fonts]).then(() => {
@@ -251,11 +256,14 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
       });
     });
     if (!eng) flatten();
-    // Fly in only when every card is painted (or after 2.5 s on a slow connection), so nothing pops or stutters
+    // Open as soon as the cards in front have their picture, after half a second at most. Later pictures drop in while it rolls.
     let wait = 0;
-    void Promise.race([Promise.all(painted), new Promise((done) => (wait = window.setTimeout(done, 2500)))]).then(() => {
+    void Promise.race([Promise.all(painted.filter((_, i) => firstSeen.has(i))), new Promise((done) => (wait = window.setTimeout(done, 500)))]).then(() => {
       if (dead) return;
+      // Every category begins at the top of the page = the roll always ends on the first card
+      if (eng && eng.intro === 0) window.scrollTo({ top: 0, behavior: "instant" });
       eng?.start();
+      setShown(true);
     });
     return () => {
       dead = true;
@@ -464,6 +472,8 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
   const cc = CARDS[cur]!;
   const hc = CARDS[Math.max(0, hover)]!;
   const isCase = open !== null;
+  /** All "coming soon" cards share one caption, so the same words don't blink while the ring rolls past them */
+  const captionOf = (i: number) => (CARDS[i]?.ghost ? CARDS.findIndex((c) => c.ghost) : i);
   const togglePlay = () => {
     setRatio(16 / 9);
     setPlaying((p) => (p === shownCase ? null : shownCase));
@@ -594,12 +604,12 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
             Project {cur + 1} of {N}: {cc.brand}
             {cc.artist && ` by ${cc.artist}`}
           </p>
-          <div aria-hidden="true" className={`relative ${ready ? "animate-[vx-in_1s_var(--ease)_0.35s_backwards]" : "opacity-0"}`}>
-            {CARDS.map((c, i) => (
+          <div aria-hidden="true" className={`relative ${shown ? "animate-[vx-in_0.8s_var(--ease)_backwards]" : "opacity-0"}`}>
+            {CARDS.map((c, i) => i === captionOf(i) && (
               <div
                 key={c.id}
                 className={`absolute bottom-0 left-0 w-full transition-[opacity,transform] duration-[600ms] ease-[var(--ease)] ${
-                  i === cur ? "translate-y-0 opacity-100 delay-[60ms]" : i < cur ? "-translate-y-6 opacity-0" : "translate-y-6 opacity-0"
+                  i === captionOf(cur) ? "translate-y-0 opacity-100 delay-[60ms]" : i < cur ? "-translate-y-6 opacity-0" : "translate-y-6 opacity-0"
                 }`}
               >
                 <p className="m-0 flex flex-wrap gap-2 text-[13px] leading-none font-bold">
@@ -630,7 +640,7 @@ export default function Vortex({ category, ready }: { category: WorkCategory; re
         </div>
 
         {/* Ticks + progress bar */}
-        <div className="absolute right-[var(--gut)] bottom-[clamp(22px,4.5vh,44px)] z-[2] flex flex-col items-end gap-2.5 transition-[opacity,transform] duration-[400ms] ease-[var(--ease)] animate-[vx-in_1s_var(--ease)_0.45s_backwards] group-data-[case=true]/vx:pointer-events-none group-data-[case=true]/vx:translate-y-2 group-data-[case=true]/vx:opacity-0 max-[760px]:right-[var(--gut)] max-[760px]:bottom-[22px] max-[760px]:left-[var(--gut)] max-[760px]:items-stretch">
+        <div className={`absolute right-[var(--gut)] bottom-[clamp(22px,4.5vh,44px)] z-[2] flex flex-col items-end gap-2.5 transition-[opacity,transform] duration-[400ms] ease-[var(--ease)] ${shown ? "animate-[vx-in_0.8s_var(--ease)_backwards]" : "invisible"} group-data-[case=true]/vx:pointer-events-none group-data-[case=true]/vx:translate-y-2 group-data-[case=true]/vx:opacity-0 max-[760px]:right-[var(--gut)] max-[760px]:bottom-[22px] max-[760px]:left-[var(--gut)] max-[760px]:items-stretch`}>
           <p aria-hidden="true" className="m-0 flex text-xl leading-[1.3] font-medium tabular-nums max-[760px]:hidden">
             <span className="inline-block h-[1.3em] overflow-hidden">
               <span className="flex flex-col transition-transform duration-[550ms] ease-[var(--ease)]" style={{ transform: `translateY(${-cur * 1.3}em)` }}>

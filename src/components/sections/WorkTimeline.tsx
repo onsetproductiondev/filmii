@@ -501,6 +501,27 @@ export default function WorkTimeline() {
   const liveWork = useWorkCategories(); // for the project counts
   const activeCategory = CATEGORIES[active];
 
+  // The category in the centre is probably the next click: fetch its pictures now, so its orbit opens with them ready
+  const wanted = liveWork.find((c) => c.slug === activeCategory.slug)?.items.flatMap((it) => it.posterSrc ?? []).join("\n") ?? "";
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !wanted) return;
+    let timer = 0;
+    const seen = new IntersectionObserver(([entry]) => {
+      window.clearTimeout(timer);
+      if (!entry?.isIntersecting) return;
+      timer = window.setTimeout(() => {
+        for (const src of wanted.split("\n")) new Image().src = src;
+        seen.disconnect();
+      }, 350);
+    });
+    seen.observe(stage);
+    return () => {
+      window.clearTimeout(timer);
+      seen.disconnect();
+    };
+  }, [wanted]);
+
   return (
     <section
       ref={sectionRef}

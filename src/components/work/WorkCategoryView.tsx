@@ -20,7 +20,7 @@ export default function WorkCategoryView({ fallback }: { fallback: WorkCategory 
 }
 
 /** The scene waits this long for the newest cards, so it is built (and flies in) only once. */
-const MAX_WAIT_MS = 1200;
+const MAX_WAIT_MS = 800;
 
 function LiveVortex({ fallback }: { fallback: WorkCategory }) {
   const categories = useWorkCategories();

@@ -22,8 +22,8 @@
  * ============================================================= */
 
 import Lenis from "lenis";
-import { useEffect } from "react";
-import { setLenis } from "@/lib/smooth-scroll";
+import { useEffect, useLayoutEffect } from "react";
+import { getLenis, setLenis } from "@/lib/smooth-scroll";
 
 /** 0–1. Lower = heavier, longer glide. (Lenis default is 0.1) */
 const LERP = 0.07;
@@ -113,5 +113,9 @@ export default function SmoothScroll() {
     };
   }, []);
 
+  // Leaving the page: stop gliding BEFORE the next page is shown. Otherwise the last bit of the
+  // glide lands on the new page and scrolls it (the work orbit then opened on the wrong card).
+  useLayoutEffect(() => () => getLenis()?.destroy(), []);
+
   return <style>{CSS}</style>;
-}
+}

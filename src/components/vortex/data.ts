@@ -135,7 +135,7 @@ function ghost(i: number): Campaign {
     channels: "",
     text: "",
     stats: [],
-    color: i % 2 ? "#141414" : "#1C1C1C",
+    color: i % 2 ? "#212124" : "#2A2A2E",
     ink: "#EDE6DA",
     layout: "band",
     img: "",
