@@ -46,6 +46,7 @@ const GAP = 0.9; // distance between neighbouring card centres, in card heights
 const SCROLL_LOOPS = 2; // how many times the wheel goes round while you scroll through the section
 const SCREENS_PER_STEP = 0.45; // scroll distance (in screens) for one card to roll past
 const SNAP_DELAY = 180; // ms after scrolling stops before the wheel snaps to a card
+const SNAP_MIN = 0.12; // a scroll of this much of a card already counts: the wheel goes ON to the next card, never back
 const EASE = 0.14; // how quickly the wheel catches up with the scroll (0-1)
 
 /* ---------- derived constants ---------- */
@@ -174,6 +175,8 @@ export default function WorkTimeline() {
     vel: 0,
     raf: 0,
     snap: 0,
+    lastY: 0, // page position at the last scroll event
+    dir: 1, // which way the visitor scrolls: 1 = down, -1 = up
     touching: false,
   });
 
@@ -394,6 +397,8 @@ export default function WorkTimeline() {
     const progress = progressNow();
 
     s.target = progress * SCROLL_STEPS;
+    if (window.scrollY !== s.lastY) s.dir = window.scrollY > s.lastY ? 1 : -1;
+    s.lastY = window.scrollY;
     kick();
 
     window.clearTimeout(s.snap);
@@ -409,8 +414,13 @@ export default function WorkTimeline() {
         kick();
       }, SNAP_DELAY);
     } else if (!s.touching) {
-      // DESKTOP: when scrolling stops inside the section, scroll the page to the nearest card
-      s.snap = window.setTimeout(() => scrollToCard(Math.round(s.target)), SNAP_DELAY);
+      // DESKTOP: when scrolling stops between two cards, carry on to the next one in the same direction.
+      // (Going to the nearest card pulled small scrolls back, so the page felt stuck.)
+      s.snap = window.setTimeout(() => {
+        const near = Math.round(s.target);
+        const next = s.dir > 0 ? Math.ceil(s.target) : Math.floor(s.target);
+        scrollToCard(Math.abs(s.target - near) < SNAP_MIN ? near : next);
+      }, SNAP_DELAY);
     }
   }, [kick, scrollToCard, progressNow]);
 

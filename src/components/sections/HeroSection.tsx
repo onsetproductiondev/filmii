@@ -521,7 +521,8 @@ export default function HeroSection({
     video.pause();
     video.muted = true;
     setMuted(true);
-    if (!releasedRef.current && video.currentSrc) {
+    // Phones / tablets only: on a computer the reload made scrolling back up to the showreel stutter
+    if (!releasedRef.current && video.currentSrc && window.matchMedia("(pointer: coarse)").matches) {
       releasedRef.current = true;
       video.removeAttribute("src");
       video.load();
@@ -795,7 +796,7 @@ export default function HeroSection({
       ref={sectionRef}
       id="home"
       aria-labelledby="hero-title"
-      className="relative h-[400vh] bg-[#0B0A0A] md:h-[440vh]"
+      className="relative h-[400vh] bg-[#0B0A0A] md:h-[300vh]"
     >
       <div
         ref={stickyRef}
